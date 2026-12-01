@@ -2,6 +2,51 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D1 · Tue Dec 1, 2026 · Contracts and repo skeleton
+
+**Exit test (D1):** met. Contract tests pass locally and in CI (`60d8c26`, GitHub Actions green in 41 s): a dummy batch has shape (B, 60, 6), an `Advisory` round-trips through JSON, and `architecture.md` lists every frozen contract.
+
+### Built
+- Repo skeleton: `generator/`, `model/`, `evaluation/`, `gate/`, `ui/`, `tests/`, `runs/`, `contracts/`
+- Python 3.13 venv, dependencies pinned in `requirements.txt` (torch 2.15.0, captum 0.9.0, numpy 2.5.5, pytest 9.2.0), pytest configured in `pyproject.toml`
+- `contracts/contracts.toml`: every frozen contract in one config, read through `contracts/config.py`
+- `contracts/advisory.py`: the `Advisory` output record, with JSON in and out
+- `evaluation/runs.py`: `save_run` writes one folder per run with the contracts, seed and metrics
+- `tests/test_contracts.py`: 7 tests, the D1 exit test plus checks that gate events, cost and labels never reach the model, every channel maps to a system, and the split seed ranges never overlap
+- `.github/workflows/ci.yml`: runs pytest on every push and pull request, with CPU-only torch
+- `docs/architecture.md`: the contracts table and the dated decision log
+- README: repository layout, a frozen-contracts summary, step-by-step setup
+
+### Decided
+- No generator code exists. The case study's scenario is hand-scripted, so D2 builds the generator from scratch. The logistic baseline is cut only if D2 runs past 5:30
+- The interface exists as a prototype with scripted values. It moves into `ui/`, and D9 replaces the scripted values with real advisories
+- `eco_churn` is a trailing 20-working-day count, not a daily count
+- Val, calibrate and test get 2,000 stages each; train gets 10,000
+- Labels, the calibration method and both attribution methods are recorded in the config, so a test can keep labels out of the model
+- "Option B" renamed everywhere to what it does: ECO churn feeds the model, requalifications feed only the gate
+
+### Expected vs actual
+Recorded after the runs, not before.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+| First `pytest` run: all tests pass | 7 passed | Right. The contracts and the tests were written together, from the same table |
+| First CI run: passes | Passed in 41 s | Right. CI installs the same pinned versions, with CPU-only torch |
+
+### Learned
+- (your lines)
+
+### Ledger
+- **Built by hand:** none
+- **Delegated, can explain:** `contracts/config.py`, `contracts/advisory.py`, `contracts/contracts.toml` (walked through line by line; confirm)
+- **Delegated, not yet understood:** `evaluation/runs.py`, `tests/test_contracts.py`, `.github/workflows/ci.yml` (not walked through yet)
+- **Moved:** none
+
+### Next
+1. Carried over from D0: the `docs/preregistration.md` draft (before D3) and the data dictionary (D2's 9:00 systems study)
+2. D2: the nominal generator. Couplings, cost per cell, and Little's law within 10%
+3. Move the interface prototype into `ui/` (before D9)
+
 ## D0 · Mon Nov 30, 2026 · Planning day
 
 **Exit test (D0):** every decision Tuesday depends on is written down. Partly met: the training objective, which system feeds the model versus the gate, and the contract values are decided. The pre-registration, data dictionary and generator gap list carried over to Dec 1.
@@ -16,7 +61,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Pretraining deferred. The Dec 10 label-count test decides
 - Cost alignment added to v1 as a deterministic step, never a model input
 - GradientShap added beside integrated gradients, as a delegated Captum comparison
-- Disturbance B's root goes in a system the model reads, and B is reported with and without the gate
+- The supplier-capacity disturbance's root goes in a system the model reads, and it is reported with and without the gate
 
 ### Expected vs actual
 No runs.
@@ -32,5 +77,5 @@ No runs.
 - **Moved:** none
 
 ### Next
-1. Carried over: the generator gap list, the `PREREGISTRATION.md` draft, the data dictionary
+1. Carried over: the generator gap list, the `docs/preregistration.md` draft, the data dictionary
 2. D1: frozen contracts, `Advisory`, run records, `docs/architecture.md`, contract tests, CI
