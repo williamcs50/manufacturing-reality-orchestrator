@@ -94,6 +94,8 @@ docs/
   two-week-plan.md       the two-week build plan and requirement map
   architecture.md        frozen contracts and the dated decision log
   build-log.md           one entry per day: built, decided, expected vs actual, learned
+  data-dictionary.md     every signal, its system, and who may read it
+  preregistration.md     how results will be judged, written before any exist
 ```
 
 ## Frozen contracts
@@ -123,5 +125,7 @@ The full table and every decision, with its date and reason, are in [docs/archit
 - [Two-week build plan](docs/two-week-plan.md)
 - [Architecture and decision log](docs/architecture.md)
 - [Build log](docs/build-log.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [Pre-registration](docs/preregistration.md)
 - [Case study](https://williamopyrchal.com/mro_case_study_page)
 - [Manufacturing Systems walkthrough](https://williamopyrchal.com/manufacturing_systems_walkthrough), the domain background this project builds on
