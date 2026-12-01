@@ -15,7 +15,10 @@ One entry per session, newest first. Full decision entries live in [architecture
 - `tests/test_contracts.py`: 7 tests, the D1 exit test plus checks that gate events, cost and labels never reach the model, every channel maps to a system, and the split seed ranges never overlap
 - `.github/workflows/ci.yml`: runs pytest on every push and pull request, with CPU-only torch
 - `docs/architecture.md`: the contracts table and the dated decision log
-- README: repository layout, a frozen-contracts summary, step-by-step setup
+- README: repository layout, a frozen-contracts summary, step-by-step setup, a one-line status
+- `docs/data-dictionary.md`: every signal by system, with unit, cadence, role and definition, plus the eval-only labels
+- `docs/preregistration.md`: how results will be judged, drafted before any data or model exists; freezes Fri Dec 4
+- Type hints on every function, and side comments moved into docstrings
 
 ### Decided
 - No generator code exists. The case study's scenario is hand-scripted, so D2 builds the generator from scratch. The logistic baseline is cut only if D2 runs past 5:30
@@ -24,6 +27,13 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Val, calibrate and test get 2,000 stages each; train gets 10,000
 - Labels, the calibration method and both attribution methods are recorded in the config, so a test can keep labels out of the model
 - "Option B" renamed everywhere to what it does: ECO churn feeds the model, requalifications feed only the gate
+- "Disturbance A/B" renamed to the ECO-churn disturbance (training) and the supplier-capacity disturbance (held out)
+- Held-out disturbance: one D365 supplier gradually loses capacity, with no ECO churn and requalifications at a lower rate
+- "Beats the dashboard" means the 95% paired bootstrap CI of the recall difference lies above 0, transformer ungated
+- Seeds 0, 1 and 2 are fixed before training, and every claim must hold on all 3
+- The claim is judged on the ECO-churn disturbance; the held-out one is reported, not required to pass
+- Calibration must reach ECE at most 0.05 on test
+- New `affected_cells` label, so the inferred affected zone and cost alignment can be checked against ground truth
 
 ### Expected vs actual
 Recorded after the runs, not before.
@@ -34,16 +44,18 @@ Recorded after the runs, not before.
 | First CI run: passes | Passed in 41 s | Right. CI installs the same pinned versions, with CPU-only torch |
 
 ### Learned
-- (your lines)
+- Naming a decision by what it does matters. "Option B" and "Disturbance A/B" only made sense to someone in the planning conversation
+- Writing the pre-registration surfaced decisions the plan had left open: how seeds combine, whether the gate is part of the comparison, and whether the held-out disturbance must pass
+- Uncommitted files can be silently overwritten by an open editor tab. Staging early keeps a copy git can restore
 
 ### Ledger
 - **Built by hand:** none
-- **Delegated, can explain:** `contracts/config.py`, `contracts/advisory.py`, `contracts/contracts.toml` (walked through line by line; confirm)
+- **Delegated, can explain:** `contracts/config.py`, `contracts/advisory.py`, `contracts/contracts.toml`, each walked through line by line
 - **Delegated, not yet understood:** `evaluation/runs.py`, `tests/test_contracts.py`, `.github/workflows/ci.yml` (not walked through yet)
 - **Moved:** none
 
 ### Next
-1. Carried over from D0: the `docs/preregistration.md` draft (before D3) and the data dictionary (D2's 9:00 systems study)
+1. Walk through `evaluation/runs.py`, `tests/test_contracts.py` and `ci.yml`, so they move to "can explain"
 2. D2: the nominal generator. Couplings, cost per cell, and Little's law within 10%
 3. Move the interface prototype into `ui/` (before D9)
 
