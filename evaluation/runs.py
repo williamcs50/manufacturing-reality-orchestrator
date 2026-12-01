@@ -2,13 +2,14 @@
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 from contracts.config import load
 
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
 
 
-def save_run(name: str, seed: int, metrics: dict) -> Path:
+def save_run(name: str, seed: int, metrics: dict[str, Any]) -> Path:
     run_dir = RUNS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}-s{seed}"
     run_dir.mkdir(parents=True)
     record = {"name": name, "seed": seed, "contracts": load(), "metrics": metrics}

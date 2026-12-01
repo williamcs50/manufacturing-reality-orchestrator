@@ -7,18 +7,27 @@ from dataclasses import asdict, dataclass
 
 @dataclass
 class Advisory:
+    """One flagged stage, as the system reports it to a planner.
+
+    attribution_by_system maps method to system to share, for example
+    {"integrated_gradients": {"Teamcenter": 0.5, "D365": 0.3, "Opcenter": 0.2}}.
+    zone_inferred_affected is drawn as inferred, not observed.
+    description uses correlational wording only, never causal.
+    inferred_slip_window is (low, high) working days late, and is an estimate.
+    """
+
     stage_id: str
     rank: int
     p_calibrated: float
-    attribution_by_system: dict[str, dict[str, float]]  # method -> system -> share
+    attribution_by_system: dict[str, dict[str, float]]
     gate_passed: bool
     gate_evidence: list[str]
-    cost_effects: list[dict]
+    cost_effects: list[dict[str, str | float]]
     zones_read_from: list[str]
-    zone_inferred_affected: str                          # drawn as inferred, not observed
+    zone_inferred_affected: str
     look_here: str
-    description: str                                     # correlational wording only
-    inferred_slip_window: tuple[int, int]                # working days late; an estimate
+    description: str
+    inferred_slip_window: tuple[int, int]
 
     def to_json(self) -> str:
         return json.dumps(asdict(self))
