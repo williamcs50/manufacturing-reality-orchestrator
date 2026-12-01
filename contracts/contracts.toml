@@ -1,13 +1,13 @@
-# Frozen Tue Dec 1, 2026. Change only with a dated entry in docs/architecture.md.
+# Frozen Dec 1, 2026. Every key is explained in docs/architecture.md; change one only with a dated entry there.
 
 [channels]
 model = ["receipt_lateness", "receipt_variance", "dwell", "cycle_time", "wip", "eco_churn"]
 systems = { receipt_lateness = "D365", receipt_variance = "D365", dwell = "Opcenter", cycle_time = "Opcenter", wip = "Opcenter", eco_churn = "Teamcenter" }
-gate_events = ["requalification"]                  # Epsilon3, never a model input
-cost = ["labor", "idle_time", "expedite_freight"]  # bookkeeping only, never a model input
+gate_events = ["requalification"]
+cost = ["labor", "idle_time", "expedite_freight"]
 
-[labels]   # eval only, never a model input
-fields = ["slipped", "slip_size", "root", "onset"]
+[labels]
+fields = ["slipped", "slip_size", "root", "onset", "affected_cells"]
 
 [timing]
 unit_of_prediction = "sn_x_stage"
@@ -15,7 +15,7 @@ time_step = "working_day"
 input_window_days = 60
 prediction_point_days_before_planned = 21
 slip_threshold_days = 5
-eco_churn_trailing_days = 20               # eco_churn = ECO releases on the stage's part families over the last 20 working days
+eco_churn_trailing_days = 20
 
 [model]
 blocks = 2
@@ -23,8 +23,8 @@ heads = 4
 d_model = 64
 pooling = "cls"
 loss = "bce_pos_weight"
-calibration = "temperature_scaling"                   # fit on the calibrate split only
-attribution = ["integrated_gradients", "gradient_shap"]  # importance, not cause
+calibration = "temperature_scaling"
+attribution = ["integrated_gradients", "gradient_shap"]
 
 [cost_effect]
 sd_above_baseline = 2.0
@@ -33,8 +33,10 @@ sd_above_baseline = 2.0
 false_alarm_ceiling = 0.05
 primary_metric = "recall_at_ceiling"
 bootstrap_ci = 0.95
+ece_max = 0.05
 
-[splits]   # seed ranges, inclusive; must never overlap
+# Seed ranges are inclusive.
+[splits]
 train = [0, 9999]
 val = [10000, 11999]
 calibrate = [12000, 13999]
@@ -42,5 +44,8 @@ test = [14000, 15999]
 
 [decisions]
 sparse_routing = "eco_churn_to_model_requal_to_gate"
-gate_window_days = "open"                  # decided D6 from val only
-disturbance_b_root = "model_read_system"
+# "open" until set from val on D6.
+gate_window_days = "open"
+held_out_disturbance = "d365_supplier_capacity_loss"
+gate1_test = "paired_bootstrap_recall_difference_ci_above_zero"
+training_seeds = [0, 1, 2]
