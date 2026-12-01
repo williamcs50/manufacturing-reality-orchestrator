@@ -44,6 +44,19 @@ All data is synthetic: a process model of the four systems with one disturbance 
 4. The system advises; it does not act.
 5. The advisory is legible and honest; it never reads as a stronger claim than it is.
 
+## Setup
+
+Requires Python 3.13.
+
+```bash
+git clone https://github.com/williamcs50/manufacturing-reality-orchestrator.git
+cd manufacturing-reality-orchestrator
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest -q
+```
+
 ## Repository layout
 
 ```
