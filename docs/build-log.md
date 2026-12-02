@@ -33,7 +33,11 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| | | |
+| First full run: 8 of 12 generator tests pass. Plumbing passes, but one Little's law cell and two of the emergent tests miss | | |
+| Little's law, worst cell: error under 5%, if the counting convention holds | | |
+| Peak lags: ECO → requalification 5 (±1), requalification → variance 5 (±1), variance → assembly dwell 7 to 9, because parts queue at machining (the bottleneck) on the way to assembly, stretching transit past the designed 5 days | | |
+| Starved cell: fails on the first try, on the cost half. A shortage of about 8% of parts doesn't push cost 2 SD above normal on most days | | |
+| Whole test file (23 `simulate` calls) runs in about 2.5 s: 1.5 s of startup plus about 0.5 s of generator, rounded up for DataFrame construction and other overhead | | |
 
 ### Learned
 -
