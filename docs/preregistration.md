@@ -68,14 +68,14 @@ Written now, before the ECO-churn disturbance exists, so it can't be shaped by h
 
 - **Root and mechanism: supplier capacity loss (Dynamics 365).** One supplier of a long-lead part family gradually loses capacity, so its deliveries arrive later and less evenly. There is no engineering change: ECO churn stays at its nominal rate.
 - **Propagation:** late and uneven receipts → starvation at the cells that consume the part → rising dwell and WIP downstream → cost at the starved cells. As with the ECO-churn disturbance, only the root is injected; everything downstream comes from the generator's couplings.
-- **Requalifications: yes, at a lower rate than the ECO-churn disturbance.** As capacity drops, some orders move to an alternate source, which must be qualified before use. So it produces Epsilon3 requalifications, but less often than the ECO-churn disturbance, where every ECO revision can trigger one. The gate can corroborate B, though it will pass fewer of B's flags than A's.
+- **Requalifications: yes, at a lower rate than the ECO-churn disturbance.** As capacity drops, some orders move to an alternate source, which must be qualified before use. So it produces Epsilon3 requalifications, but less often than the ECO-churn disturbance, where every ECO revision can trigger one. The gate can corroborate the supplier-capacity disturbance, though it will pass fewer of its flags than the ECO-churn disturbance's.
 - **How it differs from the ECO-churn disturbance:** a different root system (D365, not Teamcenter) and no ECO churn. It shares the ECO-churn disturbance's downstream path from receipts onward. So it tests whether the model learned the downstream signature of a slip rather than "ECO churn is high." It does not test a completely new propagation path.
 - **Expected attribution:** top system D365. Expected peak order: D365 before Opcenter, with Teamcenter low throughout.
 
 ## 8. The gate and cost alignment
 
 - **Corroboration gate:** passes a flag only if an Epsilon3 requalification on the stage's part families falls in the window. The window length is chosen on val only, on D6, and logged with its reason. Reported: hit rate with and without the gate, and the gate's pass rate, for both disturbances.
-- **Cost effect:** a cell on the stage's routing whose daily cost runs more than 2 SD above its own baseline in the flag window, while none of its Opcenter channels crosses a control limit.
+- **Cost effect:** a cell on the stage's routing whose daily cost is more than 2 SD above its own baseline mean on at least half the days in the flag window, while its Opcenter channels cross their control limits no more often than on nominal runs over the same days. Baseline mean, SD and limits come from nominal data only, as sample statistics (ddof=1).
 - **Cost alignment's evidence:** the share of flagged slipping stages with a cost effect, against the same share on non-slipping stages, and how often the cells it names are in the stage's `affected_cells` label. No pass bar.
 - **Inferred affected zone:** the share of flagged slipping stages whose `zone_inferred_affected` is in `affected_cells`. No pass bar.
 

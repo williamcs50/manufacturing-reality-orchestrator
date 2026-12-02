@@ -28,6 +28,7 @@ attribution = ["integrated_gradients", "gradient_shap"]
 
 [cost_effect]
 sd_above_baseline = 2.0
+min_day_share = 0.5
 
 [evaluation]
 false_alarm_ceiling = 0.05

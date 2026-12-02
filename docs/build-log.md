@@ -23,6 +23,10 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Control limits: mean ± 3 SD from one shared `control_limits()`, checked over an event window, reused on D3 and D4
 - Starvation fixture: one family's receipts cut 30%, intermittently, for 20 days; assembly is the starved cell
 - Exit tests written before the generator, in `tests/test_generator.py`
+- Cost effect: daily cost above 2 SD on at least half the window days; the pre-registration now says so exactly
+- The supply cut is intermittent through an `active_share` field, drawn from the seed
+- Each part of the generator gets its own random stream, so the flow check needs no invented margin
+- Little's law counting: WIP at end of day, time in cell = completion day − arrival day
 
 ### Expected vs actual
 Written before each run.
