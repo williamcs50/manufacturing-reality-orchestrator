@@ -17,7 +17,7 @@ LITTLE_TOLERANCE = 0.10
 FLOW = ["dwell", "cycle_time", "wip"]
 COST = load()["channels"]["cost"]
 TABLES = ["family_daily", "cell_daily", "events", "stages"]
-CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20, active_share=0.5)
+CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20, active_share=0.75)
 EVENTS = {"eco_release", "requalification"}
 
 
@@ -75,8 +75,12 @@ def assembly_days(runs: list[Run]) -> pd.DataFrame:
 
 
 def in_cut_window(rows: pd.DataFrame) -> pd.DataFrame:
-    """Only the days the supply cut is active."""
-    return rows[(rows["day"] >= CUT.start_day) & (rows["day"] < CUT.start_day + CUT.n_days)]
+    """The days assembly is expected to feel the cut: the cut window, shifted by the transit lag.
+
+    The cut is on for only about active_share of these days.
+    """
+    start = CUT.start_day + CONFIG.variance_to_dwell_lag
+    return rows[(rows["day"] >= start) & (rows["day"] < start + CUT.n_days)]
 
 
 def crossings(rows: pd.DataFrame, limits: pd.DataFrame) -> int:
