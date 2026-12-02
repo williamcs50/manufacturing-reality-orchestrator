@@ -4,7 +4,7 @@ Nov 30, 2026 · William Opyrchal
 
 ## Where you stand and what two weeks buys
 
-The case study page describes an interface and a four-system generator as built, so the first job is getting that code into the repo or confirming it has to be written. The window is today (a planning day, from 11:30) through Sat Dec 12: nine weekdays at 9:00 to 5:30, plus two Saturday mornings at 9:30 to 12:30. After lunches, that is about 81 hours. Tuesday to Friday are assumed to match Monday's hours.
+The case study page describes an interface and a four-system generator as built, so the first job was getting that code into the repo or confirming it had to be written. D1 settled it: no generator code exists, and the interface is a prototype with scripted values. The window runs from Mon Nov 30 (a planning day, from 11:30) through Sat Dec 12: nine weekdays at 9:00 to 5:30, plus two Saturday mornings at 9:30 to 12:30. After lunches, that is about 81 hours. Tuesday to Friday are assumed to match Monday's hours.
 
 The win condition is one sentence you can defend with numbers: on the same held-out synthetic data, the orchestrator flags stages that later slip at a higher hit rate than per-system dashboards, at a pre-registered false-alarm ceiling, and you report honestly how it does on a second disturbance it never trained on. Everything in the plan either produces that sentence or teaches you why it is true.
 
@@ -17,9 +17,9 @@ The win condition is one sentence you can defend with numbers: on the same held-
 | Calibrated confidence (temperature scaling) | Systems study: 45 minutes a day, one system at a time | Higher-fidelity process model |
 | Deterministic cost alignment at a healthy-looking cell | Attribution methods: integrated gradients plus GradientShap, nothing wider | A richer set of disturbances beyond these two (the case study's next step) |
 
-**Decided today (proposed, confirm by 12:30).** The training objective is binary classification per stage. At a prediction point 21 working days before planned completion, the model sees the history up to that point and predicts whether the stage finishes more than 5 working days late. Attribution is integrated gradients run on that same trained model afterward, so there is nothing to train jointly. That closes the rationale's open question about joint training. Label scarcity is tested directly by training on 10, 30, 100 and all positives, rather than assumed.
+**Decided Nov 30: the training objective.** The training objective is binary classification per stage. At a prediction point 21 working days before planned completion, the model sees the history up to that point and predicts whether the stage finishes more than 5 working days late. Attribution is integrated gradients run on that same trained model afterward, so there is nothing to train jointly. That closes the rationale's open question about joint training. Label scarcity is tested directly by training on 10, 30, 100 and all positives, rather than assumed.
 
-**Decided today: ECO churn feeds the model; requalifications feed only the gate.** The model reads Teamcenter ECO churn as a sixth daily channel, beside the five Dynamics 365 and Opcenter streams. Only the gate reads Epsilon3 requalifications. This stays closest to the rationale. The model can learn the churn → variance → dwell chain, and the gate checks a record from a system the model never reads. In the generator, requalifications follow ECOs, so the gate's added value is measured on val, not assumed. The cost: attribution covers three systems, and the Epsilon3 tile in the interface shows gate evidence rather than an attribution weight. Log this in the decision log on D1.
+**Decided Nov 30: ECO churn feeds the model; requalifications feed only the gate.** The model reads Teamcenter ECO churn as a sixth daily channel, beside the five Dynamics 365 and Opcenter streams. Only the gate reads Epsilon3 requalifications. This stays closest to the rationale. The model can learn the churn → variance → dwell chain, and the gate checks a record from a system the model never reads. In the generator, requalifications follow ECOs, so the gate's added value is measured on val, not assumed. The cost: attribution covers three systems, and the Epsilon3 tile in the interface shows gate evidence rather than an attribution weight. Log this in the decision log on D1.
 
 ## The two weeks at a glance
 
@@ -136,20 +136,20 @@ Build the core by hand, predict before you run, and be able to explain every lin
 - The not-yet-understood column is empty at the end of each phase, not just at the end.
 - Timebox every rabbit hole to 45 minutes, then write the question down and move on. Generator realism and Three.js polish are the likeliest sinks.
 
-## Today: Mon Nov 30, planning day (11:30 to 5:30)
+## D0 · Mon Nov 30: planning day (11:30 to 5:30)
 
-No implementation code today. By 5:30, every decision Tuesday depends on is written down, and the environment imports cleanly.
+No implementation code. By 5:30, every decision Tuesday depends on is written down, and the environment imports cleanly.
 
 | Time | Do | Output |
 | --- | --- | --- |
-| 11:30–12:30 | Confirm the "Decided today" objective. Draft the pre-registration: slip threshold, prediction point, false-alarm ceiling, primary metric, split seed ranges, and a written spec for the supplier-capacity disturbance with its root in a system the model reads, and whether it produces requalifications, written now, before you know how the ECO-churn disturbance turns out. Also define a cost effect and a healthy-looking cell (see the contracts). | `docs/preregistration.md` (draft; freezes Fri Dec 4) |
+| 11:30–12:30 | Confirm the training objective. Draft the pre-registration: slip threshold, prediction point, false-alarm ceiling, primary metric, split seed ranges, and a written spec for the supplier-capacity disturbance with its root in a system the model reads, and whether it produces requalifications, written now, before you know how the ECO-churn disturbance turns out. Also define a cost effect and a healthy-looking cell (see the contracts). | `docs/preregistration.md` (draft; freezes Fri Dec 4) |
 | 12:30–1:15 | Lunch | — |
 | 1:15–2:15 | Overview of all four systems: what each is the record of, and what it emits. Sort every signal into dense (drifts) or sparse (corroborates). Note where cost lives (Opcenter labor and idle time, D365 expedite freight) and mark it bookkeeping only. | `docs/data-dictionary.md` |
 | 2:15–3:00 | Find the generator and interface code from the case study. Read it without changing anything. List what exists, what's missing, and whether D2 is a port or a rewrite. Note whether the case study's "built" list or the README needs correcting. | A gap list in `docs/build-log.md` |
 | 3:00–4:00 | **Start the README.** Begin from Claude's draft: thesis, an honest status line (design stage, no model trained), what the system is and isn't, the planned repo map, the two-week roadmap, and links to the rationale, the case study and the textbook. | `README.md`, committed and pushed |
 | 4:00–4:30 | Set up the environment: venv, pinned PyTorch, Captum, pytest. | `import torch, captum` runs |
 | 4:30–5:10 | Write the `docs/build-log.md` template: one entry per day with Built, Decided, Expected vs actual, Learned, Ledger (hand-built, delegated and explainable, delegated and not yet understood) and Next. | One file, committed |
-| 5:10–5:30 | **First AI review.** Check the README draft line by line: is every claim true of the repo today? Fix what isn't, then commit it with a `docs:` prefix, and log it as delegated in the build log. | A README you'd defend |
+| 5:10–5:30 | **First AI review.** Check the README draft line by line: is every claim true of the repo as it stands? Fix what isn't, then commit it with a `docs:` prefix, and log it as delegated in the build log. | A README you'd defend |
 
 ## Week 1: test bench, baselines, attention by hand (Dec 1 to 5)
 
@@ -220,7 +220,7 @@ v1 is done when every box below is ticked. If you fall behind, cut from the top 
 
 | Risk | Early sign | Response |
 | --- | --- | --- |
-| The generator code from the case study isn't usable | Today's 2:15 read-through | D2 becomes a rewrite: cut the logistic baseline to win back time |
+| The generator code from the case study isn't usable | Nov 30's 2:15 read-through | D2 becomes a rewrite: cut the logistic baseline to win back time |
 | Disturbance too obvious or too faint | D4: the dashboard catches everything, or later the model catches nothing | Retune magnitudes on val only, one 45-minute timebox, then pick the middle setting |
 | Generator realism eats Week 1 | D2 runs past 5:30 | Freeze at "plausible and coupled". Realism gaps go in a doc, and fidelity goes on the roadmap |
 | The model learns a generator quirk | Strong on the ECO-churn disturbance, near-chance on the supplier-capacity one | That is a finding, not a failure: report it. Don't tune on the supplier-capacity disturbance |
@@ -247,7 +247,7 @@ One resource per slot is enough. Read only until you can state the idea in two s
 
 | Session | Manufacturing systems (9:00) | ML and methods | Why this one |
 | --- | --- | --- | --- |
-| Today | Your walkthrough, ch. 17–19 skim (MES, routings, ERP/MRP) | The Annotated Transformer, skim only | Sorts the four systems' signals before you write the data dictionary |
+| D0 (Nov 30) | Your walkthrough, ch. 17–19 skim (MES, routings, ERP/MRP) | The Annotated Transformer, skim only | Sorts the four systems' signals before you write the data dictionary |
 | D1 | Microsoft Learn: Dynamics 365 Supply Chain Management, master planning | — | Where receipt lateness and lead-time drift actually come from |
 | D2 | Siemens Opcenter Execution docs; Hopp & Spearman, *Factory Physics*, ch. on Little's law and variability | — | Gives dwell and WIP a physical meaning and the couplings a basis |
 | D3 | Siemens Teamcenter change management (ECR/ECO) docs | Geirhos et al. 2020, *Shortcut Learning in Deep Neural Networks* | The root of the ECO-churn disturbance, and the risk your rationale names |
