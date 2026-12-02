@@ -24,7 +24,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Starvation fixture: one family's receipts cut 30%, intermittently, for 20 days; assembly is the starved cell
 - Exit tests written before the generator, in `tests/test_generator.py`
 - Cost effect: daily cost above 2 SD on at least half the window days; the pre-registration now says so exactly
-- The supply cut is intermittent through an `active_share` field, drawn from the seed
+- The supply cut is intermittent through an `active_share` field, drawn from the seed; the fixture uses 0.75, above `min_day_share`, and the test window is shifted by the 5-day transit lag
 - Each part of the generator gets its own random stream, so the flow check needs no invented margin
 - Little's law counting: WIP at end of day, time in cell = completion day − arrival day
 
