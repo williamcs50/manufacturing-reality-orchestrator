@@ -2,6 +2,47 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D2 · Wed Dec 2, 2026 · Nominal generator
+
+**Exit test (D2):** not yet run. It holds if:
+- lagged cross-correlation shows the designed couplings at the designed lags
+- Little's law holds on nominal runs within 10%
+- a starved cell's cost rises while its own flow channels stay inside their limits
+- seeded runs reproduce exactly
+
+### Built
+-
+
+### Decided
+- The generator steps one working day at a time and tracks each unit, in a fixed daily order: receive, process, move, measure. Discrete-event and fluid models rejected
+- One line: 4 cells in series (receiving, machining, heat treat, assembly), 3 part families, 3 suppliers, one supplier per family
+- Designed lags: ECO → requalification 5, requalification → receipt variance 5, receipt variance → assembly dwell 5 working days, each ±1 day of jitter; the test allows ±2
+- A run is four pandas tables: `family_daily`, `cell_daily`, `events`, `stages`
+- A run is 260 working days after a 40-day warm-up; stages whose window overlaps the warm-up are dropped on D3
+- Statistical exit tests pool 10 fixed seeds
+- Control limits: mean ± 3 SD from one shared `control_limits()`, checked over an event window, reused on D3 and D4
+- Starvation fixture: one family's receipts cut 30%, intermittently, for 20 days; assembly is the starved cell
+- Exit tests written before the generator, in `tests/test_generator.py`
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+| | | |
+
+### Learned
+-
+
+### Ledger
+- **Built by hand:**
+- **Delegated, can explain:**
+- **Delegated, not yet understood:**
+- **Moved:**
+
+### Next
+1. Fri Dec 4: make `control_limits()` support whichever rule the dashboard uses (±3 SD, EWMA or CUSUM), so Thursday's sub-threshold test and Friday's dashboard always agree
+
 ## D1 · Tue Dec 1, 2026 · Contracts and repo skeleton
 
 **Exit test (D1):** met. Contract tests pass locally and in CI (`60d8c26`, GitHub Actions green in 41 s): a dummy batch has shape (B, 60, 6), an `Advisory` round-trips through JSON, and `architecture.md` lists every frozen contract.
