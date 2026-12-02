@@ -21,3 +21,4 @@ class SupplyCut:
     fraction: float
     start_day: int
     n_days: int
+    active_share: float

@@ -17,7 +17,7 @@ LITTLE_TOLERANCE = 0.10
 FLOW = ["dwell", "cycle_time", "wip"]
 COST = load()["channels"]["cost"]
 TABLES = ["family_daily", "cell_daily", "events", "stages"]
-CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20)
+CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20, active_share=0.5)
 EVENTS = {"eco_release", "requalification"}
 
 
@@ -35,12 +35,15 @@ def series(run: Run, name: str, family: int) -> np.ndarray:
     """One daily array for one run and family: event counts, a family channel, or assembly's dwell."""
     if name in EVENTS:
         hits = run.events[(run.events["kind"] == name) & (run.events["family"] == family)]
-        return np.bincount(hits["day"].to_numpy(), minlength=CONFIG.n_days).astype(float)
-    if name == "dwell":
+        out = np.bincount(hits["day"].to_numpy(), minlength=CONFIG.n_days).astype(float)
+    elif name == "dwell":
         rows = run.cell_daily[run.cell_daily["cell"] == ASSEMBLY]
+        out = rows.sort_values("day")[name].to_numpy(dtype=float)
     else:
         rows = run.family_daily[run.family_daily["family"] == family]
-    return rows.sort_values("day")[name].to_numpy(dtype=float)
+        out = rows.sort_values("day")[name].to_numpy(dtype=float)
+    assert len(out) == CONFIG.n_days, f"{name}: {len(out)} days, expected {CONFIG.n_days}"
+    return out
 
 
 def peak_lag(runs: list[Run], x_name: str, y_name: str, diff_x: bool, diff_y: bool) -> int:
@@ -117,7 +120,8 @@ def test_starved_cell_cost_rises_inside_limits(nominal: list[Run], starved: list
 
     sd_above = load()["cost_effect"]["sd_above_baseline"]
     threshold = limits.loc["cost", "mean"] + sd_above * limits.loc["cost", "sd"]
-    assert starved_window["cost"].mean() > threshold
+    day_share = load()["cost_effect"]["min_day_share"]
+    assert (starved_window["cost"] > threshold).mean() >= day_share
 
 
 def test_same_seed_reproduces() -> None:
@@ -155,3 +159,9 @@ def test_output_schema(nominal: list[Run]) -> None:
         assert channel in table.columns, f"{channel} missing from {system} table"
     for cost in channels["cost"]:
         assert cost in run.cell_daily.columns, f"{cost} missing from cell_daily"
+    for table in (run.family_daily, run.cell_daily, run.events):
+        assert table["day"].between(0, CONFIG.n_days - 1).all(), "day outside 0..n_days-1"
+    assert {"day", "family"} <= set(run.family_daily.columns)
+    assert {"day", "cell", "completions", "time_in_cell"} <= set(run.cell_daily.columns)
+    assert {"day", "kind", "family"} <= set(run.events.columns)
+    assert {"sn", "stage", "start_day", "planned_end", "actual_end"} <= set(run.stages.columns)
