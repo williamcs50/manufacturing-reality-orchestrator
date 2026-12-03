@@ -23,6 +23,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Moved `dwell` to the mill (machining) so the chain matches the case study's "mill dwell". Work in progress stays at assembly
 - The variance → dwell lag turned out to be real at the mill, about 4 days. It's no longer a known failure, and its test uses its own 50 seeds
 - "Under the limit" for the exit test means limits wide enough that only 5% of nominal stages cross them, the dashboard's own false alarm rate. Plain ±3 standard deviations would trip on about 62% of normal stages
+- That screen gets one width per channel, splitting the 5% across six channels, calibrated on about 1,000 nominal windows from seeds used for nothing else
 - Stage bookkeeping fixes: a stage only takes the units it still needs, and stages still open at the end of a run are kept with no end date, counting as slipped once they're already more than 5 days late
 
 ### Expected vs actual
@@ -39,9 +40,11 @@ Written before each run.
 | No prediction written. After the stage bookkeeping fixes | 15 passed, 2 expected failures. Slip rate still 4.2%. The supply cut no longer lowers assembly's output at all (4.01 units a day in both runs) | Assembly now only builds what stages ask for, about 4 a day, and its buffers hold about 25 parts per family, so they soak up the cut's shortfall of about 8 parts. That makes the starved cell test's cut even weaker, which matters for D6 |
 | Window tests, first run once `generator/dataset.py` exists: 3 of 4 pass. If one fails, it's `test_window_reads_the_right_family_and_cells`, since it's the strictest. 55% sure | All 4 passed | Better than predicted. The day range was the main risk, and building it as 60 days ending on the prediction day got it right the first time |
 | No prediction written. After moving dwell to the mill, setting the expected lag to 4 and giving the lag test 50 fresh seeds | 27 passed, 1 expected failure. The variance → dwell lag test passed on seeds it had never seen | The coupling was there all along, just measured at the wrong cell. Only the starved cell test is still a known failure |
+| ECO churn disturbance at 3× for 30 days, first run: 4 of 6 disturbance tests pass. The slip rate test fails (3 extra supplier disruptions get absorbed by buffers and planning, so stages don't slip 2× as often), and the under the limits test fails (a tripled `eco_churn` count crosses its screen). 55% sure | 5 of 6 passed. The slip rate test failed: disturbed stages slipped 14% of the time vs 8% nominal, short of 2×. The under the limits test passed | Half right. The disturbance does raise slips, just not enough, and it stays under every screen, so it's subtle rather than obvious. That leaves room to make it stronger, which the preregistration says gets tuned on val |
 
 ### Learned
--
+- The variance → dwell coupling is real, at the mill, about 4 days after receipts get lumpy. It looked missing all through D2 only because I was measuring dwell at assembly, three cells too late. Matching the case study fixed the measurement
+- A per value ±3 standard deviation limit is useless over a 60 day window: about 62% of normal stages would cross somewhere. A screen has to be judged by how often it alarms per stage
 
 ### Ledger
 - **Built by hand:**

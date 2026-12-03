@@ -36,6 +36,17 @@ class GeneratorConfig:
     planning_margin_days: int = 0
     critical_family: int = 0
     mill_cell: int = 1
+    disturbance_days: int = 30
+    disturbance_rate_multiplier: float = 3.0
+    disturbance_lead_days: tuple[int, int] = (10, 40)
+
+
+@dataclass(frozen=True)
+class EcoChurnDisturbance:
+    family: int
+    onset_day: int
+    n_days: int
+    rate_multiplier: float
 
 
 @dataclass(frozen=True)

@@ -4,9 +4,9 @@ import pandas as pd
 import pytest
 
 from contracts.config import load
-from evaluation.limits import control_limits
+from evaluation.limits import screen_limits
 from generator.config import EcoChurnDisturbance, GeneratorConfig
-from generator.dataset import pick_stage, plan_disturbance, prediction_day, stage_window
+from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, prediction_day, stage_window, window_ending
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
@@ -14,6 +14,8 @@ CHANNELS = load()["channels"]["model"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 SEEDS = range(4000, 4050)
+CALIBRATION_SEEDS = range(6000, 6100)
+CALIBRATION_STRIDE_DAYS = 20
 UNDER_LIMIT_SHARE = 0.8
 TABLES = ["family_daily", "cell_daily", "events"]
 
@@ -28,6 +30,17 @@ def pairs() -> list[tuple[Run, Run, EcoChurnDisturbance]]:
         disturbed = simulate(seed, CONFIG, disturbance=disturbance)
         result.append((nominal, disturbed, disturbance))
     return result
+
+
+@pytest.fixture(scope="module")
+def calibration_windows() -> np.ndarray:
+    """Nominal windows used only to set the screen's limits: several per run, from seeds used for nothing else."""
+    result = []
+    for seed in CALIBRATION_SEEDS:
+        run = simulate(seed, CONFIG)
+        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
+            result.append(window_ending(run, last_day, CONFIG))
+    return np.stack(result)
 
 
 def windows(runs: list[Run]) -> np.ndarray:
@@ -81,14 +94,19 @@ def test_disturbance_raises_slip_rate(pairs: list[tuple[Run, Run, EcoChurnDistur
     assert disturbed_rate >= 2 * nominal_rate
 
 
-def test_disturbed_stages_stay_under_limits(pairs: list[tuple[Run, Run, EcoChurnDisturbance]]) -> None:
+def test_screen_alarms_on_about_5_percent_of_nominal_stages(
+    pairs: list[tuple[Run, Run, EcoChurnDisturbance]], calibration_windows: np.ndarray
+) -> None:
+    limits = screen_limits(calibration_windows, CHANNELS, FALSE_ALARM_CEILING)
     nominal_windows = windows([nominal for nominal, _, _ in pairs])
+    crossed = ((nominal_windows < limits["lower"].to_numpy()) | (nominal_windows > limits["upper"].to_numpy()))
+    assert crossed.any(axis=(1, 2)).mean() <= 2 * FALSE_ALARM_CEILING
+
+
+def test_disturbed_stages_stay_under_limits(
+    pairs: list[tuple[Run, Run, EcoChurnDisturbance]], calibration_windows: np.ndarray
+) -> None:
+    limits = screen_limits(calibration_windows, CHANNELS, FALSE_ALARM_CEILING)
     disturbed_windows = windows([disturbed for _, disturbed, _ in pairs])
-    days = pd.DataFrame(nominal_windows.reshape(-1, len(CHANNELS)), columns=CHANNELS)
-    spread = control_limits(days, CHANNELS, k=1.0)
-    z = np.abs((nominal_windows - spread["mean"].to_numpy()) / spread["sd"].to_numpy())
-    k = np.quantile(z.max(axis=(1, 2)), 1 - FALSE_ALARM_CEILING)
-    limits = control_limits(days, CHANNELS, k=k)
-    lower, upper = limits["lower"].to_numpy(), limits["upper"].to_numpy()
-    crossed = ((disturbed_windows < lower) | (disturbed_windows > upper)).any(axis=(1, 2))
-    assert (~crossed).mean() >= UNDER_LIMIT_SHARE
+    crossed = ((disturbed_windows < limits["lower"].to_numpy()) | (disturbed_windows > limits["upper"].to_numpy()))
+    assert (~crossed.any(axis=(1, 2))).mean() >= UNDER_LIMIT_SHARE

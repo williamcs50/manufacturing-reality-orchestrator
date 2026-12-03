@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from contracts.config import load
-from generator.config import GeneratorConfig
+from generator.config import EcoChurnDisturbance, GeneratorConfig
 from generator.simulate import Run
 
 CHANNELS = load()["channels"]["model"]
@@ -26,12 +26,21 @@ def pick_stage(run: Run, config: GeneratorConfig) -> pd.Series:
     window_fits = stages["planned_end"] - PREDICTION_POINT - (WINDOW_DAYS - 1) >= 0
     outcome_known = stages["planned_end"] + SLIP_THRESHOLD < config.n_days - 1
     candidates = stages[window_fits & outcome_known].sort_values("start_day")
+    if candidates.empty:
+        raise ValueError(
+            "No stage has a window that fits after the warmup and an outcome known by the end of the run. "
+            "Check n_days, warmup_days and the stage settings in GeneratorConfig."
+        )
     return candidates.iloc[len(candidates) // 2]
 
 
 def stage_window(run: Run, stage: pd.Series, config: GeneratorConfig) -> np.ndarray:
     """The stage's input: 60 days by 6 channels, in contract order, ending on the prediction day."""
-    last_day = prediction_day(stage)
+    return window_ending(run, prediction_day(stage), config)
+
+
+def window_ending(run: Run, last_day: int, config: GeneratorConfig) -> np.ndarray:
+    """60 days by 6 channels, in contract order, ending on last_day."""
     days = list(range(last_day - WINDOW_DAYS + 1, last_day + 1))
     families = run.family_daily
     family = families[families["family"] == config.critical_family].set_index("day")
@@ -46,3 +55,32 @@ def stage_window(run: Run, stage: pd.Series, config: GeneratorConfig) -> np.ndar
         else:
             columns.append(cells.loc[assembly].loc[days, channel])
     return np.column_stack([column.to_numpy(dtype=float) for column in columns])
+
+
+def target_prediction_day(config: GeneratorConfig) -> int:
+    """The prediction day of the stage pick_stage will choose, worked out from the release schedule
+    without running a simulation. Stages are released on a fixed schedule with plans set at release,
+    so every run picks the same serial number."""
+    planned_days = config.units_per_stage // config.units_per_day_per_stage + config.planning_margin_days
+    releases = range(0, config.warmup_days + config.n_days, config.release_interval_days)
+    planned_ends = [release + planned_days - config.warmup_days for release in releases]
+    candidates = [
+        end for end in planned_ends
+        if end - PREDICTION_POINT - (WINDOW_DAYS - 1) >= 0 and end + SLIP_THRESHOLD < config.n_days - 1
+    ]
+    return sorted(candidates)[len(candidates) // 2] - PREDICTION_POINT
+
+
+def plan_disturbance(seed: int, config: GeneratorConfig) -> EcoChurnDisturbance:
+    """The ECO churn disturbance for one seed: it starts a random 10 to 40 days before the picked
+    stage's prediction day. The lead comes from a fifth random stream, so the four streams the
+    simulation uses stay exactly the same."""
+    lead_rng = np.random.default_rng(seed).spawn(5)[4]
+    low, high = config.disturbance_lead_days
+    lead = int(lead_rng.integers(low, high + 1))
+    return EcoChurnDisturbance(
+        family=config.critical_family,
+        onset_day=target_prediction_day(config) - lead,
+        n_days=config.disturbance_days,
+        rate_multiplier=config.disturbance_rate_multiplier,
+    )

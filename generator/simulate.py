@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from contracts.config import load
-from generator.config import GeneratorConfig, SupplyCut
+from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplyCut
 
 FAMILY_COLUMNS = ["day", "family", "receipt_lateness", "receipt_variance", "eco_churn"]
 CELL_COLUMNS = [
@@ -47,14 +47,20 @@ def stage_row(stage: dict, actual_end: float, config: GeneratorConfig) -> dict:
     }
 
 
-def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = None) -> Run:
+def simulate(
+    seed: int,
+    config: GeneratorConfig,
+    supply_cut: SupplyCut | None = None,
+    disturbance: EcoChurnDisturbance | None = None,
+) -> Run:
     """Simulate one line day by day and return what the four systems would have recorded.
 
     Each day: scheduled events fire, suppliers ship into receiving, every cell processes the
     parts in its queue, finished parts move to the next cell, then the day is recorded.
     Receiving can finish a part the day it arrives, but a part moved between cells waits until
     the next day. The same seed always gives the same run. supply_cut, when given, lowers one
-    family's supplier capacity.
+    family's supplier capacity. disturbance, when given, multiplies one family's engineering change
+    rate for a stretch of days, and everything downstream follows from the existing couplings.
     """
     root = np.random.default_rng(seed)
     eco_rng, receipt_rng, capacity_rng, cut_rng = root.spawn(4)
@@ -91,7 +97,14 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
         recording = day >= 0
 
         for family in range(n_families):
-            if eco_rng.random() < config.eco_rate:
+            eco_rate = config.eco_rate
+            if (
+                disturbance is not None
+                and family == disturbance.family
+                and disturbance.onset_day <= day < disturbance.onset_day + disturbance.n_days
+            ):
+                eco_rate *= disturbance.rate_multiplier
+            if eco_rng.random() < eco_rate:
                 eco_release_days[family].append(sim_day)
                 jitter = int(eco_rng.integers(-config.lag_jitter, config.lag_jitter + 1))
                 requal_day = sim_day + config.eco_to_requal_lag + jitter
