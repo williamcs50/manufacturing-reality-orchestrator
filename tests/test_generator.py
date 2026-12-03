@@ -20,6 +20,10 @@ TABLES = ["family_daily", "cell_daily", "events", "stages"]
 CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20, active_share=0.75)
 EVENTS = {"eco_release", "requalification"}
 
+PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
+SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
+MIN_PLANNED_DAYS = 35
+NOMINAL_SLIP_RANGE = (0.03, 0.08)
 
 @pytest.fixture(scope="module")
 def nominal() -> list[Run]:
@@ -88,6 +92,12 @@ def crossings(rows: pd.DataFrame, limits: pd.DataFrame) -> int:
     below = rows[FLOW].lt(limits.loc[FLOW, "lower"])
     above = rows[FLOW].gt(limits.loc[FLOW, "upper"])
     return int((below | above).to_numpy().sum())
+
+def all_stages(runs: list[Run]) -> pd.DataFrame:
+    """Every stage that started after the warmup and was planned to end well before the run did."""
+    stages = pd.concat([r.stages for r in runs])
+    settled = (stages["start_day"] >= 0) & (stages["planned_end"] <= CONFIG.n_days - 30)
+    return stages[settled]
 
 
 def test_eco_to_requal_lag(nominal: list[Run]) -> None:
@@ -178,4 +188,27 @@ def test_output_schema(nominal: list[Run]) -> None:
     assert {"day", "family"} <= set(run.family_daily.columns)
     assert {"day", "cell", "completions", "time_in_cell"} <= set(run.cell_daily.columns)
     assert {"day", "kind", "family"} <= set(run.events.columns)
-    assert {"sn", "stage", "start_day", "planned_end", "actual_end"} <= set(run.stages.columns)
+    assert {"sn", "stage", "start_day", "planned_end", "actual_end", "units"} <= set(run.stages.columns)
+
+
+def test_stage_planned_length(nominal: list[Run]) -> None:
+    stages = all_stages(nominal)
+    assert len(stages) > 0
+    assert ((stages["planned_end"] - stages["start_day"]) >= MIN_PLANNED_DAYS).all()
+
+
+def test_prediction_point_inside_stage(nominal: list[Run]) -> None:
+    stages = all_stages(nominal)
+    assert ((stages["planned_end"] - PREDICTION_POINT) > stages["start_day"]).all()
+
+
+def test_stage_needs_all_its_units(nominal: list[Run]) -> None:
+    stages = all_stages(nominal)
+    assert (stages["units"] == CONFIG.units_per_stage).all()
+
+
+def test_nominal_slip_rate(nominal: list[Run]) -> None:
+    stages = all_stages(nominal)
+    slipped = (stages["actual_end"] - stages["planned_end"]) > SLIP_THRESHOLD
+    low, high = NOMINAL_SLIP_RANGE
+    assert low <= slipped.mean() <= high

@@ -15,6 +15,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 ### Decided
 - From the code review: `receipt_variance` is computed from what actually arrived instead of reporting the hidden disruption, each family gets its own random stream for quantities so a cut can't shift other families' draws, and cycle time rises at receiving and machining when they process parts from a disrupted supplier
 - Small cleanups: the dwell lag field is renamed `expected_variance_to_dwell_lag`, and `n_suppliers` is removed
+- What a stage is: one serial number's stage of 40 assembled units, a new serial number every 10 days with assembly taking turns between them, a planned end set at release (about 40 days plus a margin tuned so about 5% of nominal stages slip), and one stage per seed
 
 ### Expected vs actual
 Written before each run.
@@ -24,6 +25,7 @@ Written before each run.
 | After the code review fixes: the requalification → variance lag test still passes, even though the new channel rises over 10 days instead of jumping | Passed, but the peak moved from 5 to 7, right at the edge of ±2 | Right, and the blur I worried about showed up. A 10 day trailing spread rises gradually, so its peak lands a couple of days late |
 | Little's law and the seed tests still pass | Passed. Worst Little's law error 0.3% | Right |
 | 17 pass and the same 2 known failures still fail | 17 passed, 2 expected failures | Right. The variance → dwell peak is now 30, which is the edge of the search, so there's no real peak at all |
+| New stage tests against the current generator, where a stage is still one unit planned at 12 days: all 4 new tests fail, and `test_output_schema` fails too since there's no `units` column yet | 3 of the 4 failed, and the schema test failed. `test_nominal_slip_rate` passed | Mostly right, and each failure was for the expected reason (12 day plans, no `units` column). The slip test passing was luck: the 12 day plan happens to give a slip rate between 3% and 8%, so that test alone can't tell a right design from a wrong one |
 
 ### Learned
 -
