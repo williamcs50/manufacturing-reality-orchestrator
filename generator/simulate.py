@@ -14,7 +14,7 @@ CELL_COLUMNS = [
     "labor", "idle_time", "expedite_freight",
 ]
 EVENT_COLUMNS = ["day", "kind", "family"]
-STAGE_COLUMNS = ["sn", "stage", "start_day", "planned_end", "actual_end"]
+STAGE_COLUMNS = ["sn", "stage", "start_day", "planned_end", "actual_end", "units"]
 
 
 @dataclass
@@ -62,7 +62,9 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
     eco_release_days: list[list[int]] = [[] for _ in range(n_families)]
     scheduled_events: defaultdict[int, list[tuple[str, int]]] = defaultdict(list)
     last_dwell = [0.0] * n_cells
+    open_stages: list[dict] = []
     next_serial_number = 0
+    planned_days = config.units_per_stage // config.units_per_day_per_stage + config.planning_margin_days
 
     family_rows: list[dict] = []
     cell_rows: list[dict] = []
@@ -148,24 +150,39 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
                 mean_disruption = disruption_seen[cell] / len(waits[cell])
                 cycle_hours[cell] *= 1 + config.disruption_cycle_effect * mean_disruption
 
+        if sim_day % config.release_interval_days == 0:
+            open_stages.append({
+                "sn": next_serial_number,
+                "start": sim_day,
+                "planned_end": sim_day + planned_days,
+                "units": 0,
+            })
+            next_serial_number += 1
+
+        units_wanted = len(open_stages) * config.units_per_day_per_stage
         units_possible = min(len(buffer) for buffer in assembly_buffers)
-        units_built = min(capacity[assembly_cell], units_possible)
-        units_blocked = min(capacity[assembly_cell], max(len(buffer) for buffer in assembly_buffers)) - units_built
-        for _ in range(units_built):
+        units_built = min(capacity[assembly_cell], units_possible, units_wanted)
+        most_parts = max(len(buffer) for buffer in assembly_buffers)
+        units_blocked = min(capacity[assembly_cell], most_parts, units_wanted) - units_built
+        for i in range(units_built):
             parts = [assembly_buffers[family].popleft() for family in range(n_families)]
             for family, (arrived, _) in enumerate(parts):
                 waits[assembly_cell].append(sim_day - arrived)
                 parts_in_line[family] -= 1
-            if recording:
-                start_day = min(received for _, received in parts) - config.warmup_days
+            open_stages[i // config.units_per_day_per_stage]["units"] += 1
+
+        finished = [stage for stage in open_stages if stage["units"] == config.units_per_stage]
+        open_stages = [stage for stage in open_stages if stage["units"] < config.units_per_stage]
+        if recording:
+            for stage in finished:
                 stage_rows.append({
-                    "sn": next_serial_number,
+                    "sn": stage["sn"],
                     "stage": "assembly",
-                    "start_day": start_day,
-                    "planned_end": start_day + config.planned_lead_days,
+                    "start_day": stage["start"] - config.warmup_days,
+                    "planned_end": stage["planned_end"] - config.warmup_days,
                     "actual_end": day,
+                    "units": stage["units"],
                 })
-            next_serial_number += 1
 
         for cell in range(1, assembly_cell):
             cell_queues[cell].extend((family, sim_day, received) for family, received in headed_to[cell])

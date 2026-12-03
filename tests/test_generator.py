@@ -24,6 +24,7 @@ PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 MIN_PLANNED_DAYS = 35
 NOMINAL_SLIP_RANGE = (0.03, 0.08)
+SLIP_SEEDS = range(200, 250)
 
 @pytest.fixture(scope="module")
 def nominal() -> list[Run]:
@@ -33,6 +34,12 @@ def nominal() -> list[Run]:
 @pytest.fixture(scope="module")
 def starved() -> list[Run]:
     return [simulate(seed, CONFIG, supply_cut=CUT) for seed in TEST_SEEDS]
+
+
+@pytest.fixture(scope="module")
+def slip_runs() -> list[Run]:
+    """More runs than the other tests use, since slips cluster: one bad run delays several overlapping stages."""
+    return [simulate(seed, CONFIG) for seed in SLIP_SEEDS]
 
 
 def series(run: Run, name: str, family: int) -> np.ndarray:
@@ -207,8 +214,8 @@ def test_stage_needs_all_its_units(nominal: list[Run]) -> None:
     assert (stages["units"] == CONFIG.units_per_stage).all()
 
 
-def test_nominal_slip_rate(nominal: list[Run]) -> None:
-    stages = all_stages(nominal)
+def test_nominal_slip_rate(slip_runs: list[Run]) -> None:
+    stages = all_stages(slip_runs)
     slipped = (stages["actual_end"] - stages["planned_end"]) > SLIP_THRESHOLD
     low, high = NOMINAL_SLIP_RANGE
     assert low <= slipped.mean() <= high

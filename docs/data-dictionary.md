@@ -24,7 +24,7 @@ One build stage of one serial number (`sn_x_stage`). Each stage has:
 
 All model inputs are daily, over the 60 working days that end at the prediction point (21 working days before planned completion).
 
-**Still open:** what a stage is in the generator. Right now each finished assembly unit counts as one stage, planned at 12 days, which is too short for the prediction point. Longer stages get decided before the labels are built (see the Dec 3 entry in [architecture.md](architecture.md)).
+**In the generator:** a new serial number is released every 10 working days and needs 40 units from assembly. Each serial number's build station installs at most 1 unit a day, oldest stage first, so a stage takes at least 40 days and slips when assembly can't keep every open stage supplied. The planned end is set at release: 40 days plus a planning margin.
 
 ## Dynamics 365 (enterprise resource and material planning)
 

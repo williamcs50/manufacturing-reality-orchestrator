@@ -16,6 +16,8 @@ One entry per session, newest first. Full decision entries live in [architecture
 - From the code review: `receipt_variance` is computed from what actually arrived instead of reporting the hidden disruption, each family gets its own random stream for quantities so a cut can't shift other families' draws, and cycle time rises at receiving and machining when they process parts from a disrupted supplier
 - Small cleanups: the dwell lag field is renamed `expected_variance_to_dwell_lag`, and `n_suppliers` is removed
 - What a stage is: one serial number's stage of 40 assembled units, a new serial number every 10 days with assembly taking turns between them, a planned end set at release (about 40 days plus a margin tuned so about 5% of nominal stages slip), and one stage per seed
+- Each stage installs at most 1 unit a day, so a stage takes at least 40 days and slips come out of the process
+- Planning margin tuned to 0 (3.8% nominal slip rate over 1,000 stages), and the slip rate test uses its own 50 seeds because slips bunch up within a run
 
 ### Expected vs actual
 Written before each run.
@@ -26,6 +28,8 @@ Written before each run.
 | Little's law and the seed tests still pass | Passed. Worst Little's law error 0.3% | Right |
 | 17 pass and the same 2 known failures still fail | 17 passed, 2 expected failures | Right. The variance → dwell peak is now 30, which is the edge of the search, so there's no real peak at all |
 | New stage tests against the current generator, where a stage is still one unit planned at 12 days: all 4 new tests fail, and `test_output_schema` fails too since there's no `units` column yet | 3 of the 4 failed, and the schema test failed. `test_nominal_slip_rate` passed | Mostly right, and each failure was for the expected reason (12 day plans, no `units` column). The slip test passing was luck: the 12 day plan happens to give a slip rate between 3% and 8%, so that test alone can't tell a right design from a wrong one |
+| After building 40 unit stages with the margin at 0: 3 of the 4 stage tests pass, and the slip rate test fails because the rate is too high, around 12%. Not very sure | 3 of 4 passed. The slip rate was 10.5%, over the 8% limit | Right. With no margin, the newest stages wait whenever supply comes up short, and those delays add up over 40 days |
+| Slip rate test on its own 50 seeds (200 to 249), margin still 0: passes, with a slip rate around 4% | Passed at 4.2% over 1,000 stages. 21 passed, 2 expected failures | Right. The new seeds landed close to the 3.8% from the tuning seeds, so the margin of 0 holds up on runs it wasn't tuned on |
 
 ### Learned
 -

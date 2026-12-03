@@ -30,7 +30,10 @@ class GeneratorConfig:
     slowed_cells: tuple[int, ...] = (0, 1)
     disruption_cycle_effect: float = 0.05
     pipeline_target: float = 40.0
-    planned_lead_days: int = 12
+    units_per_stage: int = 40
+    release_interval_days: int = 10
+    units_per_day_per_stage: int = 1
+    planning_margin_days: int = 0
 
 
 @dataclass(frozen=True)
