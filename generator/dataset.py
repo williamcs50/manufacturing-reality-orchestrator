@@ -11,6 +11,7 @@ WINDOW_DAYS = load()["timing"]["input_window_days"]
 PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
+MILL_CHANNELS = {"dwell", "cycle_time"}
 
 
 def prediction_day(stage: pd.Series) -> int:
@@ -40,8 +41,8 @@ def stage_window(run: Run, stage: pd.Series, config: GeneratorConfig) -> np.ndar
     for channel in CHANNELS:
         if channel in FAMILY_CHANNELS:
             columns.append(family.loc[days, channel])
-        elif channel == "cycle_time":
-            columns.append(cells.loc[config.cycle_time_cell].loc[days, channel])
+        elif channel in MILL_CHANNELS:
+            columns.append(cells.loc[config.mill_cell].loc[days, channel])
         else:
             columns.append(cells.loc[assembly].loc[days, channel])
     return np.column_stack([column.to_numpy(dtype=float) for column in columns])

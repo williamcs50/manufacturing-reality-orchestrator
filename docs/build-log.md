@@ -20,6 +20,8 @@ One entry per session, newest first. Full decision entries live in [architecture
 - Planning margin tuned to 0 (3.8% nominal slip rate over 1,000 stages), and the slip rate test uses its own 50 seeds because slips bunch up within a run
 - The logistic baseline stays even though D2 ran over, and it moves to the top of the cut list in case D4 runs late
 - A stage's channels come from its critical family (family 0) for receipts and engineering change churn, assembly for dwell and work in progress, and machining for cycle time. Both disturbances hit family 0
+- Moved `dwell` to the mill (machining) so the chain matches the case study's "mill dwell". Work in progress stays at assembly
+- The variance → dwell lag turned out to be real at the mill, about 4 days. It's no longer a known failure, and its test uses its own 50 seeds
 - Stage bookkeeping fixes: a stage only takes the units it still needs, and stages still open at the end of a run are kept with no end date, counting as slipped once they're already more than 5 days late
 
 ### Expected vs actual
@@ -35,6 +37,7 @@ Written before each run.
 | Slip rate test on its own 50 seeds (200 to 249), margin still 0: passes, with a slip rate around 4% | Passed at 4.2% over 1,000 stages. 21 passed, 2 expected failures | Right. The new seeds landed close to the 3.8% from the tuning seeds, so the margin of 0 holds up on runs it wasn't tuned on |
 | No prediction written. After the stage bookkeeping fixes | 15 passed, 2 expected failures. Slip rate still 4.2%. The supply cut no longer lowers assembly's output at all (4.01 units a day in both runs) | Assembly now only builds what stages ask for, about 4 a day, and its buffers hold about 25 parts per family, so they soak up the cut's shortfall of about 8 parts. That makes the starved cell test's cut even weaker, which matters for D6 |
 | Window tests, first run once `generator/dataset.py` exists: 3 of 4 pass. If one fails, it's `test_window_reads_the_right_family_and_cells`, since it's the strictest. 55% sure | All 4 passed | Better than predicted. The day range was the main risk, and building it as 60 days ending on the prediction day got it right the first time |
+| No prediction written. After moving dwell to the mill, setting the expected lag to 4 and giving the lag test 50 fresh seeds | 27 passed, 1 expected failure. The variance → dwell lag test passed on seeds it had never seen | The coupling was there all along, just measured at the wrong cell. Only the starved cell test is still a known failure |
 
 ### Learned
 -

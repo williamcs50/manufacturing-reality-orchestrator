@@ -25,6 +25,8 @@ SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 MIN_PLANNED_DAYS = 35
 NOMINAL_SLIP_RANGE = (0.03, 0.08)
 SLIP_SEEDS = range(200, 250)
+LAG_SEEDS = range(3000, 3050)
+SHORTAGE_TRANSIT_DAYS = 5
 
 @pytest.fixture(scope="module")
 def nominal() -> list[Run]:
@@ -42,13 +44,19 @@ def slip_runs() -> list[Run]:
     return [simulate(seed, CONFIG) for seed in SLIP_SEEDS]
 
 
+@pytest.fixture(scope="module")
+def lag_runs() -> list[Run]:
+    """More runs for the variance → dwell lag, which takes 50 runs to measure reliably."""
+    return [simulate(seed, CONFIG) for seed in LAG_SEEDS]
+
+
 def series(run: Run, name: str, family: int) -> np.ndarray:
-    """One daily array for one run and family: event counts, a family channel, or assembly's dwell."""
+    """One daily array for one run and family: event counts, a family channel, or the mill's dwell."""
     if name in EVENTS:
         hits = run.events[(run.events["kind"] == name) & (run.events["family"] == family)]
         out = np.bincount(hits["day"].to_numpy(), minlength=CONFIG.n_days).astype(float)
     elif name == "dwell":
-        rows = run.cell_daily[run.cell_daily["cell"] == ASSEMBLY]
+        rows = run.cell_daily[run.cell_daily["cell"] == CONFIG.mill_cell]
         out = rows.sort_values("day")[name].to_numpy(dtype=float)
     else:
         rows = run.family_daily[run.family_daily["family"] == family]
@@ -90,7 +98,7 @@ def in_cut_window(rows: pd.DataFrame) -> pd.DataFrame:
 
     The cut is on for only about active_share of these days.
     """
-    start = CUT.start_day + CONFIG.expected_variance_to_dwell_lag
+    start = CUT.start_day + SHORTAGE_TRANSIT_DAYS
     return rows[(rows["day"] >= start) & (rows["day"] < start + CUT.n_days)]
 
 
@@ -124,13 +132,8 @@ def test_requal_to_variance_lag(nominal: list[Run]) -> None:
     assert abs(lag - CONFIG.requal_to_variance_lag) <= LAG_TOLERANCE
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known finding (Dec 3): the peak lag moves with unrelated settings (9, 21, 18 days) and doesn't match "
-    "the 3.2 day transit through cells 0 to 2, so this generator doesn't produce the coupling reliably yet",
-)
-def test_variance_to_dwell_lag(nominal: list[Run]) -> None:
-    lag = peak_lag(nominal, "receipt_variance", "dwell", diff_x=True, diff_y=True)
+def test_variance_to_dwell_lag(lag_runs: list[Run]) -> None:
+    lag = peak_lag(lag_runs, "receipt_variance", "dwell", diff_x=True, diff_y=True)
     assert abs(lag - CONFIG.expected_variance_to_dwell_lag) <= LAG_TOLERANCE
 
 

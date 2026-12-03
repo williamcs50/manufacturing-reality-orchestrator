@@ -10,7 +10,7 @@ class GeneratorConfig:
     warmup_days: int = 40
     eco_to_requal_lag: int = 5
     requal_to_variance_lag: int = 5
-    expected_variance_to_dwell_lag: int = 5
+    expected_variance_to_dwell_lag: int = 4
     lag_jitter: int = 1
     arrival_rate: float = 4.0
     utilization: tuple[float, ...] = (0.70, 0.85, 0.75, 0.80)
@@ -35,7 +35,7 @@ class GeneratorConfig:
     units_per_day_per_stage: int = 1
     planning_margin_days: int = 0
     critical_family: int = 0
-    cycle_time_cell: int = 1
+    mill_cell: int = 1
 
 
 @dataclass(frozen=True)

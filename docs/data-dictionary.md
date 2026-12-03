@@ -24,7 +24,7 @@ One build stage of one serial number (`sn_x_stage`). Each stage has:
 
 All model inputs are daily, over the 60 working days that end at the prediction point (21 working days before planned completion).
 
-**Which family and cell each channel comes from:** family 0 is every stage's critical, long lead family. `receipt_lateness`, `receipt_variance` and `eco_churn` are read from family 0, `dwell` and `wip` from assembly, and `cycle_time` from machining.
+**Which family and cell each channel comes from:** family 0 is every stage's critical, long lead family. `receipt_lateness`, `receipt_variance` and `eco_churn` are read from family 0, `dwell` and `cycle_time` from machining (the mill), and `wip` from assembly.
 
 **In the generator:** a new serial number is released every 10 working days and needs 40 units from assembly. Each serial number's build station installs at most 1 unit a day, oldest stage first, so a stage takes at least 40 days and slips when assembly can't keep every open stage supplied. The planned end is set at release: 40 days plus a planning margin.
 
@@ -88,7 +88,7 @@ The generator produces these from what actually happened. They're only for evalu
 
 The generator is one line: receiving, machining, heat treat and assembly, with 3 part families from 3 suppliers. It steps one working day at a time. The chain runs engineering change → requalification → receipt variance → starvation and dwell downstream → cost at the starved cell.
 
-- **The chain's timing:** engineering change to requalification and requalification to supplier disruption are both scheduled at 5 ± 1 days. Receipt variance to assembly dwell isn't scheduled. It should follow the time parts take to flow through the first three cells, about 3.2 days, but the measured peak doesn't line up with that yet (a known finding).
+- **The chain's timing:** engineering change to requalification and requalification to supplier disruption are both scheduled at 5 ± 1 days. Receipt variance to dwell at the mill isn't scheduled. It comes from bursty arrivals building a queue at the bottleneck, and measures about 4 days.
 - **Teamcenter:** engineering changes are released at random, about once a month per family. Each one schedules a requalification 5 ± 1 days later.
 - **Epsilon3:** each requalification schedules a disruption at that family's supplier 5 ± 1 days later.
 - **Dynamics 365:** material planning orders enough to keep about 40 of each family's parts in the line, but never more than the supplier can make (1.15 times its normal rate). A disrupted supplier delivers less evenly and later, without changing the average amount. A supply cut lowers the supplier's capacity, so planning can't fully order its way around it.

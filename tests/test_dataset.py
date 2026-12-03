@@ -34,8 +34,8 @@ def expected_row(run: Run, day: int) -> list[float]:
     for channel in CHANNELS:
         if channel in FAMILY_CHANNELS:
             row.append(family_row[channel])
-        elif channel == "cycle_time":
-            row.append(cells.loc[CONFIG.cycle_time_cell, channel])
+        elif channel in ("dwell", "cycle_time"):
+            row.append(cells.loc[CONFIG.mill_cell, channel])
         else:
             row.append(cells.loc[ASSEMBLY, channel])
     return row
