@@ -22,6 +22,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 - A stage's channels come from its critical family (family 0) for receipts and engineering change churn, assembly for dwell and work in progress, and machining for cycle time. Both disturbances hit family 0
 - Moved `dwell` to the mill (machining) so the chain matches the case study's "mill dwell". Work in progress stays at assembly
 - The variance → dwell lag turned out to be real at the mill, about 4 days. It's no longer a known failure, and its test uses its own 50 seeds
+- "Under the limit" for the exit test means limits wide enough that only 5% of nominal stages cross them, the dashboard's own false alarm rate. Plain ±3 standard deviations would trip on about 62% of normal stages
 - Stage bookkeeping fixes: a stage only takes the units it still needs, and stages still open at the end of a run are kept with no end date, counting as slipped once they're already more than 5 days late
 
 ### Expected vs actual
