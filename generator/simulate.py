@@ -55,13 +55,9 @@ def simulate(
 ) -> Run:
     """Simulate one line day by day and return what the four systems would have recorded.
 
-    Each day: scheduled events fire, suppliers ship into receiving, every cell processes the
-    parts in its queue, finished parts move to the next cell, then the day is recorded.
-    Receiving can finish a part the day it arrives, but a part moved between cells waits until
-    the next day. The same seed always gives the same run. supply_cut, when given, lowers one
-    family's supplier capacity. disturbance, when given, either multiplies one family's engineering
-    change rate for a stretch of days, or lowers one supplier's capacity step by step and adds a few
-    requalifications for its backup source. Everything downstream follows from the existing couplings.
+    Each day: events fire, suppliers ship, cells process, parts move, then the day is recorded.
+    The same seed always gives the same run. supply_cut and disturbance change only their root,
+    and everything downstream follows from the existing couplings.
     """
     root = np.random.default_rng(seed)
     eco_rng, receipt_rng, capacity_rng, cut_rng, _, backup_rng = root.spawn(6)

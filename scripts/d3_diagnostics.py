@@ -1,10 +1,7 @@
-"""Prints the numbers behind D3: the ECO churn disturbance's size grid and which channels cross the screen,
-the supplier capacity disturbance's effect, and the picked stage's nominal slip rate on several seed sets.
+"""Prints the numbers behind D3: the disturbance size grid, screen crossings by channel, the supplier
+capacity disturbance's effect, and the nominal slip rate by seed set.
 
 Run from the repo root: python -m scripts.d3_diagnostics
-The size grid uses val seeds (10,000 to 10,099), as the preregistration requires for tuning the disturbance.
-The supplier capacity numbers use seeds 7,000 to 7,049, the same as its tests, and build the disturbance
-directly instead of through plan_supplier_disturbance, so the D9 flag is never set.
 """
 from dataclasses import replace
 
@@ -43,10 +40,12 @@ def screen() -> tuple[np.ndarray, np.ndarray]:
 
 
 def disturbed_runs(config: GeneratorConfig) -> list[Run]:
+    """One ECO churn disturbed run per val seed."""
     return [simulate(seed, config, disturbance=plan_disturbance(seed, config)) for seed in VAL_SEEDS]
 
 
 def print_size(label: str, runs: list[Run], lower: np.ndarray, upper: np.ndarray) -> None:
+    """Slip rate, share under every screen, and crossings by channel for one disturbance size."""
     w = windows(runs)
     crossed = (w < lower) | (w > upper)
     under = (~crossed.any(axis=(1, 2))).mean()
@@ -56,7 +55,7 @@ def print_size(label: str, runs: list[Run], lower: np.ndarray, upper: np.ndarray
 
 
 def print_supplier_disturbance() -> None:
-    """Slip rates with and without the supplier capacity disturbance, and its extra requalifications per seed."""
+    """Slip rates with and without the supplier capacity disturbance, built directly so the D9 flag stays unset."""
     nominal_slips, disturbed_slips, extra = [], [], 0
     for seed in SUPPLIER_SEEDS:
         d = SupplierCapacityDisturbance(

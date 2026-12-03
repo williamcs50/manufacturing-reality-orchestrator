@@ -19,6 +19,7 @@ from generator.simulate import Run, simulate
 
 
 def print_lags(runs: list[Run]) -> None:
+    """The three peak lags, in working days."""
     eco_to_requal = peak_lag(runs, "eco_release", "requalification", False, False)
     requal_to_variance = peak_lag(runs, "requalification", "receipt_variance", False, True)
     variance_to_dwell = peak_lag(runs, "receipt_variance", "dwell", True, True)
@@ -26,6 +27,7 @@ def print_lags(runs: list[Run]) -> None:
 
 
 def print_littles_law(runs: list[Run]) -> None:
+    """Little's law error for each cell."""
     for cell in range(CONFIG.n_cells):
         rows = pd.concat([r.cell_daily[r.cell_daily["cell"] == cell] for r in runs])
         wip = rows["wip"].mean()
@@ -35,6 +37,7 @@ def print_littles_law(runs: list[Run]) -> None:
 
 
 def print_starved_cell(nominal: list[Run], starved: list[Run]) -> None:
+    """Assembly's output, expedite and work in progress during the cut, nominal vs starved."""
     for name, runs in [("nominal", nominal), ("starved", starved)]:
         rows = in_cut_window(assembly_days(runs))
         print(
@@ -45,6 +48,7 @@ def print_starved_cell(nominal: list[Run], starved: list[Run]) -> None:
 
 
 def print_slip_rate(runs: list[Run]) -> None:
+    """The nominal slip rate over every stage the slip test uses."""
     stages = all_stages(runs)
     print(f"nominal slip rate {slipped(stages).mean():.1%} over {len(stages)} stages")
 

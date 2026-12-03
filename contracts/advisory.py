@@ -30,10 +30,12 @@ class Advisory:
     inferred_slip_window: tuple[int, int]
 
     def to_json(self) -> str:
+        """The record as a JSON string."""
         return json.dumps(asdict(self))
 
     @classmethod
     def from_json(cls, s: str) -> Advisory:
+        """Rebuilds a record from to_json, turning the slip window back into a tuple."""
         d = json.loads(s)
         d["inferred_slip_window"] = tuple(d["inferred_slip_window"])
         return cls(**d)
