@@ -84,3 +84,28 @@ def plan_disturbance(seed: int, config: GeneratorConfig) -> EcoChurnDisturbance:
         n_days=config.disturbance_days,
         rate_multiplier=config.disturbance_rate_multiplier,
     )
+
+
+def stage_labels(
+    run: Run, stage: pd.Series, config: GeneratorConfig, disturbance: EcoChurnDisturbance | None = None
+) -> dict:
+    """The stage's labels, for evaluation only. They never go into the model's input.
+
+    slip_size is a lower bound for a stage still open at the end of the run. affected_cells is defined by
+    the chain's design for v1: the slowed cells, plus assembly if the stage slipped.
+    """
+    actual_end = stage["actual_end"]
+    planned_end = int(stage["planned_end"])
+    finished = not pd.isna(actual_end)
+    slip_size = int(actual_end) - planned_end if finished else (config.n_days - 1) - planned_end
+    slipped = slip_size > SLIP_THRESHOLD
+    if disturbance is None:
+        return {"slipped": slipped, "slip_size": slip_size, "root": None, "onset": None, "affected_cells": []}
+    assembly = config.n_cells - 1
+    return {
+        "slipped": slipped,
+        "slip_size": slip_size,
+        "root": f"Teamcenter, family {disturbance.family}",
+        "onset": disturbance.onset_day,
+        "affected_cells": list(config.slowed_cells) + ([assembly] if slipped else []),
+    }
