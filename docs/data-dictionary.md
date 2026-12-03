@@ -1,15 +1,15 @@
 # Data Dictionary
 
-Every signal the generator emits, which system it comes from, and who is allowed to read it. Contract names match [`contracts/contracts.toml`](../contracts/contracts.toml). Aggregation details marked *proposed* are confirmed on D2, when the generator is built, and any change is logged in [architecture.md](architecture.md).
+Every signal the generator produces, which system it comes from, and who's allowed to read it. The contract names match [`contracts/contracts.toml`](../contracts/contracts.toml). Each signal has two definitions: what the real system records, and what the generator actually computes today. Where those differ, the gap is listed at the end. Any change gets logged in [architecture.md](architecture.md).
 
 ## Roles
 
 | Role | Read by | Never read by |
 | --- | --- | --- |
-| **Model input** | the transformer and the baselines | — |
+| **Model input** | the transformer and the baselines | nobody is blocked |
 | **Gate only** | the corroboration gate | the model |
 | **Cost only** | cost alignment | the model |
-| **Label** | the eval harness | the model, the gate, cost alignment |
+| **Label** | the evaluation harness | the model, the gate, cost alignment |
 
 ## The unit of prediction
 
@@ -17,71 +17,87 @@ One build stage of one serial number (`sn_x_stage`). Each stage has:
 
 | Field | Meaning |
 | --- | --- |
-| `stage_id` | Serial number and stage, e.g. `SN-9/stage-3` |
-| Planned completion | The working day the stage is due, from the plan of record |
-| Part families | The part families the stage consumes. ECO churn, receipts and requalifications are matched to the stage through these |
-| Routing cells | The work cells the stage passes through. Opcenter signals and cost are matched through these |
+| `stage_id` | The serial number and stage, for example `SN-9/stage-3` |
+| Planned completion | The working day the stage is due, from the plan |
+| Part families | The part families the stage uses. Engineering change churn, receipts and requalifications get matched to the stage through these |
+| Routing cells | The work cells the stage goes through. Opcenter signals and cost get matched through these |
 
-All model inputs are daily, over the 60 working days ending at the prediction point (21 working days before planned completion).
+All model inputs are daily, over the 60 working days that end at the prediction point (21 working days before planned completion).
 
-## Dynamics 365 (ERP/MRP)
+**Still open:** what a stage is in the generator. Right now each finished assembly unit counts as one stage, planned at 12 days, which is too short for the prediction point. Longer stages get decided before the labels are built (see the Dec 3 entry in [architecture.md](architecture.md)).
 
-**The record of:** planned supply. What was ordered, when it was promised, and when it actually arrived.
-**Key objects:** purchase orders, planned orders, receipts, vendor lead times.
+## Dynamics 365 (enterprise resource and material planning)
 
-| Signal | Contract name | Unit | Cadence | Role | Definition |
-| --- | --- | --- | --- | --- | --- |
-| Receipt lateness | `receipt_lateness` | working days | daily | Model input | Mean of (actual receipt date − promised date) over receipts on the stage's part families that day; carried forward on days with no receipt (*proposed*) |
-| Receipt variance | `receipt_variance` | working days | daily | Model input | Standard deviation of receipt lateness over the trailing 20 working days (*proposed*) |
-| Expedite freight | `expedite_freight` | cost | daily, per cell | Cost only | Premium freight paid to rush late parts, charged to the cell that consumes them |
+**What it records:** planned supply. What was ordered, when it was promised, and when it actually showed up.
+**Main objects:** purchase orders, planned orders, receipts, supplier lead times.
 
-## Opcenter (MES)
+| Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
+| --- | --- | --- | --- | --- | --- | --- |
+| Receipt lateness | `receipt_lateness` | working days | daily, per part family | Model input | Average of actual receipt date minus promised date, over that day's receipts on the stage's part families | A normal draw around a base lateness, pushed up when the supplier is disrupted after a requalification |
+| Receipt variance | `receipt_variance` | spread | daily, per part family | Model input | Standard deviation of receipt lateness over the last 20 working days | The supplier's current delivery spread (how lumpy its quantities are), plus a little measurement noise. It jumps after a requalification and fades about 10% a day |
+| Expedite freight | `expedite_freight` | cost | daily, per cell | Cost only | Extra freight paid to rush late parts, charged to the cell that uses them | Charged at assembly only, for each unit a missing part blocked: the units it could have built if its scarcest family had kept up with its fullest one |
 
-**The record of:** execution. What physically happened on the floor, operation by operation.
-**Key objects:** work orders, routings, operations, work cells.
+## Opcenter (manufacturing execution)
 
-| Signal | Contract name | Unit | Cadence | Role | Definition |
-| --- | --- | --- | --- | --- | --- |
-| Dwell | `dwell` | working days | daily | Model input | Mean time units wait in queue before an operation, across the stage's routing cells |
-| Cycle time | `cycle_time` | hours | daily | Model input | Mean processing time per operation, across the stage's routing cells |
-| Work in process | `wip` | units | daily | Model input | Units started but not finished at the stage's routing cells |
-| Labor | `labor` | cost | daily, per cell | Cost only | Labor hours booked to the cell in Opcenter, costed at a standard rate (in a real plant, Dynamics 365's costing does this conversion) |
-| Idle time | `idle_time` | cost | daily, per cell | Cost only | Cost of staffed time with no work to run, mostly from starvation |
+**What it records:** execution. What physically happened on the floor, one operation at a time.
+**Main objects:** work orders, routings, operations, work cells.
 
-## Teamcenter (PLM)
+| Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dwell | `dwell` | working days | daily, per cell | Model input | Average time parts wait in queue before an operation | Average days in the cell for parts that finished that day. On days nothing finishes, the last value carries forward |
+| Cycle time | `cycle_time` | hours | daily, per cell | Model input | Average processing time per operation | The cell's set hours per part, with about 10% daily noise |
+| Work in progress | `wip` | parts | daily, per cell | Model input | Parts started but not finished at the cell | Parts in the cell at the end of the day. At assembly, that's parts waiting in all three family buffers |
+| Labor | `labor` | cost | daily, per cell | Cost only | Labor hours booked to the cell, costed at a standard rate (in a real plant, Dynamics 365's costing does that conversion) | The cell's daily crew cost, with about 5% noise. It's paid whether the cell is busy or idle |
+| Idle time | `idle_time` | cost | daily, per cell | Cost only | Cost of staffed time with no work to run, mostly from starvation | Unused capacity slots times the crew's cost for one slot (the cell's daily labor divided by its mean capacity) |
 
-**The record of:** the design. What the part is supposed to be, and every change to it.
-**Key objects:** items, BOM revisions, engineering change requests (ECRs) and orders (ECOs), effectivity.
+The generator also records `completions` (parts finished that day) and `time_in_cell` (their average days in the cell) for each cell. Those are only for testing Little's law, not model inputs.
 
-| Signal | Contract name | Unit | Cadence | Role | Definition |
-| --- | --- | --- | --- | --- | --- |
-| ECO churn | `eco_churn` | count | daily | Model input | ECO releases on the stage's part families over the trailing 20 working days (`eco_churn_trailing_days`) |
+## Teamcenter (product lifecycle management)
+
+**What it records:** the design. What each part is supposed to be, and every change to it.
+**Main objects:** items, bill of materials revisions, engineering change requests and engineering change orders, effectivity.
+
+| Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
+| --- | --- | --- | --- | --- | --- | --- |
+| Engineering change churn | `eco_churn` | count | daily, per part family | Model input | Engineering change order releases on the stage's part families over the last 20 working days (`eco_churn_trailing_days`) | The same. Each family has about a 5% chance of an engineering change release each day |
 
 ## Epsilon3 (procedures)
 
-**The record of:** procedure execution. Which procedures ran, what failed, and what had to be requalified.
-**Key objects:** procedures, procedure runs, nonconformances, requalifications.
+**What it records:** procedure runs. Which procedures ran, what failed, and what had to be requalified.
+**Main objects:** procedures, procedure runs, nonconformances, requalifications.
 
-| Signal | Contract name | Unit | Cadence | Role | Definition |
-| --- | --- | --- | --- | --- | --- |
-| Requalification | `requalification` | event | when it happens | Gate only | A supplier or process requalification, with its part family and timestamp. The gate passes a flag only if one falls in the window on the stage's part families |
+| Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
+| --- | --- | --- | --- | --- | --- | --- |
+| Requalification | `requalification` | event | whenever it happens | Gate only | A supplier or process requalification, with its part family and time. The gate only passes a flag if one lands in the window on the stage's part families | Every engineering change release triggers one, 5 ± 1 working days later, on the same family. There's no other source yet |
 
 ## Labels
 
-Produced by the generator from what actually happened. Eval only: they never reach the model.
+The generator produces these from what actually happened. They're only for evaluation and never reach the model. **They get built on D3,** once the stage definition is settled.
 
 | Label | Contract name | Unit | Definition |
 | --- | --- | --- | --- |
-| Slipped | `slipped` | true / false | Actual completion more than 5 working days after planned (`slip_threshold_days`) |
-| Slip size | `slip_size` | working days | Actual completion − planned completion |
-| Root | `root` | system, plus part family or cell | Where the disturbance was injected: the system, plus the part family or cell it hit. None for nominal stages |
+| Slipped | `slipped` | true or false | The stage finished more than 5 working days after plan (`slip_threshold_days`) |
+| Slip size | `slip_size` | working days | Actual completion minus planned completion |
+| Root | `root` | system, plus part family or cell | Where the disturbance was injected: the system, plus the part family or cell it hit. Empty for nominal stages |
 | Onset | `onset` | working day | The day the disturbance started |
-| Affected cells | `affected_cells` | list of cells | The routing cells where the disturbance's downstream effect appeared (starvation, dwell, cost). Ground truth for `Advisory.zone_inferred_affected` and for cost alignment |
+| Affected cells | `affected_cells` | list of cells | The routing cells where the disturbance showed up downstream (starvation, dwell, cost). Ground truth for `Advisory.zone_inferred_affected` and for cost alignment |
 
 ## How the generator models each system
 
-Filled in on D2, one line per system: the process it simulates and the couplings it feeds (ECO → revision → requalification lag → receipt variance → starvation and dwell downstream → cost at starved cells).
+The generator is one line: receiving, machining, heat treat and assembly, with 3 part families from 3 suppliers. It steps one working day at a time. The chain runs engineering change → requalification → receipt variance → starvation and dwell downstream → cost at the starved cell.
+
+- **The chain's timing:** engineering change to requalification and requalification to supplier disruption are both scheduled at 5 ± 1 days. Receipt variance to assembly dwell isn't scheduled. It should follow the time parts take to flow through the first three cells, about 3.2 days, but the measured peak doesn't line up with that yet (a known finding).
+- **Teamcenter:** engineering changes are released at random, about once a month per family. Each one schedules a requalification 5 ± 1 days later.
+- **Epsilon3:** each requalification schedules a disruption at that family's supplier 5 ± 1 days later.
+- **Dynamics 365:** material planning orders enough to keep about 40 of each family's parts in the line, but never more than the supplier can make (1.15 times its normal rate). A disrupted supplier delivers less evenly and later, without changing the average amount. A supply cut lowers the supplier's capacity, so planning can't fully order its way around it.
+- **Opcenter:** each cell has random daily capacity around a target utilization (machining is the bottleneck at 0.85) and processes parts oldest first. Cells 0 to 2 vary a lot day to day, while assembly's crew is steadier (about 10%). Assembly builds one unit from one part of each family, so a short family starves it.
+- **Cost:** a daily crew cost per cell, idle cost for unused capacity at the crew's real cost per slot, and expedite freight at assembly when a missing part blocks a unit.
 
 ## Where the generator is unrealistic
 
-Filled in on D2 and D7, one line per system. These feed `docs/systems/realism-gaps.md`.
+These feed `docs/systems/realism-gaps.md` on D7.
+
+- **Everything:** nothing happens inside a day. Real systems record events by the minute.
+- **Dynamics 365:** `receipt_variance` reports the supplier's current spread directly, instead of computing it from 20 days of actual receipts.
+- **Epsilon3:** requalifications only come from engineering changes. Real ones also come from failed inspections, new suppliers and process changes.
+- **Opcenter:** each cell is one queue with random capacity. There are no setups, shifts, batches, rework or scrap.

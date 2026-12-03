@@ -4,141 +4,162 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D2 · Wed Dec 2, 2026 · Nominal generator
 
-**Exit test (D2):** not yet run. It holds if:
-- lagged cross-correlation shows the designed couplings at the designed lags
+**Exit test (D2):** partly met, and closed on Thu Dec 3. 10 of 12 generator tests pass: Little's law (worst cell 0.8% on the first run), seeded reproduction, and two of the three lags. The other two are marked as known failures with the reason written into the test. The variance → dwell lag isn't produced reliably by this generator yet, and a starved cell's cost doesn't clear its line before its flow moves. I stopped fixing them on purpose instead of tuning the generator until they passed. The exit test holds if:
+- lagged cross correlation shows the designed couplings at the designed lags
 - Little's law holds on nominal runs within 10%
 - a starved cell's cost rises while its own flow channels stay inside their limits
 - seeded runs reproduce exactly
 
 ### Built
--
+- `generator/config.py`: `GeneratorConfig`, which holds the line size, run length, designed lags, and the flow, cost and supplier settings, plus `SupplyCut` for the starvation test
+- `generator/simulate.py`: the nominal generator. It steps through one working day at a time with four seeded random streams and returns four tables
+- `evaluation/limits.py`: `control_limits()`, which gives the mean ± 3 sample standard deviations for each column. Thursday's and Friday's code will reuse it
+- `tests/test_generator.py`: 12 exit tests. I wrote and committed them before the generator existed
+- Added `min_day_share = 0.5` to the contracts and tightened the cost effect wording in the preregistration to match
+- Pinned pandas 3.1.2 in `requirements.txt`
 
 ### Decided
-- The generator steps one working day at a time and tracks each unit, in a fixed daily order: receive, process, move, measure. Discrete-event and fluid models rejected
-- One line: 4 cells in series (receiving, machining, heat treat, assembly), 3 part families, 3 suppliers, one supplier per family
-- Designed lags: ECO → requalification 5, requalification → receipt variance 5, receipt variance → assembly dwell 5 working days, each ±1 day of jitter; the test allows ±2
-- A run is four pandas tables: `family_daily`, `cell_daily`, `events`, `stages`
-- A run is 260 working days after a 40-day warm-up; stages whose window overlaps the warm-up are dropped on D3
-- Statistical exit tests pool 10 fixed seeds
-- Control limits: mean ± 3 SD from one shared `control_limits()`, checked over an event window, reused on D3 and D4
-- Starvation fixture: one family's receipts cut 30%, intermittently, for 20 days; assembly is the starved cell
-- Exit tests written before the generator, in `tests/test_generator.py`
-- Cost effect: daily cost above 2 SD on at least half the window days; the pre-registration now says so exactly
-- The supply cut is intermittent through an `active_share` field, drawn from the seed; the fixture uses 0.75, above `min_day_share`, and the test window is shifted by the 5-day transit lag
-- Each part of the generator gets its own random stream, so the flow check needs no invented margin
-- Little's law counting: WIP at end of day, time in cell = completion day − arrival day
+- The generator moves one working day at a time and tracks every part. Each day runs in the same order: receive, process, move, measure. I ruled out a discrete event simulation and a fluid model
+- One line with 4 cells in a row (receiving, machining, heat treat, assembly), 3 part families and 3 suppliers, one supplier per family
+- Designed lags are 5 working days each: ECO → requalification, requalification → receipt variance, and receipt variance → assembly dwell. Each gets ±1 day of jitter, and the test allows ±2
+- A run returns four pandas tables: `family_daily`, `cell_daily`, `events` and `stages`
+- A run is 260 working days after a 40 day warmup. On D3, any stage whose window overlaps the warmup gets dropped
+- The statistical tests pool 10 fixed seeds
+- Control limits are the mean ± 3 standard deviations, all from one shared `control_limits()`, checked over an event window instead of the whole run
+- For the starvation test, one family's receipts get cut 30% for 20 days, on and off, and assembly is the cell that starves
+- The exit tests live in `tests/test_generator.py` and came before the generator
+- A cost effect means daily cost above 2 standard deviations on at least half the days in the window. The preregistration now says exactly that
+- The cut is on and off through an `active_share` field drawn from the seed. The test uses 0.75, which keeps it above `min_day_share`, and its window starts 5 days late to give the shortage time to reach assembly
+- Each part of the generator has its own random stream, so the flow check doesn't need a made up margin
+- Little's law counting: WIP is measured at the end of the day, and time in cell is completion day minus arrival day
+- Dec 3 fixes to the cost and supply model: expedite freight only counts units blocked by a missing part, suppliers have a capacity that the supply cut lowers so planning can't order around it, idle time is charged at the crew's real cost per slot, and assembly's crew output is steadier
+- Setting the variance → dwell lag to the measured value was wrong, since the measurement kept moving. It's back to the designed 5
+- The two remaining failures are marked `xfail(strict=True)` with the finding as the reason, and I stopped there instead of tuning the generator to pass
 
 ### Expected vs actual
-Written before each run.
+I wrote these before the first run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| First full run: 8 of 12 generator tests pass. Plumbing passes, but one Little's law cell and two of the emergent tests miss | | |
-| Little's law, worst cell: error under 5%, if the counting convention holds | | |
-| Peak lags: ECO → requalification 5 (±1), requalification → variance 5 (±1), variance → assembly dwell 7 to 9, because parts queue at machining (the bottleneck) on the way to assembly, stretching transit past the designed 5 days | | |
-| Starved cell: fails on the first try, on the cost half. A shortage of about 8% of parts doesn't push cost 2 SD above normal on most days | | |
-| Whole test file (23 `simulate` calls) runs in about 2.5 s: 1.5 s of startup plus about 0.5 s of generator, rounded up for DataFrame construction and other overhead | | |
+| 8 of 12 generator tests pass. The plumbing tests pass, but one Little's law cell and two of the emergent tests miss | 10 of 12. `test_variance_to_dwell_lag` and `test_starved_cell_cost_rises_inside_limits` failed | Off by 2. All 4 Little's law cells passed, and the two misses were the two emergent tests I expected |
+| Little's law error under 5% in the worst cell, as long as the counting rule holds | Worst was assembly at 0.8%. Cells 0, 1 and 2 were 0.4%, 0.4% and 0.0% | Right. The end of day WIP rule and completion minus arrival line up by design, so the only error left comes from the start and end of the run |
+| Lags of 5 (±1) for ECO → requalification and requalification → variance, and 7 to 9 for variance → assembly dwell, since parts wait at machining on the way to assembly | 6, 5 and 9 | Right on all three. The two scheduled lags landed within a day. The flow lag landed at 9, which is past the test's ±2, so my designed 5 doesn't match the line I actually built |
+| The starved cell test fails on cost. Losing about 8% of parts isn't enough to push cost 2 standard deviations above normal on most days | Failed on cost: only 9% of window days were above 2 standard deviations, and it needed 50%. Flow passed | Right. The shortage is small compared to how much assembly's cost already swings day to day |
+| The whole test file (23 `simulate` calls) takes about 2.5 s: 1.5 s of startup, about 0.5 s of generator, and some extra for building DataFrames | 2.32 s | Right, within 0.2 s |
+| Rerun after the two fixes: `test_variance_to_dwell_lag` passes with the lag set to the measured 9 | Passed. 11 of 12 generator tests pass | Right |
+| Rerun after the two fixes: the starved cell test passes, with cost above 2 standard deviations on at least half the window days and flow still inside its limits | Failed on cost again: 7.5% of window days, down from 9%. Flow still passed | Wrong. The supplier's material planning orders more when a family falls behind, which made up for the cut. Assembly built 4.49 units a day starved vs 4.50 nominal, so it never actually ran short |
+| After giving suppliers a capacity: the shortage reaches assembly (3.6 to 4.0 units a day vs 4.5 nominal), but the starved cell test still fails on cost, with 20 to 30% of window days above 2 standard deviations, because each missing unit only adds about 550 to a daily cost of about 2,500. Flow still passes, and the other 11 tests still pass. 50% sure | Half right. The shortage reached assembly (4.08 units a day vs 4.43 nominal, expedite 424 vs 280), but cost cleared 2 standard deviations on only 6.5% of days. And the variance → dwell lag broke, jumping from 9 to 21, so 10 of 12 pass | The capacity cap binds in nominal runs too, not just during the cut. With only 15% headroom, planning hits it whenever it's 6 parts behind. That made nominal cost noisier (the 2 standard deviation line rose from 3,884 to 4,473) and slowed the flow through the line, which moved the lag |
+| No prediction written for this run. After charging idle time at the crew's cost and steadying assembly's crew | Cost cleared its line on 11.5% of days. The lag peak moved to 18, while the real transit through cells 0 to 2 is 3.2 days | Normal runs already have real shortages from ordinary engineering changes, and in this generator cost doesn't react more than flow. Scratch experiments with other expedite rules (13 to 20%) and a half capacity cut (31%, but flow crossed its limit) said the same thing |
+
+To reproduce these numbers (pytest only prints them when a test fails), run `python -m scripts.d2_diagnostics` from the repo root.
 
 ### Learned
--
+- I broke `test_control_limits` on purpose by switching to `ddof=0`, watched it fail (1.990 instead of 2.000), and switched it back. If I've never seen a test fail, I don't actually know it's testing anything
+- Lags I schedule land where I put them. Lags that come out of the flow don't. Both scheduled lags hit, and the flow lag came in 4 days late
+- Little's law comes out almost exact as long as WIP and time in cell are counted the same way. The counting rule mattered more than the simulation itself
+- Giving each part of the generator its own random stream means the starved and nominal runs only differ where the cut actually hits, so the comparison is fair without a made up margin
+- Measuring before fixing paid off. The diagnostics script showed planning was quietly making up for the cut, which I wouldn't have guessed from the test output
+- A number that moves every time I change something unrelated isn't a property of the system. The lag went 9, 21, 18 while the real transit stayed around 3 days
+- There's a point where fixing a test turns into building the answer into the generator. Writing down when to stop, before the last try, made it easy to actually stop
 
 ### Ledger
-- **Built by hand:**
-- **Delegated, can explain:**
-- **Delegated, not yet understood:**
-- **Moved:**
+- **Built by hand:** the predictions and the generator design decisions
+- **Delegated, can explain:** `tests/test_generator.py`, `evaluation/limits.py` and `generator/config.py`, which I went through line by line
+- **Delegated, not yet understood:** `generator/simulate.py` and `scripts/d2_diagnostics.py`. They've been explained to me, but I haven't walked through them on my own yet
+- **Moved:** deciding what a stage is, from D2 to D3
 
 ### Next
-1. Finish the generator until the D2 exit tests pass, then fill in Actual
-2. Decide what a stage is (long stages, planned end from a plan plus a margin, a target nominal slip rate), before the ECO-churn disturbance and labels
-3. Fri Dec 4: make `control_limits()` support whichever rule the dashboard uses (±3 SD, EWMA or CUSUM), so Thursday's sub-threshold test and Friday's dashboard always agree
+1. Decide what a stage is: long stages, a planned end that comes from a plan plus a margin, and a target slip rate for nominal runs. This has to happen before the ECO churn disturbance and the labels
+2. Decide on the logistic baseline. D2 ran past 5:30, which was the Dec 1 trigger for cutting it
+3. Revisit the starved cell test on D6 with cost alignment, and the variance → dwell lag once the ECO churn disturbance gives a stronger signal
+4. Fri Dec 4: make `control_limits()` support whatever rule the dashboard ends up using (±3 standard deviations, an exponentially weighted moving average, or a cumulative sum), so the sub threshold test and the dashboard always agree
 
 ## D1 · Tue Dec 1, 2026 · Contracts and repo skeleton
 
-**Exit test (D1):** met. Contract tests pass locally and in CI (`60d8c26`, GitHub Actions green in 41 s): a dummy batch has shape (B, 60, 6), an `Advisory` round-trips through JSON, and `architecture.md` lists every frozen contract.
+**Exit test (D1):** met. The contract tests pass locally and on GitHub Actions (`60d8c26`, green in 41 s). A dummy batch has shape (B, 60, 6), an `Advisory` survives a round trip through JSON, and `architecture.md` lists every frozen contract.
 
 ### Built
-- Repo skeleton: `generator/`, `model/`, `evaluation/`, `gate/`, `ui/`, `tests/`, `runs/`, `contracts/`
-- Python 3.13 venv, dependencies pinned in `requirements.txt` (torch 2.15.0, captum 0.9.0, numpy 2.5.5, pytest 9.2.0), pytest configured in `pyproject.toml`
-- `contracts/contracts.toml`: every frozen contract in one config, read through `contracts/config.py`
-- `contracts/advisory.py`: the `Advisory` output record, with JSON in and out
+- The repo skeleton: `generator/`, `model/`, `evaluation/`, `gate/`, `ui/`, `tests/`, `runs/` and `contracts/`
+- A Python 3.13 venv with dependencies pinned in `requirements.txt` (torch 2.15.0, captum 0.9.0, numpy 2.5.5, pytest 9.2.0), and pytest set up in `pyproject.toml`
+- `contracts/contracts.toml`: every frozen contract in one config file, read through `contracts/config.py`
+- `contracts/advisory.py`: the `Advisory` output record, which converts to and from JSON
 - `evaluation/runs.py`: `save_run` writes one folder per run with the contracts, seed and metrics
-- `tests/test_contracts.py`: 7 tests, the D1 exit test plus checks that gate events, cost and labels never reach the model, every channel maps to a system, and the split seed ranges never overlap
-- `.github/workflows/ci.yml`: runs pytest on every push and pull request, with CPU-only torch
+- `tests/test_contracts.py`: 7 tests. Besides the D1 exit test, they check that gate events, cost and labels never reach the model, that every channel maps to a system, and that the split seed ranges never overlap
+- `.github/workflows/ci.yml`: runs pytest on every push and pull request, using the CPU only build of torch
 - `docs/architecture.md`: the contracts table and the dated decision log
-- README: repository layout, a frozen-contracts summary, step-by-step setup, a one-line status
-- `docs/data-dictionary.md`: every signal by system, with unit, cadence, role and definition, plus the eval-only labels
-- `docs/preregistration.md`: how results will be judged, drafted before any data or model exists; freezes Fri Dec 4
-- Type hints on every function, and side comments moved into docstrings
+- README: the repo layout, a summary of the frozen contracts, setup steps, and a one line status
+- `docs/data-dictionary.md`: every signal by system, with its unit, how often it updates, its role and its definition, plus the labels that are only used for evaluation
+- `docs/preregistration.md`: how results will be judged, written before any data or model exists. It freezes Fri Dec 4
+- Type hints on every function, with side comments moved into docstrings
 
 ### Decided
-- No generator code exists. The case study's scenario is hand-scripted, so D2 builds the generator from scratch. The logistic baseline is cut only if D2 runs past 5:30
-- The interface exists as a prototype with scripted values. It moves into `ui/`, and D9 replaces the scripted values with real advisories
-- `eco_churn` is a trailing 20-working-day count, not a daily count
-- Val, calibrate and test get 2,000 stages each; train gets 10,000
-- Labels, the calibration method and both attribution methods are recorded in the config, so a test can keep labels out of the model
-- "Option B" renamed everywhere to what it does: ECO churn feeds the model, requalifications feed only the gate
-- "Disturbance A/B" renamed to the ECO-churn disturbance (training) and the supplier-capacity disturbance (held out)
-- Held-out disturbance: one D365 supplier gradually loses capacity, with no ECO churn and requalifications at a lower rate
-- "Beats the dashboard" means the 95% paired bootstrap CI of the recall difference lies above 0, transformer ungated
-- Seeds 0, 1 and 2 are fixed before training, and every claim must hold on all 3
-- The claim is judged on the ECO-churn disturbance; the held-out one is reported, not required to pass
-- Calibration must reach ECE at most 0.05 on test
-- New `affected_cells` label, so the inferred affected zone and cost alignment can be checked against ground truth
+- There's no generator code yet. The case study's scenario was scripted by hand, so D2 builds the generator from scratch. The logistic baseline only gets cut if D2 runs past 5:30
+- The interface is a prototype with scripted values. It moves into `ui/`, and D9 swaps the scripted values for real advisories
+- `eco_churn` is a count over the trailing 20 working days, not a daily count
+- Val, calibrate and test get 2,000 stages each, and train gets 10,000
+- Labels, the calibration method and both attribution methods go in the config, so a test can make sure labels stay out of the model
+- I renamed "Option B" everywhere to what it actually does: ECO churn feeds the model, and requalifications only feed the gate
+- I renamed "Disturbance A/B" to the ECO churn disturbance (used for training) and the supplier capacity disturbance (held out)
+- Held out disturbance: one D365 supplier slowly loses capacity, with no ECO churn and fewer requalifications
+- "Beats the dashboard" means the 95% paired bootstrap confidence interval of the recall difference sits above 0, with the transformer running without the gate
+- Seeds 0, 1 and 2 are fixed before training, and every claim has to hold on all 3
+- The claim is judged on the ECO churn disturbance. The held out one gets reported but doesn't have to pass
+- Calibration has to get expected calibration error down to 0.05 or less on test
+- Added an `affected_cells` label, so the inferred affected zone and cost alignment can be checked against the truth
 
 ### Expected vs actual
-Recorded after the runs, not before.
+I filled these in after the runs, not before.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| First `pytest` run: all tests pass | 7 passed | Right. The contracts and the tests were written together, from the same table |
-| First CI run: passes | Passed in 41 s | Right. CI installs the same pinned versions, with CPU-only torch |
+| The first `pytest` run passes everything | 7 passed | Right. I wrote the contracts and the tests together, from the same table |
+| The first GitHub Actions run passes | Passed in 41 s | Right. It installs the same pinned versions, with the CPU only build of torch |
 
 ### Learned
-- Naming a decision by what it does matters. "Option B" and "Disturbance A/B" only made sense to someone in the planning conversation
-- Writing the pre-registration surfaced decisions the plan had left open: how seeds combine, whether the gate is part of the comparison, and whether the held-out disturbance must pass
-- Uncommitted files can be silently overwritten by an open editor tab. Staging early keeps a copy git can restore
+- Naming a decision by what it does matters. "Option B" and "Disturbance A/B" only made sense if you were in the planning conversation
+- Writing the preregistration exposed decisions the plan had left open: how the seeds combine, whether the gate counts in the comparison, and whether the held out disturbance has to pass
+- An open editor tab can quietly overwrite uncommitted files. Staging early keeps a copy that git can restore
 
 ### Ledger
 - **Built by hand:** none
-- **Delegated, can explain:** `contracts/config.py`, `contracts/advisory.py`, `contracts/contracts.toml`, each walked through line by line
-- **Delegated, not yet understood:** `evaluation/runs.py`, `tests/test_contracts.py`, `.github/workflows/ci.yml` (not walked through yet)
+- **Delegated, can explain:** `contracts/config.py`, `contracts/advisory.py` and `contracts/contracts.toml`, which I went through line by line
+- **Delegated, not yet understood:** `evaluation/runs.py`, `tests/test_contracts.py` and `.github/workflows/ci.yml`. I haven't walked through these yet
 - **Moved:** none
 
 ### Next
-1. Walk through `evaluation/runs.py`, `tests/test_contracts.py` and `ci.yml`, so they move to "can explain"
-2. D2: the nominal generator. Couplings, cost per cell, and Little's law within 10%
-3. Move the interface prototype into `ui/` (before D9)
+1. Walk through `evaluation/runs.py`, `tests/test_contracts.py` and `ci.yml` so they move to "can explain"
+2. D2: the nominal generator, with couplings, cost per cell, and Little's law within 10%
+3. Move the interface prototype into `ui/` before D9
 
 ## D0 · Mon Nov 30, 2026 · Planning day
 
-**Exit test (D0):** every decision Tuesday depends on is written down. Partly met: the training objective, which system feeds the model versus the gate, and the contract values are decided. The pre-registration, data dictionary and generator gap list carried over to Dec 1.
+**Exit test (D0):** every decision Tuesday depends on is written down. Partly met. The training objective, which system feeds the model versus the gate, and the contract values are all decided. The preregistration, the data dictionary and the generator gap list carried over to Dec 1.
 
 ### Built
-- `README.md`: thesis, an honest status line, the approach split by kind of work, floor commitments, the planned layout and the two-week roadmap
-- `docs/two-week-plan.md`: the day-by-day plan, frozen contracts, and a map from every design-rationale and case-study requirement to a day and a test
+- `README.md`: the thesis, an honest status line, the approach split by kind of work, the floor commitments, the planned layout and the two week roadmap
+- `docs/two-week-plan.md`: the day by day plan, the frozen contracts, and a map from every design rationale and case study requirement to a day and a test
 
 ### Decided
 - Training objective: binary classification per stage. At 21 working days before planned completion, predict whether the stage finishes more than 5 working days late
-- ECO churn feeds the model; requalifications feed only the gate. The model reads Teamcenter ECO churn as a sixth daily channel. Only the gate reads Epsilon3 requalifications
-- Pretraining deferred. The Dec 10 label-count test decides
-- Cost alignment added to v1 as a deterministic step, never a model input
-- GradientShap added beside integrated gradients, as a delegated Captum comparison
-- The supplier-capacity disturbance's root goes in a system the model reads, and it is reported with and without the gate
+- ECO churn feeds the model, and requalifications only feed the gate. The model reads Teamcenter ECO churn as a sixth daily channel. Only the gate reads Epsilon3 requalifications
+- Pretraining is on hold. The Dec 10 label count test decides
+- Cost alignment is in v1 as a deterministic step. It's never a model input
+- GradientShap goes beside integrated gradients, as a delegated Captum comparison
+- The supplier capacity disturbance's root goes in a system the model reads, and it gets reported with and without the gate
 
 ### Expected vs actual
-No runs.
+No runs yet.
 
 ### Learned
-- Mapping every design-rationale and case-study requirement to a day and a test found gaps the plan had missed: cost alignment, the advisory's interface fields and the attribution chain over time
-- A design decision can change what the public pages claim. Sending requalifications only to the gate means Epsilon3 shows gate evidence, not an attribution weight
+- Mapping every design rationale and case study requirement to a day and a test turned up gaps the plan had missed: cost alignment, the advisory's interface fields, and the attribution chain over time
+- A design decision can change what the public pages claim. Sending requalifications only to the gate means Epsilon3 shows up as gate evidence, not as an attribution weight
 
 ### Ledger
 - **Built by hand:** none
-- **Delegated, can explain:** the README and two-week plan, drafted with AI and reviewed line by line
+- **Delegated, can explain:** the README and two week plan, which I drafted with AI and reviewed line by line
 - **Delegated, not yet understood:** none
 - **Moved:** none
 
 ### Next
-1. Carried over: the generator gap list, the `docs/preregistration.md` draft, the data dictionary
-2. D1: frozen contracts, `Advisory`, run records, `docs/architecture.md`, contract tests, CI
+1. Carried over: the generator gap list, the `docs/preregistration.md` draft and the data dictionary
+2. D1: frozen contracts, `Advisory`, run records, `docs/architecture.md`, contract tests and GitHub Actions
