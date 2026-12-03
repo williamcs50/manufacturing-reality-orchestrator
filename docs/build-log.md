@@ -4,13 +4,20 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D3 · Thu Dec 3, 2026 · Disturbances and splits
 
-**Exit test (D3):** not run yet. It holds if:
+**Exit test (D3):** met. At 3× for 30 days, 84% of disturbed stages stay under every per system screen on val. `split_seeds` hands out seed ranges that never overlap, and it refuses the test split unless the D9 flag is set. Labels and the supplier capacity disturbance, which are on D3's build list but not in the exit test, are still to do. It holds if:
 - in at least 80% of disturbed stages, no single channel, `eco_churn` included, crosses its control limit before the prediction point
 - the split seed ranges never overlap (asserted)
 - the test loader refuses to run without the flag only the D9 script sets
 
 ### Built
--
+- Stages in `generator/simulate.py`: a serial number released every 10 days, 40 units each, at most 1 unit a day per stage, a planned end set at release, and stages still open at the end of the run kept with no end date
+- Code review fixes to `generator/simulate.py`: `receipt_variance` computed from what actually arrived, one random stream per family for quantities, cycle time that rises with disruption at receiving and machining, and `receipt_lateness` with realistic noise
+- `generator/dataset.py`: `pick_stage`, `prediction_day` and `window_ending`, which pick a run's one stage and cut its 60 day by 6 channel window, plus `target_prediction_day` and `plan_disturbance`
+- The ECO churn disturbance: `EcoChurnDisturbance` in `generator/config.py`, and a `disturbance` argument to `simulate` that multiplies family 0's engineering change rate
+- `screen_limits()` in `evaluation/limits.py`: a ±k standard deviation screen per channel, calibrated to 5% stage level false alarms
+- Tests: stage tests in `tests/test_generator.py`, 4 window tests in `tests/test_dataset.py`, 6 disturbance tests in `tests/test_disturbance.py`, each written and committed before the code. 32 passed and 2 known failures
+- `generator/splits.py`: `split_seeds` hands out each split's seeds from the contract, both ends included, and raises `LockedSplitError` for the test split unless `MRO_OPEN_TEST_SPLIT=1`. 5 tests in `tests/test_splits.py`
+- `scripts/d3_diagnostics.py`: the disturbance size grid on val seeds and which channels cross the screen, and the nominal slip rate added to `scripts/d2_diagnostics.py`
 
 ### Decided
 - From the code review: `receipt_variance` is computed from what actually arrived instead of reporting the hidden disruption, each family gets its own random stream for quantities so a cut can't shift other families' draws, and cycle time rises at receiving and machining when they process parts from a disrupted supplier
@@ -44,6 +51,7 @@ Written before each run.
 | No prediction written. After moving dwell to the mill, setting the expected lag to 4 and giving the lag test 50 fresh seeds | 27 passed, 1 expected failure. The variance → dwell lag test passed on seeds it had never seen | The coupling was there all along, just measured at the wrong cell. Only the starved cell test is still a known failure |
 | ECO churn disturbance at 3× for 30 days, first run: 4 of 6 disturbance tests pass. The slip rate test fails (3 extra supplier disruptions get absorbed by buffers and planning, so stages don't slip 2× as often), and the under the limits test fails (a tripled `eco_churn` count crosses its screen). 55% sure | 5 of 6 passed. The slip rate test failed: disturbed stages slipped 14% of the time vs 8% nominal, short of 2×. The under the limits test passed | Half right. The disturbance does raise slips, just not enough, and it stays under every screen, so it's subtle rather than obvious. That leaves room to make it stronger, which the preregistration says gets tuned on val |
 | After making `receipt_lateness` noisier with a smaller jump: lateness drops to the quiet level (about 1 to 2% crossing). 4× for 30 days still lands under 80% (about 75%), since `eco_churn` alone gives it away about 23% of the time. Slip rates don't change. Tests stay at 32 passed, test 5 failing, 1 expected failure | Lateness dropped to 3 to 4%, 4× stayed under at 70%, and the tests and slip rates were unchanged | Right on all three. `eco_churn` is now the only real giveaway, which is honest, since it's the root |
+| Split tests, first run once `generator/splits.py` exists: 5 of 5 pass. If one fails, it's the sizes test, from an off by one on the range end. 75% sure | 5 of 5 passed | Right. The range end was built as `high + 1` from the start |
 
 The disturbance size grid and which channels cross the screen come from `python -m scripts.d3_diagnostics` (val seeds 10,000 to 10,099, about 30 s).
 
@@ -52,10 +60,10 @@ The disturbance size grid and which channels cross the screen come from `python 
 - A per value ±3 standard deviation limit is useless over a 60 day window: about 62% of normal stages would cross somewhere. A screen has to be judged by how often it alarms per stage
 
 ### Ledger
-- **Built by hand:**
-- **Delegated, can explain:**
-- **Delegated, not yet understood:**
-- **Moved:**
+- **Built by hand:** every prediction in the table above, and the design decisions: what a stage is, which family and cells the channels come from, moving dwell to the mill, keeping the logistic baseline, and holding the disturbance at 3× for 30 days
+- **Delegated, can explain:** `tests/test_dataset.py`, `tests/test_disturbance.py` and the new stage tests in `tests/test_generator.py` (written by AI, typed and walked through by me), `generator/dataset.py`, and the disturbance code in `generator/config.py` and `generator/simulate.py`
+- **Delegated, not yet understood:** `generator/simulate.py` as a whole, `evaluation/limits.py`'s `screen_limits()`, and both diagnostics scripts (`scripts/d2_diagnostics.py` and `scripts/d3_diagnostics.py`)
+- **Moved:** the disturbance's slip effect to Fri Dec 4 morning, and the supplier capacity disturbance to Friday if it doesn't fit today
 
 ### Next
 1. Today: labels, splits with a test that the seed ranges never overlap, and the test loader locked behind the D9 flag
