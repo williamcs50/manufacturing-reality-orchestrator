@@ -13,8 +13,14 @@ class LockedSplitError(Exception):
 def split_seeds(name: str) -> range:
     """The seeds for one split, both ends included. The test split refuses unless MRO_OPEN_TEST_SPLIT is "1"."""
     low, high = load()["splits"][name]
-    if name == "test" and os.environ.get(OPEN_TEST_ENV) != "1":
+    if name == "test":
+        require_test_unlocked()
+    return range(low, high + 1)
+
+
+def require_test_unlocked() -> None:
+    """Raises LockedSplitError unless MRO_OPEN_TEST_SPLIT is "1", which only the D9 script sets."""
+    if os.environ.get(OPEN_TEST_ENV) != "1":
         raise LockedSplitError(
             f"The test split is opened once, on D9. Set {OPEN_TEST_ENV}=1 only in the D9 script."
         )
-    return range(low, high + 1)

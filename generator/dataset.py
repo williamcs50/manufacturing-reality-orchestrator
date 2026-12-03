@@ -3,8 +3,9 @@ import numpy as np
 import pandas as pd
 
 from contracts.config import load
-from generator.config import EcoChurnDisturbance, GeneratorConfig
+from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
 from generator.simulate import Run
+from generator.splits import require_test_unlocked
 
 CHANNELS = load()["channels"]["model"]
 WINDOW_DAYS = load()["timing"]["input_window_days"]
@@ -12,6 +13,7 @@ PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
 MILL_CHANNELS = {"dwell", "cycle_time"}
+ROOT_SYSTEM = {EcoChurnDisturbance: "Teamcenter", SupplierCapacityDisturbance: "Dynamics 365"}
 
 
 def prediction_day(stage: pd.Series) -> int:
@@ -75,19 +77,39 @@ def plan_disturbance(seed: int, config: GeneratorConfig) -> EcoChurnDisturbance:
     """The ECO churn disturbance for one seed: it starts a random 10 to 40 days before the picked
     stage's prediction day. The lead comes from a fifth random stream, so the four streams the
     simulation uses stay exactly the same."""
-    lead_rng = np.random.default_rng(seed).spawn(5)[4]
-    low, high = config.disturbance_lead_days
-    lead = int(lead_rng.integers(low, high + 1))
     return EcoChurnDisturbance(
         family=config.critical_family,
-        onset_day=target_prediction_day(config) - lead,
+        onset_day=disturbance_onset(seed, config),
         n_days=config.disturbance_days,
         rate_multiplier=config.disturbance_rate_multiplier,
     )
 
 
+def plan_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCapacityDisturbance:
+    """The held out supplier capacity disturbance for one seed. It only exists in test copies, so it
+    refuses unless the D9 flag is set. Its onset follows the same rule as the ECO churn disturbance."""
+    require_test_unlocked()
+    return SupplierCapacityDisturbance(
+        family=config.critical_family,
+        onset_day=disturbance_onset(seed, config),
+        n_days=config.supplier_loss_days,
+        capacity_floor=config.supplier_capacity_floor,
+        requal_rate=config.backup_requal_rate,
+    )
+
+
+def disturbance_onset(seed: int, config: GeneratorConfig) -> int:
+    """A random 10 to 40 days before the picked stage's prediction day, from a fifth random stream."""
+    lead_rng = np.random.default_rng(seed).spawn(5)[4]
+    low, high = config.disturbance_lead_days
+    return target_prediction_day(config) - int(lead_rng.integers(low, high + 1))
+
+
 def stage_labels(
-    run: Run, stage: pd.Series, config: GeneratorConfig, disturbance: EcoChurnDisturbance | None = None
+    run: Run,
+    stage: pd.Series,
+    config: GeneratorConfig,
+    disturbance: EcoChurnDisturbance | SupplierCapacityDisturbance | None = None,
 ) -> dict:
     """The stage's labels, for evaluation only. They never go into the model's input.
 
@@ -105,7 +127,7 @@ def stage_labels(
     return {
         "slipped": slipped,
         "slip_size": slip_size,
-        "root": f"Teamcenter, family {disturbance.family}",
+        "root": f"{ROOT_SYSTEM[type(disturbance)]}, family {disturbance.family}",
         "onset": disturbance.onset_day,
         "affected_cells": list(config.slowed_cells) + ([assembly] if slipped else []),
     }

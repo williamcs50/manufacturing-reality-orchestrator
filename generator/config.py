@@ -40,6 +40,9 @@ class GeneratorConfig:
     disturbance_days: int = 30
     disturbance_rate_multiplier: float = 3.0
     disturbance_lead_days: tuple[int, int] = (10, 40)
+    supplier_loss_days: int = 30
+    supplier_capacity_floor: float = 0.6
+    backup_requal_rate: float = 0.05
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,15 @@ class EcoChurnDisturbance:
     onset_day: int
     n_days: int
     rate_multiplier: float
+
+
+@dataclass(frozen=True)
+class SupplierCapacityDisturbance:
+    family: int
+    onset_day: int
+    n_days: int
+    capacity_floor: float
+    requal_rate: float
 
 
 @dataclass(frozen=True)

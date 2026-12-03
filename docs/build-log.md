@@ -4,38 +4,38 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D3 · Thu Dec 3, 2026 · Disturbances and splits
 
-**Exit test (D3):** met. At 3× for 30 days, 84% of disturbed stages stay under every per system screen on val. `split_seeds` hands out seed ranges that never overlap, and it refuses the test split unless the D9 flag is set. Labels are built too. The supplier capacity disturbance, which is on D3's build list but not in the exit test, moves to Friday. It holds if:
+**Exit test (D3):** met. At 3× for 30 days, 84% of disturbed stages stay under every per system screen on val. `split_seeds` hands out seed ranges that never overlap, and it refuses the test split unless the D9 flag is set. Labels and the supplier capacity disturbance are built too, so all of D3's build list is done. It holds if:
 - in at least 80% of disturbed stages, no single channel, `eco_churn` included, crosses its control limit before the prediction point
 - the split seed ranges never overlap (asserted)
 - the test loader refuses to run without the flag only the D9 script sets
 
 ### Built
-- Stages in `generator/simulate.py`: a serial number released every 10 days, 40 units each, at most 1 unit a day per stage, a planned end set at release, and stages still open at the end of the run kept with no end date
-- Code review fixes to `generator/simulate.py`: `receipt_variance` computed from what actually arrived, one random stream per family for quantities, cycle time that rises with disruption at receiving and machining, and `receipt_lateness` with realistic noise
-- `generator/dataset.py`: `pick_stage`, `prediction_day` and `window_ending`, which pick a run's one stage and cut its 60 day by 6 channel window, plus `target_prediction_day` and `plan_disturbance`
-- The ECO churn disturbance: `EcoChurnDisturbance` in `generator/config.py`, and a `disturbance` argument to `simulate` that multiplies family 0's engineering change rate
-- `screen_limits()` in `evaluation/limits.py`: a ±k standard deviation screen per channel, calibrated to 5% stage level false alarms
-- Tests: stage tests in `tests/test_generator.py`, 4 window tests in `tests/test_dataset.py`, 6 disturbance tests in `tests/test_disturbance.py`, each written and committed before the code. 32 passed and 2 known failures
-- `generator/splits.py`: `split_seeds` hands out each split's seeds from the contract, both ends included, and raises `LockedSplitError` for the test split unless `MRO_OPEN_TEST_SPLIT=1`. 5 tests in `tests/test_splits.py`
-- `stage_labels` in `generator/dataset.py`: `slipped`, `slip_size`, `root`, `onset` and `affected_cells`, for evaluation only. 24 tests in `tests/test_labels.py`
-- `scripts/d3_diagnostics.py`: the disturbance size grid on val seeds and which channels cross the screen, and the nominal slip rate added to `scripts/d2_diagnostics.py`
+- Stages: a serial number every 10 days, 40 units each, at most 1 unit a day, a plan set at release, and stages still open at the end kept
+- Code review fixes to `simulate.py`: realistic `receipt_variance` and `receipt_lateness`, one random stream per family, and cycle time that rises with disruption
+- `generator/dataset.py`: picks a run's stage, cuts its 60 by 6 window, plans both disturbances and fills in the labels
+- Both disturbances: ECO churn (more engineering changes on family 0) and supplier capacity (family 0's supplier drops to 60%, test copies only)
+- `generator/splits.py`: each split's seeds, with the test split locked behind the D9 flag
+- `screen_limits()` in `evaluation/limits.py`: a per channel screen at 5% stage level false alarms
+- Tests for stages, windows, both disturbances, splits and labels, each committed before its code
+- `scripts/d3_diagnostics.py`: the disturbance size grid, which channels cross the screen, the supplier disturbance's effect, and the nominal slip rate by seed set
+- End of day: 67 passed and 2 known failures
 
 ### Decided
-- From the code review: `receipt_variance` is computed from what actually arrived instead of reporting the hidden disruption, each family gets its own random stream for quantities so a cut can't shift other families' draws, and cycle time rises at receiving and machining when they process parts from a disrupted supplier
-- Small cleanups: the dwell lag field is renamed `expected_variance_to_dwell_lag`, and `n_suppliers` is removed
-- What a stage is: one serial number's stage of 40 assembled units, a new serial number every 10 days with assembly taking turns between them, a planned end set at release (about 40 days plus a margin tuned so about 5% of nominal stages slip), and one stage per seed
-- Each stage installs at most 1 unit a day, so a stage takes at least 40 days and slips come out of the process
-- Planning margin tuned to 0 (3.8% nominal slip rate over 1,000 stages), and the slip rate test uses its own 50 seeds because slips bunch up within a run
-- The logistic baseline stays even though D2 ran over, and it moves to the top of the cut list in case D4 runs late
-- A stage's channels come from its critical family (family 0) for receipts and engineering change churn, assembly for dwell and work in progress, and machining for cycle time. Both disturbances hit family 0
-- Moved `dwell` to the mill (machining) so the chain matches the case study's "mill dwell". Work in progress stays at assembly
-- The variance → dwell lag turned out to be real at the mill, about 4 days. It's no longer a known failure, and its test uses its own 50 seeds
-- "Under the limit" for the exit test means limits wide enough that only 5% of nominal stages cross them, the dashboard's own false alarm rate. Plain ±3 standard deviations would trip on about 62% of normal stages
-- `receipt_lateness` was leaking the hidden disruption (a 2 day jump against 0.3 days of noise), so it's now a 0.5 day jump with 1 day of noise
-- The disturbance stays at 3× for 30 days: 84% stay under every screen, but slips only rise from 6% to 9%. The slip test is a known failure until Friday
-- Labels: `slip_size` is a lower bound for stages still open at the end, `root` reads like "Teamcenter, family 0", and `affected_cells` is defined by the chain's design for v1 (receiving and machining, plus assembly if the stage slipped), to be refined on D6
-- That screen gets one width per channel, splitting the 5% across six channels, calibrated on about 1,000 nominal windows from seeds used for nothing else
-- Stage bookkeeping fixes: a stage only takes the units it still needs, and stages still open at the end of a run are kept with no end date, counting as slipped once they're already more than 5 days late
+- From the code review: `receipt_variance` comes from what actually arrived, each family gets its own random stream, and cycle time rises with disruption
+- `n_suppliers` is gone, and the dwell lag field is now `expected_variance_to_dwell_lag`
+- A stage is one serial number's 40 units, with a new one every 10 days, a plan set at release, and one stage per seed
+- Each stage takes at most 1 unit a day, so it lasts at least 40 days
+- The planning margin is 0, for a 3.8% nominal slip rate on 1,000 stages. The slip test gets its own 50 seeds because slips bunch up
+- The logistic baseline stays, but it's first on the cut list
+- A stage reads family 0 for receipts and churn, the mill for dwell and cycle time, and assembly for work in progress
+- The variance → dwell lag is real at the mill, about 4 days, so it's no longer a known failure
+- "Under the limit" means a per channel screen at 5% stage level false alarms, calibrated on its own 1,000 windows. Plain ±3 standard deviations would trip on about 62% of normal stages
+- `receipt_lateness` was leaking the disruption, so it's now a 0.5 day jump with 1 day of noise
+- The ECO churn disturbance stays at 3× for 30 days: 84% stay under every screen, but slips only go from 6% to 9%. Its slip test is a known failure until Friday
+- The test split is locked behind `MRO_OPEN_TEST_SPLIT=1`, which only the D9 script sets
+- Labels: `slip_size` is a lower bound for open stages, and `affected_cells` is by design for v1
+- The supplier capacity disturbance follows the Dec 1 spec, with first guess numbers, since it's reported, not tuned
+- Stage bookkeeping: a stage can't overshoot its 40 units, and open stages are kept
 
 ### Expected vs actual
 Written before each run.
@@ -55,23 +55,29 @@ Written before each run.
 | After making `receipt_lateness` noisier with a smaller jump: lateness drops to the quiet level (about 1 to 2% crossing). 4× for 30 days still lands under 80% (about 75%), since `eco_churn` alone gives it away about 23% of the time. Slip rates don't change. Tests stay at 32 passed, test 5 failing, 1 expected failure | Lateness dropped to 3 to 4%, 4× stayed under at 70%, and the tests and slip rates were unchanged | Right on all three. `eco_churn` is now the only real giveaway, which is honest, since it's the root |
 | Split tests, first run once `generator/splits.py` exists: 5 of 5 pass. If one fails, it's the sizes test, from an off by one on the range end. 75% sure | 5 of 5 passed | Right. The range end was built as `high + 1` from the start |
 | Label tests, first run once `stage_labels` exists: 24 of 24 pass. 75% sure | 24 of 24 passed | Right. `slipped` is computed from `slip_size`, so the two can't disagree, even for a stage still open at the end |
+| Supplier capacity disturbance tests, first run: 5 of 6 pass, and the slip rate test fails. 55% sure | 6 of 6 passed. Disturbed stages slipped 36% vs 16% nominal, with about 1.4 extra requalifications per seed | Wrong on the slip test. Losing 40% of capacity is a direct shortage that planning can't order around, so it slips stages far more than the ECO churn disturbance does. The 16% nominal on these 50 seeds is well above the 4 to 6% seen elsewhere, which is worth a look on Friday |
 
-The disturbance size grid and which channels cross the screen come from `python -m scripts.d3_diagnostics` (val seeds 10,000 to 10,099, about 30 s).
+Every number in this table that pytest doesn't print comes from `python -m scripts.d3_diagnostics` (about 40 s).
 
 ### Learned
 - The variance → dwell coupling is real, at the mill, about 4 days after receipts get lumpy. It looked missing all through D2 only because I was measuring dwell at assembly, three cells too late. Matching the case study fixed the measurement
 - A per value ±3 standard deviation limit is useless over a 60 day window: about 62% of normal stages would cross somewhere. A screen has to be judged by how often it alarms per stage
+- In this generator, losing capacity is what slips stages. Lumpier deliveries alone mostly get absorbed. The supplier capacity disturbance slipped 36% of stages, the ECO churn disturbance only 9 to 14%
+- A hard coded number can hide a leak. The 0.3 days of lateness noise lived inside `simulate.py`, not in the config, and it made `receipt_lateness` almost report the hidden disruption
+- Numbers I quote should come from a script someone else can rerun, not a one off command
 
 ### Ledger
 - **Built by hand:** every prediction in the table above, and the design decisions: what a stage is, which family and cells the channels come from, moving dwell to the mill, keeping the logistic baseline, and holding the disturbance at 3× for 30 days
-- **Delegated, can explain:** `tests/test_dataset.py`, `tests/test_disturbance.py` and the new stage tests in `tests/test_generator.py` (written by AI, typed and walked through by me), `generator/dataset.py`, and the disturbance code in `generator/config.py` and `generator/simulate.py`
+- **Delegated, can explain:** `tests/test_dataset.py`, `tests/test_disturbance.py` and the new stage tests in `tests/test_generator.py` (written by AI, typed and walked through by me), `tests/test_splits.py`, `tests/test_labels.py` and `tests/test_supplier_disturbance.py` (same), `generator/dataset.py` including `stage_labels`, `generator/splits.py`, and both disturbances in `generator/config.py` and `generator/simulate.py`
 - **Delegated, not yet understood:** `generator/simulate.py` as a whole, `evaluation/limits.py`'s `screen_limits()`, and both diagnostics scripts (`scripts/d2_diagnostics.py` and `scripts/d3_diagnostics.py`)
-- **Moved:** the disturbance's slip effect to Fri Dec 4 morning, and the supplier capacity disturbance to Friday if it doesn't fit today
+- **Moved:** the ECO churn disturbance's slip effect to Fri Dec 4 morning
 
 ### Next
-1. Today: labels, splits with a test that the seed ranges never overlap, and the test loader locked behind the D9 flag
-2. Fri Dec 4 morning, before the preregistration freezes: make each requalification lower the supplier's output for a while, retune the margin, and pick the disturbance size from `scripts.d3_diagnostics`
-3. Fri Dec 4: the supplier capacity disturbance if it didn't fit today, then baselines and the evaluation harness
+1. Fri Dec 4 morning, before the preregistration freezes: make each requalification lower the supplier's output for a while, retune the margin, and pick the ECO churn disturbance's size from `scripts.d3_diagnostics`
+2. Check why the nominal slip rate came out at 16% on seeds 7000 to 7049, against 4 to 6% elsewhere
+3. Fill in the preregistration's magnitudes and slip rate, then freeze it at 5:00
+4. Fri Dec 4: baselines and the evaluation harness
+5. Sat Dec 5 review: the systems notes for Dynamics 365, Opcenter and Teamcenter, and walking through `simulate.py`, `screen_limits()` and the diagnostics scripts
 
 ## D2 · Wed Dec 2, 2026 · Nominal generator
 

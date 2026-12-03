@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from contracts.config import load
-from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplyCut
+from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance, SupplyCut
 
 FAMILY_COLUMNS = ["day", "family", "receipt_lateness", "receipt_variance", "eco_churn"]
 CELL_COLUMNS = [
@@ -51,7 +51,7 @@ def simulate(
     seed: int,
     config: GeneratorConfig,
     supply_cut: SupplyCut | None = None,
-    disturbance: EcoChurnDisturbance | None = None,
+    disturbance: EcoChurnDisturbance | SupplierCapacityDisturbance | None = None,
 ) -> Run:
     """Simulate one line day by day and return what the four systems would have recorded.
 
@@ -59,11 +59,12 @@ def simulate(
     parts in its queue, finished parts move to the next cell, then the day is recorded.
     Receiving can finish a part the day it arrives, but a part moved between cells waits until
     the next day. The same seed always gives the same run. supply_cut, when given, lowers one
-    family's supplier capacity. disturbance, when given, multiplies one family's engineering change
-    rate for a stretch of days, and everything downstream follows from the existing couplings.
+    family's supplier capacity. disturbance, when given, either multiplies one family's engineering
+    change rate for a stretch of days, or lowers one supplier's capacity step by step and adds a few
+    requalifications for its backup source. Everything downstream follows from the existing couplings.
     """
     root = np.random.default_rng(seed)
-    eco_rng, receipt_rng, capacity_rng, cut_rng = root.spawn(4)
+    eco_rng, receipt_rng, capacity_rng, cut_rng, _, backup_rng = root.spawn(6)
     quantity_rngs = receipt_rng.spawn(config.n_families)
 
     n_families = config.n_families
@@ -99,7 +100,7 @@ def simulate(
         for family in range(n_families):
             eco_rate = config.eco_rate
             if (
-                disturbance is not None
+                isinstance(disturbance, EcoChurnDisturbance)
                 and family == disturbance.family
                 and disturbance.onset_day <= day < disturbance.onset_day + disturbance.n_days
             ):
@@ -122,6 +123,16 @@ def simulate(
             else:
                 supplier_disruption[family] += 1.0
 
+        if (
+            isinstance(disturbance, SupplierCapacityDisturbance)
+            and disturbance.onset_day <= day < disturbance.onset_day + disturbance.n_days
+            and backup_rng.random() < disturbance.requal_rate
+        ):
+            jitter = int(backup_rng.integers(-config.lag_jitter, config.lag_jitter + 1))
+            bump_day = sim_day + config.requal_to_variance_lag + jitter
+            scheduled_events[bump_day].append(("variance_bump", disturbance.family))
+            event_rows.append({"day": day, "kind": "requalification", "family": disturbance.family})
+
         cut_today = (
             supply_cut is not None
             and supply_cut.start_day <= day < supply_cut.start_day + supply_cut.n_days
@@ -133,6 +144,13 @@ def simulate(
             supplier_capacity = config.supplier_capacity * config.arrival_rate
             if cut_today and family == supply_cut.family:
                 supplier_capacity *= 1 - supply_cut.fraction
+            if (
+                isinstance(disturbance, SupplierCapacityDisturbance)
+                and family == disturbance.family
+                and day >= disturbance.onset_day
+            ):
+                progress = min(1.0, (day - disturbance.onset_day + 1) / disturbance.n_days)
+                supplier_capacity *= 1 - (1 - disturbance.capacity_floor) * progress
             gap_to_target = config.pipeline_target - parts_in_line[family]
             ordered_qty = max(0.0, config.arrival_rate + config.mrp_gain * gap_to_target)
             planned_qty = min(ordered_qty, supplier_capacity)
