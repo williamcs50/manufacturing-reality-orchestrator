@@ -1,4 +1,4 @@
-"""Settings for the generator: the line's size, run length and designed lags."""
+"""Settings for the generator: the line's size, run length, designed lags, flow, cost and supplier behavior."""
 from dataclasses import dataclass
 
 
@@ -13,6 +13,22 @@ class GeneratorConfig:
     requal_to_variance_lag: int = 5
     variance_to_dwell_lag: int = 5
     lag_jitter: int = 1
+    arrival_rate: float = 4.0
+    utilization: tuple[float, ...] = (0.70, 0.85, 0.75, 0.80)
+    cycle_hours: tuple[float, ...] = (0.5, 2.0, 1.5, 3.0)
+    labor_per_day: tuple[float, ...] = (800.0, 1600.0, 1200.0, 2000.0)
+    assembly_capacity_sd: float = 0.1
+    expedite_cost_per_part: float = 400.0
+    eco_rate: float = 0.05
+    disruption_decay: float = 0.9
+    base_receipt_sigma: float = 0.2
+    bump_receipt_sigma: float = 0.6
+    base_lateness: float = 0.5
+    bump_lateness: float = 2.0
+    mrp_gain: float = 0.1
+    supplier_capacity: float = 1.15
+    pipeline_target: float = 40.0
+    planned_lead_days: int = 12
 
 
 @dataclass(frozen=True)
