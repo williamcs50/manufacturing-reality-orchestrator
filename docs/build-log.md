@@ -34,6 +34,7 @@ Written before each run.
 | After building 40 unit stages with the margin at 0: 3 of the 4 stage tests pass, and the slip rate test fails because the rate is too high, around 12%. Not very sure | 3 of 4 passed. The slip rate was 10.5%, over the 8% limit | Right. With no margin, the newest stages wait whenever supply comes up short, and those delays add up over 40 days |
 | Slip rate test on its own 50 seeds (200 to 249), margin still 0: passes, with a slip rate around 4% | Passed at 4.2% over 1,000 stages. 21 passed, 2 expected failures | Right. The new seeds landed close to the 3.8% from the tuning seeds, so the margin of 0 holds up on runs it wasn't tuned on |
 | No prediction written. After the stage bookkeeping fixes | 15 passed, 2 expected failures. Slip rate still 4.2%. The supply cut no longer lowers assembly's output at all (4.01 units a day in both runs) | Assembly now only builds what stages ask for, about 4 a day, and its buffers hold about 25 parts per family, so they soak up the cut's shortfall of about 8 parts. That makes the starved cell test's cut even weaker, which matters for D6 |
+| Window tests, first run once `generator/dataset.py` exists: 3 of 4 pass. If one fails, it's `test_window_reads_the_right_family_and_cells`, since it's the strictest. 55% sure | All 4 passed | Better than predicted. The day range was the main risk, and building it as 60 days ending on the prediction day got it right the first time |
 
 ### Learned
 -

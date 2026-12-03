@@ -34,6 +34,8 @@ class GeneratorConfig:
     release_interval_days: int = 10
     units_per_day_per_stage: int = 1
     planning_margin_days: int = 0
+    critical_family: int = 0
+    cycle_time_cell: int = 1
 
 
 @dataclass(frozen=True)
