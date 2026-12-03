@@ -26,7 +26,7 @@ MIN_PLANNED_DAYS = 35
 NOMINAL_SLIP_RANGE = (0.03, 0.08)
 SLIP_SEEDS = range(200, 250)
 LAG_SEEDS = range(3000, 3050)
-SHORTAGE_TRANSIT_DAYS = 5
+SHORTAGE_TRANSIT_DAYS = 3
 
 @pytest.fixture(scope="module")
 def nominal() -> list[Run]:
@@ -148,8 +148,8 @@ def test_littles_law_nominal(nominal: list[Run], cell: int) -> None:
 
 @pytest.mark.xfail(
     strict=True,
-    reason="Known finding (Dec 3): in this generator a starved cell's cost doesn't clear 2 standard deviations "
-    "on half the days before its flow crosses a limit. Revisit on D6 with cost alignment",
+    reason="Known finding (Dec 3): assembly's buffers absorb the cut, so its flow stays inside its limits, but its "
+    "cost doesn't clear 2 standard deviations on half the days. Revisit on D6 with cost alignment",
 )
 def test_starved_cell_cost_rises_inside_limits(nominal: list[Run], starved: list[Run]) -> None:
     baseline = assembly_days(nominal)
