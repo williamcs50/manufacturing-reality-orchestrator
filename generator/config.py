@@ -23,7 +23,8 @@ class GeneratorConfig:
     base_receipt_sigma: float = 0.2
     bump_receipt_sigma: float = 0.6
     base_lateness: float = 0.5
-    bump_lateness: float = 2.0
+    bump_lateness: float = 0.5
+    lateness_noise_days: float = 1.0
     mrp_gain: float = 0.1
     supplier_capacity: float = 1.15
     receipt_variance_window_days: int = 10

@@ -140,7 +140,7 @@ def simulate(
             lumpiness = np.exp(quantity_rng.normal(-lumpiness_sd**2 / 2, lumpiness_sd))
             received_qty = int(quantity_rng.poisson(planned_qty * lumpiness))
             mean_lateness = config.base_lateness + config.bump_lateness * disruption
-            lateness = receipt_rng.normal(mean_lateness, 0.3)
+            lateness = receipt_rng.normal(mean_lateness, config.lateness_noise_days)
             receipt_history[family].append(np.log((received_qty + 0.5) / (planned_qty + 0.5)))
             history = receipt_history[family]
             reported_variance = float(np.std(history)) if len(history) > 1 else 0.0
