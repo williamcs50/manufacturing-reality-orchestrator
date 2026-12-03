@@ -35,12 +35,15 @@ class Run:
 def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = None) -> Run:
     """Simulate one line day by day and return what the four systems would have recorded.
 
-    Each day: scheduled events fire, suppliers ship, every cell processes the parts it held
-    before today's moves, finished parts move on, then the day is recorded. The same seed
-    always gives the same run. supply_cut, when given, starves one family's receipts.
+    Each day: scheduled events fire, suppliers ship into receiving, every cell processes the
+    parts in its queue, finished parts move to the next cell, then the day is recorded.
+    Receiving can finish a part the day it arrives, but a part moved between cells waits until
+    the next day. The same seed always gives the same run. supply_cut, when given, lowers one
+    family's supplier capacity.
     """
     root = np.random.default_rng(seed)
     eco_rng, receipt_rng, capacity_rng, cut_rng = root.spawn(4)
+    quantity_rngs = receipt_rng.spawn(config.n_families)
 
     n_families = config.n_families
     n_cells = config.n_cells
@@ -55,6 +58,7 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
     assembly_buffers: list[deque] = [deque() for _ in range(n_families)]
     parts_in_line = [0] * n_families
     supplier_disruption = [0.0] * n_families
+    receipt_history: list[deque] = [deque(maxlen=config.receipt_variance_window_days) for _ in range(n_families)]
     eco_release_days: list[list[int]] = [[] for _ in range(n_families)]
     scheduled_events: defaultdict[int, list[tuple[str, int]]] = defaultdict(list)
     last_dwell = [0.0] * n_cells
@@ -102,11 +106,14 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
             gap_to_target = config.pipeline_target - parts_in_line[family]
             ordered_qty = max(0.0, config.arrival_rate + config.mrp_gain * gap_to_target)
             planned_qty = min(ordered_qty, supplier_capacity)
-            lumpiness = np.exp(receipt_rng.normal(-lumpiness_sd**2 / 2, lumpiness_sd))
-            received_qty = int(receipt_rng.poisson(planned_qty * lumpiness))
+            quantity_rng = quantity_rngs[family]
+            lumpiness = np.exp(quantity_rng.normal(-lumpiness_sd**2 / 2, lumpiness_sd))
+            received_qty = int(quantity_rng.poisson(planned_qty * lumpiness))
             mean_lateness = config.base_lateness + config.bump_lateness * disruption
             lateness = receipt_rng.normal(mean_lateness, 0.3)
-            reported_variance = lumpiness_sd + receipt_rng.normal(0.0, 0.02)
+            receipt_history[family].append(np.log((received_qty + 0.5) / (planned_qty + 0.5)))
+            history = receipt_history[family]
+            reported_variance = float(np.std(history)) if len(history) > 1 else 0.0
             cell_queues[0].extend((family, sim_day, sim_day) for _ in range(received_qty))
             parts_in_line[family] += received_qty
             if recording:
@@ -129,11 +136,17 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
 
         waits: list[list[int]] = [[] for _ in range(n_cells)]
         headed_to: list[list[tuple[int, int]]] = [[] for _ in range(n_cells)]
+        disruption_seen = [0.0] * n_cells
         for cell in range(assembly_cell):
             for _ in range(min(capacity[cell], len(cell_queues[cell]))):
                 family, arrived, received = cell_queues[cell].popleft()
                 waits[cell].append(sim_day - arrived)
                 headed_to[cell + 1].append((family, received))
+                disruption_seen[cell] += supplier_disruption[family]
+        for cell in config.slowed_cells:
+            if waits[cell]:
+                mean_disruption = disruption_seen[cell] / len(waits[cell])
+                cycle_hours[cell] *= 1 + config.disruption_cycle_effect * mean_disruption
 
         units_possible = min(len(buffer) for buffer in assembly_buffers)
         units_built = min(capacity[assembly_cell], units_possible)

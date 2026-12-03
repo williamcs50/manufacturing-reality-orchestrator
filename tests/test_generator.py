@@ -79,7 +79,7 @@ def in_cut_window(rows: pd.DataFrame) -> pd.DataFrame:
 
     The cut is on for only about active_share of these days.
     """
-    start = CUT.start_day + CONFIG.variance_to_dwell_lag
+    start = CUT.start_day + CONFIG.expected_variance_to_dwell_lag
     return rows[(rows["day"] >= start) & (rows["day"] < start + CUT.n_days)]
 
 
@@ -107,7 +107,7 @@ def test_requal_to_variance_lag(nominal: list[Run]) -> None:
 )
 def test_variance_to_dwell_lag(nominal: list[Run]) -> None:
     lag = peak_lag(nominal, "receipt_variance", "dwell", diff_x=True, diff_y=True)
-    assert abs(lag - CONFIG.variance_to_dwell_lag) <= LAG_TOLERANCE
+    assert abs(lag - CONFIG.expected_variance_to_dwell_lag) <= LAG_TOLERANCE
 
 
 @pytest.mark.parametrize("cell", range(CONFIG.n_cells))

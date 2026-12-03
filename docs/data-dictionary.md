@@ -34,7 +34,7 @@ All model inputs are daily, over the 60 working days that end at the prediction 
 | Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
 | --- | --- | --- | --- | --- | --- | --- |
 | Receipt lateness | `receipt_lateness` | working days | daily, per part family | Model input | Average of actual receipt date minus promised date, over that day's receipts on the stage's part families | A normal draw around a base lateness, pushed up when the supplier is disrupted after a requalification |
-| Receipt variance | `receipt_variance` | spread | daily, per part family | Model input | Standard deviation of receipt lateness over the last 20 working days | The supplier's current delivery spread (how lumpy its quantities are), plus a little measurement noise. It jumps after a requalification and fades about 10% a day |
+| Receipt variance | `receipt_variance` | spread | daily, per part family | Model input | Standard deviation of receipt lateness over the last 20 working days | The spread of log(received ÷ planned) over the last 10 working days, computed from what actually arrived. It rises after a requalification makes the supplier's deliveries lumpier |
 | Expedite freight | `expedite_freight` | cost | daily, per cell | Cost only | Extra freight paid to rush late parts, charged to the cell that uses them | Charged at assembly only, for each unit a missing part blocked: the units it could have built if its scarcest family had kept up with its fullest one |
 
 ## Opcenter (manufacturing execution)
@@ -45,7 +45,7 @@ All model inputs are daily, over the 60 working days that end at the prediction 
 | Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
 | --- | --- | --- | --- | --- | --- | --- |
 | Dwell | `dwell` | working days | daily, per cell | Model input | Average time parts wait in queue before an operation | Average days in the cell for parts that finished that day. On days nothing finishes, the last value carries forward |
-| Cycle time | `cycle_time` | hours | daily, per cell | Model input | Average processing time per operation | The cell's set hours per part, with about 10% daily noise |
+| Cycle time | `cycle_time` | hours | daily, per cell | Model input | Average processing time per operation | The cell's set hours per part, with about 10% daily noise. At receiving and machining, it rises 5% for each unit of average disruption among the parts processed that day, since parts from a disrupted supplier need extra inspection |
 | Work in progress | `wip` | parts | daily, per cell | Model input | Parts started but not finished at the cell | Parts in the cell at the end of the day. At assembly, that's parts waiting in all three family buffers |
 | Labor | `labor` | cost | daily, per cell | Cost only | Labor hours booked to the cell, costed at a standard rate (in a real plant, Dynamics 365's costing does that conversion) | The cell's daily crew cost, with about 5% noise. It's paid whether the cell is busy or idle |
 | Idle time | `idle_time` | cost | daily, per cell | Cost only | Cost of staffed time with no work to run, mostly from starvation | Unused capacity slots times the crew's cost for one slot (the cell's daily labor divided by its mean capacity) |
@@ -98,6 +98,7 @@ The generator is one line: receiving, machining, heat treat and assembly, with 3
 These feed `docs/systems/realism-gaps.md` on D7.
 
 - **Everything:** nothing happens inside a day. Real systems record events by the minute.
-- **Dynamics 365:** `receipt_variance` reports the supplier's current spread directly, instead of computing it from 20 days of actual receipts.
+- **Dynamics 365:** `receipt_variance` measures spread in quantities over 10 days. A real system would more likely track spread in delivery dates over a longer window.
+- **Opcenter:** longer cycle time at a slowed cell doesn't lower that cell's capacity.
 - **Epsilon3:** requalifications only come from engineering changes. Real ones also come from failed inspections, new suppliers and process changes.
 - **Opcenter:** each cell is one queue with random capacity. There are no setups, shifts, batches, rework or scrap.

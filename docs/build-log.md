@@ -2,6 +2,41 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D3 · Thu Dec 3, 2026 · Disturbances and splits
+
+**Exit test (D3):** not run yet. It holds if:
+- in at least 80% of disturbed stages, no single channel, `eco_churn` included, crosses its control limit before the prediction point
+- the split seed ranges never overlap (asserted)
+- the test loader refuses to run without the flag only the D9 script sets
+
+### Built
+-
+
+### Decided
+- From the code review: `receipt_variance` is computed from what actually arrived instead of reporting the hidden disruption, each family gets its own random stream for quantities so a cut can't shift other families' draws, and cycle time rises at receiving and machining when they process parts from a disrupted supplier
+- Small cleanups: the dwell lag field is renamed `expected_variance_to_dwell_lag`, and `n_suppliers` is removed
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+| After the code review fixes: the requalification → variance lag test still passes, even though the new channel rises over 10 days instead of jumping | Passed, but the peak moved from 5 to 7, right at the edge of ±2 | Right, and the blur I worried about showed up. A 10 day trailing spread rises gradually, so its peak lands a couple of days late |
+| Little's law and the seed tests still pass | Passed. Worst Little's law error 0.3% | Right |
+| 17 pass and the same 2 known failures still fail | 17 passed, 2 expected failures | Right. The variance → dwell peak is now 30, which is the edge of the search, so there's no real peak at all |
+
+### Learned
+-
+
+### Ledger
+- **Built by hand:**
+- **Delegated, can explain:**
+- **Delegated, not yet understood:**
+- **Moved:**
+
+### Next
+1.
+
 ## D2 · Wed Dec 2, 2026 · Nominal generator
 
 **Exit test (D2):** partly met, and closed on Thu Dec 3. 10 of 12 generator tests pass: Little's law (worst cell 0.8% on the first run), seeded reproduction, and two of the three lags. The other two are marked as known failures with the reason written into the test. The variance → dwell lag isn't produced reliably by this generator yet, and a starved cell's cost doesn't clear its line before its flow moves. I stopped fixing them on purpose instead of tuning the generator until they passed. The exit test holds if:

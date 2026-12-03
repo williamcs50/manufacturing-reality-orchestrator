@@ -6,12 +6,11 @@ from dataclasses import dataclass
 class GeneratorConfig:
     n_cells: int = 4
     n_families: int = 3
-    n_suppliers: int = 3
     n_days: int = 260
     warmup_days: int = 40
     eco_to_requal_lag: int = 5
     requal_to_variance_lag: int = 5
-    variance_to_dwell_lag: int = 5
+    expected_variance_to_dwell_lag: int = 5
     lag_jitter: int = 1
     arrival_rate: float = 4.0
     utilization: tuple[float, ...] = (0.70, 0.85, 0.75, 0.80)
@@ -27,6 +26,9 @@ class GeneratorConfig:
     bump_lateness: float = 2.0
     mrp_gain: float = 0.1
     supplier_capacity: float = 1.15
+    receipt_variance_window_days: int = 10
+    slowed_cells: tuple[int, ...] = (0, 1)
+    disruption_cycle_effect: float = 0.05
     pipeline_target: float = 40.0
     planned_lead_days: int = 12
 
