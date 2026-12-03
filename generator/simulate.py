@@ -32,6 +32,21 @@ class Run:
     stages: pd.DataFrame
 
 
+def stage_row(stage: dict, actual_end: float, config: GeneratorConfig) -> dict:
+    """One row of the stages table, with days counted from the end of the warmup.
+
+    actual_end is NaN for a stage still open when the run ends, and units is how many it got.
+    """
+    return {
+        "sn": stage["sn"],
+        "stage": "assembly",
+        "start_day": stage["start"] - config.warmup_days,
+        "planned_end": stage["planned_end"] - config.warmup_days,
+        "actual_end": actual_end,
+        "units": stage["units"],
+    }
+
+
 def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = None) -> Run:
     """Simulate one line day by day and return what the four systems would have recorded.
 
@@ -159,30 +174,32 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
             })
             next_serial_number += 1
 
-        units_wanted = len(open_stages) * config.units_per_day_per_stage
+        units_wanted = sum(
+            min(config.units_per_stage - stage["units"], config.units_per_day_per_stage) for stage in open_stages
+        )
         units_possible = min(len(buffer) for buffer in assembly_buffers)
         units_built = min(capacity[assembly_cell], units_possible, units_wanted)
         most_parts = max(len(buffer) for buffer in assembly_buffers)
         units_blocked = min(capacity[assembly_cell], most_parts, units_wanted) - units_built
-        for i in range(units_built):
+        for _ in range(units_built):
             parts = [assembly_buffers[family].popleft() for family in range(n_families)]
             for family, (arrived, _) in enumerate(parts):
                 waits[assembly_cell].append(sim_day - arrived)
                 parts_in_line[family] -= 1
-            open_stages[i // config.units_per_day_per_stage]["units"] += 1
 
-        finished = [stage for stage in open_stages if stage["units"] == config.units_per_stage]
+        units_left = units_built
+        for stage in open_stages:
+            if units_left == 0:
+                break
+            remaining = config.units_per_stage - stage["units"]
+            take = min(remaining, config.units_per_day_per_stage, units_left)
+            stage["units"] += take
+            units_left -= take
+
+        finished = [stage for stage in open_stages if stage["units"] >= config.units_per_stage]
         open_stages = [stage for stage in open_stages if stage["units"] < config.units_per_stage]
         if recording:
-            for stage in finished:
-                stage_rows.append({
-                    "sn": stage["sn"],
-                    "stage": "assembly",
-                    "start_day": stage["start"] - config.warmup_days,
-                    "planned_end": stage["planned_end"] - config.warmup_days,
-                    "actual_end": day,
-                    "units": stage["units"],
-                })
+            stage_rows.extend(stage_row(stage, day, config) for stage in finished)
 
         for cell in range(1, assembly_cell):
             cell_queues[cell].extend((family, sim_day, received) for family, received in headed_to[cell])
@@ -217,6 +234,8 @@ def simulate(seed: int, config: GeneratorConfig, supply_cut: SupplyCut | None = 
 
         for family in range(n_families):
             supplier_disruption[family] *= config.disruption_decay
+
+    stage_rows.extend(stage_row(stage, np.nan, config) for stage in open_stages)
 
     return Run(
         family_daily=pd.DataFrame(family_rows, columns=FAMILY_COLUMNS),

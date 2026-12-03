@@ -8,12 +8,12 @@ from tests.test_generator import (
     CONFIG,
     CUT,
     SLIP_SEEDS,
-    SLIP_THRESHOLD,
     TEST_SEEDS,
     all_stages,
     assembly_days,
     in_cut_window,
     peak_lag,
+    slipped,
 )
 from generator.simulate import Run, simulate
 
@@ -46,8 +46,7 @@ def print_starved_cell(nominal: list[Run], starved: list[Run]) -> None:
 
 def print_slip_rate(runs: list[Run]) -> None:
     stages = all_stages(runs)
-    slipped = (stages["actual_end"] - stages["planned_end"]) > SLIP_THRESHOLD
-    print(f"nominal slip rate {slipped.mean():.1%} over {len(stages)} stages")
+    print(f"nominal slip rate {slipped(stages).mean():.1%} over {len(stages)} stages")
 
 
 if __name__ == "__main__":

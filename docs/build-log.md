@@ -18,6 +18,9 @@ One entry per session, newest first. Full decision entries live in [architecture
 - What a stage is: one serial number's stage of 40 assembled units, a new serial number every 10 days with assembly taking turns between them, a planned end set at release (about 40 days plus a margin tuned so about 5% of nominal stages slip), and one stage per seed
 - Each stage installs at most 1 unit a day, so a stage takes at least 40 days and slips come out of the process
 - Planning margin tuned to 0 (3.8% nominal slip rate over 1,000 stages), and the slip rate test uses its own 50 seeds because slips bunch up within a run
+- The logistic baseline stays even though D2 ran over, and it moves to the top of the cut list in case D4 runs late
+- A stage's channels come from its critical family (family 0) for receipts and engineering change churn, assembly for dwell and work in progress, and machining for cycle time. Both disturbances hit family 0
+- Stage bookkeeping fixes: a stage only takes the units it still needs, and stages still open at the end of a run are kept with no end date, counting as slipped once they're already more than 5 days late
 
 ### Expected vs actual
 Written before each run.
@@ -30,6 +33,7 @@ Written before each run.
 | New stage tests against the current generator, where a stage is still one unit planned at 12 days: all 4 new tests fail, and `test_output_schema` fails too since there's no `units` column yet | 3 of the 4 failed, and the schema test failed. `test_nominal_slip_rate` passed | Mostly right, and each failure was for the expected reason (12 day plans, no `units` column). The slip test passing was luck: the 12 day plan happens to give a slip rate between 3% and 8%, so that test alone can't tell a right design from a wrong one |
 | After building 40 unit stages with the margin at 0: 3 of the 4 stage tests pass, and the slip rate test fails because the rate is too high, around 12%. Not very sure | 3 of 4 passed. The slip rate was 10.5%, over the 8% limit | Right. With no margin, the newest stages wait whenever supply comes up short, and those delays add up over 40 days |
 | Slip rate test on its own 50 seeds (200 to 249), margin still 0: passes, with a slip rate around 4% | Passed at 4.2% over 1,000 stages. 21 passed, 2 expected failures | Right. The new seeds landed close to the 3.8% from the tuning seeds, so the margin of 0 holds up on runs it wasn't tuned on |
+| No prediction written. After the stage bookkeeping fixes | 15 passed, 2 expected failures. Slip rate still 4.2%. The supply cut no longer lowers assembly's output at all (4.01 units a day in both runs) | Assembly now only builds what stages ask for, about 4 a day, and its buffers hold about 25 parts per family, so they soak up the cut's shortfall of about 8 parts. That makes the starved cell test's cut even weaker, which matters for D6 |
 
 ### Learned
 -

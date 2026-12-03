@@ -222,7 +222,7 @@ v1 is done when every box below is ticked. If I fall behind, I cut from the top 
 
 | Risk | Early sign | Response |
 | --- | --- | --- |
-| No usable generator code from the case study | Confirmed Dec 1: none exists | D2 became a rewrite. The logistic baseline gets cut if D2 runs past 5:30, and D2 ran over into Dec 3, so that cut is now on the table |
+| No usable generator code from the case study | Confirmed Dec 1: none exists | D2 became a rewrite and ran over into Dec 3. I kept the logistic baseline anyway (logged Dec 3), and it's now first on the cut list |
 | The disturbance is too obvious or too faint | D4: the dashboard catches everything, or later the model catches nothing | Retune magnitudes on val only, within one 45 minute timebox, then pick the middle setting |
 | Generator realism eats Week 1 | D2 runs past 5:30 (it did) | Freeze it at "plausible and coupled." Realism gaps go in a doc, and more detail goes on the roadmap |
 | The model learns a quirk of the generator | Strong on the ECO churn disturbance, near chance on the supplier capacity one | That's a finding, not a failure, so report it. Never tune on the supplier capacity disturbance |
@@ -235,10 +235,10 @@ v1 is done when every box below is ticked. If I fall behind, I cut from the top 
 
 **Cut list (cut from the top first)**
 
-1. The comparison of raw attention with integrated gradients on D7 (state it as an open question)
-2. The drop one system ablation on D8 (keep label count and shuffled order)
-3. GradientShap on D7 (then change the case study's wording to "gradient methods")
-4. The logistic regression baseline (keep the dashboard)
+1. The logistic regression baseline, if D4 runs late (keep the dashboard)
+2. The comparison of raw attention with integrated gradients on D7 (state it as an open question)
+3. The drop one system ablation on D8 (keep label count and shuffled order)
+4. GradientShap on D7 (then change the case study's wording to "gradient methods")
 5. Interface integration (ship static plots of real advisories instead, and keep the `Advisory` fields)
 
 Never cut: the dashboard comparison, separate splits, the single test run, the supplier capacity disturbance report, calibration, or cost alignment.

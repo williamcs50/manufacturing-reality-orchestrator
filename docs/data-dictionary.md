@@ -24,6 +24,8 @@ One build stage of one serial number (`sn_x_stage`). Each stage has:
 
 All model inputs are daily, over the 60 working days that end at the prediction point (21 working days before planned completion).
 
+**Which family and cell each channel comes from:** family 0 is every stage's critical, long lead family. `receipt_lateness`, `receipt_variance` and `eco_churn` are read from family 0, `dwell` and `wip` from assembly, and `cycle_time` from machining.
+
 **In the generator:** a new serial number is released every 10 working days and needs 40 units from assembly. Each serial number's build station installs at most 1 unit a day, oldest stage first, so a stage takes at least 40 days and slips when assembly can't keep every open stage supplied. The planned end is set at release: 40 days plus a planning margin.
 
 ## Dynamics 365 (enterprise resource and material planning)
@@ -48,7 +50,7 @@ All model inputs are daily, over the 60 working days that end at the prediction 
 | Cycle time | `cycle_time` | hours | daily, per cell | Model input | Average processing time per operation | The cell's set hours per part, with about 10% daily noise. At receiving and machining, it rises 5% for each unit of average disruption among the parts processed that day, since parts from a disrupted supplier need extra inspection |
 | Work in progress | `wip` | parts | daily, per cell | Model input | Parts started but not finished at the cell | Parts in the cell at the end of the day. At assembly, that's parts waiting in all three family buffers |
 | Labor | `labor` | cost | daily, per cell | Cost only | Labor hours booked to the cell, costed at a standard rate (in a real plant, Dynamics 365's costing does that conversion) | The cell's daily crew cost, with about 5% noise. It's paid whether the cell is busy or idle |
-| Idle time | `idle_time` | cost | daily, per cell | Cost only | Cost of staffed time with no work to run, mostly from starvation | Unused capacity slots times the crew's cost for one slot (the cell's daily labor divided by its mean capacity) |
+| Idle time | `idle_time` | cost | daily, per cell | Cost only | Cost of staffed time with no work to run, mostly from starvation | Unused capacity slots times the crew's cost for one slot (the cell's daily labor divided by its mean capacity). At assembly, a slot can go unused for two reasons: a missing part, or no stage waiting for a unit. Only the first is starvation |
 
 The generator also records `completions` (parts finished that day) and `time_in_cell` (their average days in the cell) for each cell. Those are only for testing Little's law, not model inputs.
 
@@ -100,5 +102,6 @@ These feed `docs/systems/realism-gaps.md` on D7.
 - **Everything:** nothing happens inside a day. Real systems record events by the minute.
 - **Dynamics 365:** `receipt_variance` measures spread in quantities over 10 days. A real system would more likely track spread in delivery dates over a longer window.
 - **Opcenter:** longer cycle time at a slowed cell doesn't lower that cell's capacity.
+- **Opcenter:** the cycle time slowdown uses each supplier's disruption on the day a part is processed, not the disruption the part carried when it arrived.
 - **Epsilon3:** requalifications only come from engineering changes. Real ones also come from failed inspections, new suppliers and process changes.
 - **Opcenter:** each cell is one queue with random capacity. There are no setups, shifts, batches, rework or scrap.

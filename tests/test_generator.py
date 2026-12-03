@@ -100,6 +100,13 @@ def crossings(rows: pd.DataFrame, limits: pd.DataFrame) -> int:
     above = rows[FLOW].gt(limits.loc[FLOW, "upper"])
     return int((below | above).to_numpy().sum())
 
+def slipped(stages: pd.DataFrame) -> pd.Series:
+    """True for a stage that finished too late, or is still open and already too late when the run ends."""
+    finished_late = (stages["actual_end"] - stages["planned_end"]) > SLIP_THRESHOLD
+    open_and_late = stages["actual_end"].isna() & (stages["planned_end"] + SLIP_THRESHOLD < CONFIG.n_days - 1)
+    return finished_late | open_and_late
+
+
 def all_stages(runs: list[Run]) -> pd.DataFrame:
     """Every stage that started after the warmup and was planned to end well before the run did."""
     stages = pd.concat([r.stages for r in runs])
@@ -210,12 +217,17 @@ def test_prediction_point_inside_stage(nominal: list[Run]) -> None:
 
 
 def test_stage_needs_all_its_units(nominal: list[Run]) -> None:
-    stages = all_stages(nominal)
-    assert (stages["units"] == CONFIG.units_per_stage).all()
+    stages = pd.concat([r.stages for r in nominal])
+    finished = stages["actual_end"].notna()
+    assert (stages.loc[finished, "units"] == CONFIG.units_per_stage).all()
+    assert (stages.loc[~finished, "units"] < CONFIG.units_per_stage).all()
+
+
+def test_open_stages_are_kept_at_the_end_of_the_run(nominal: list[Run]) -> None:
+    for run in nominal:
+        assert run.stages["actual_end"].isna().any()
 
 
 def test_nominal_slip_rate(slip_runs: list[Run]) -> None:
-    stages = all_stages(slip_runs)
-    slipped = (stages["actual_end"] - stages["planned_end"]) > SLIP_THRESHOLD
     low, high = NOMINAL_SLIP_RANGE
-    assert low <= slipped.mean() <= high
+    assert low <= slipped(all_stages(slip_runs)).mean() <= high
