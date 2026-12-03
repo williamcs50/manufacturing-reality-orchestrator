@@ -42,6 +42,8 @@ Written before each run.
 | No prediction written. After moving dwell to the mill, setting the expected lag to 4 and giving the lag test 50 fresh seeds | 27 passed, 1 expected failure. The variance → dwell lag test passed on seeds it had never seen | The coupling was there all along, just measured at the wrong cell. Only the starved cell test is still a known failure |
 | ECO churn disturbance at 3× for 30 days, first run: 4 of 6 disturbance tests pass. The slip rate test fails (3 extra supplier disruptions get absorbed by buffers and planning, so stages don't slip 2× as often), and the under the limits test fails (a tripled `eco_churn` count crosses its screen). 55% sure | 5 of 6 passed. The slip rate test failed: disturbed stages slipped 14% of the time vs 8% nominal, short of 2×. The under the limits test passed | Half right. The disturbance does raise slips, just not enough, and it stays under every screen, so it's subtle rather than obvious. That leaves room to make it stronger, which the preregistration says gets tuned on val |
 
+The disturbance size grid and which channels cross the screen come from `python -m scripts.d3_diagnostics` (val seeds 10,000 to 10,099, about 30 s).
+
 ### Learned
 - The variance → dwell coupling is real, at the mill, about 4 days after receipts get lumpy. It looked missing all through D2 only because I was measuring dwell at assembly, three cells too late. Matching the case study fixed the measurement
 - A per value ±3 standard deviation limit is useless over a 60 day window: about 62% of normal stages would cross somewhere. A screen has to be judged by how often it alarms per stage
