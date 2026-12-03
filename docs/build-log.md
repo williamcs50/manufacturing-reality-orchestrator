@@ -51,7 +51,7 @@ Written before each run.
 ### Next
 1. Finish the generator until the D2 exit tests pass, then fill in Actual
 2. Decide what a stage is (long stages, planned end from a plan plus a margin, a target nominal slip rate), before the ECO-churn disturbance and labels
-2. Fri Dec 4: make `control_limits()` support whichever rule the dashboard uses (±3 SD, EWMA or CUSUM), so Thursday's sub-threshold test and Friday's dashboard always agree
+3. Fri Dec 4: make `control_limits()` support whichever rule the dashboard uses (±3 SD, EWMA or CUSUM), so Thursday's sub-threshold test and Friday's dashboard always agree
 
 ## D1 · Tue Dec 1, 2026 · Contracts and repo skeleton
 
