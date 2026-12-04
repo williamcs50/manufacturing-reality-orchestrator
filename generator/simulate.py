@@ -138,6 +138,7 @@ def simulate(
             disruption = supplier_disruption[family]
             lumpiness_sd = config.base_receipt_sigma + config.bump_receipt_sigma * disruption
             supplier_capacity = config.supplier_capacity * config.arrival_rate
+            supplier_capacity *= max(0.0, 1 - config.disruption_capacity_effect * disruption)
             if cut_today and family == supply_cut.family:
                 supplier_capacity *= 1 - supply_cut.fraction
             if (
