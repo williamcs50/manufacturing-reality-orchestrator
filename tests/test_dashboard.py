@@ -6,7 +6,7 @@ from contracts.config import load
 from evaluation.dashboard import chart, dashboard_flags, fit_dashboard
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_window, window_ending
-from generator.simulate import Run, simulate
+from generator.simulate import simulate
 
 CONFIG = GeneratorConfig()
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
