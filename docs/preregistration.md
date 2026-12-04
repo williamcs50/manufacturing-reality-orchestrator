@@ -1,6 +1,6 @@
 # Preregistration
 
-**Status: draft, last updated Dec 4, 2026. It freezes Fri Dec 4, 2026 at 5:00 PM**, before any model exists. After that, every change is an amendment (see the end).
+**Status: frozen Fri Dec 4, 2026 at 2:06 PM**, before any model exists. Every change after this is an amendment (see the end).
 
 Everything the result gets judged on is written here before the data, the ECO churn disturbance or any model exists, so I can't tune the test to fit the result. The values match [`contracts/contracts.toml`](../contracts/contracts.toml), and the definitions match [data-dictionary.md](data-dictionary.md).
 
@@ -61,7 +61,7 @@ Both read exactly the same inputs as the transformer, so the comparison is on th
 - **Root:** more engineering change orders than normal on one long lead part family in Teamcenter.
 - **Injection:** only at the root. Everything downstream (the requalification lag, receipt variance, starvation, dwell and cost) comes from the generator's own couplings, never drawn in by hand.
 - **Staying under the limits:** in at least 80% of disturbed stages, no single channel, `eco_churn` included, crosses its control limit before the prediction point.
-- **Magnitudes:** family 0's engineering change rate is multiplied by 3 for 30 working days, starting a random 10 to 40 working days before the stage's prediction day. In the generator, each requalification also cuts its supplier's capacity by 15% per unit of disruption, and suppliers have 35% headroom. These were set on val only (seeds 10,000 to 10,099), with `scripts/d3_diagnostics.py` and `scripts/d4_diagnostics.py`, before any model exists. At this size, 84% of disturbed stages stay under every per system screen set at 5% stage level false alarms. If the dashboard built on D4 catches most disturbed stages, the disturbance is too obvious, and I retune it on val within one 45 minute timebox, before the freeze.
+- **Magnitudes:** family 0's engineering change rate is multiplied by 3 for 30 working days, starting a random 10 to 40 working days before the stage's prediction day. In the generator, each requalification also cuts its supplier's capacity by 15% per unit of disruption, and suppliers have 35% headroom. These were set on val only (seeds 10,000 to 10,099), with `scripts/d3_diagnostics.py` and `scripts/d4_diagnostics.py`, before any model exists. At this size, 84% of disturbed stages stay under every per system screen set at 5% stage level false alarms. If the dashboard built on D4 catches most disturbed stages, the disturbance is too obvious, and I retune it on val within one 45 minute timebox, before the freeze. The check ran on Dec 4: the moving average flagged 19% and the cumulative sum 12% of disturbed stages on val, so no retune was needed.
 - **Slip rate:** on val, about 3% of nominal stages and about 10% of disturbed stages slip by more than 5 working days. Half of all seeds get the ECO churn disturbance, decided from the seed itself so it's fixed before anything runs. That gives about 6 to 7% of stages slipping overall, about 130 slipped stages per split of 2,000. This replaces the earlier target of about 10% overall, which was a guess made before any generator existed. Reaching 10% would mean disturbing every seed, which leaves no nominal stages to compare against.
 
 ## 7. The supplier capacity disturbance (held out)
