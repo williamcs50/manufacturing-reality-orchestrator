@@ -71,3 +71,11 @@ def fit_dashboard(nominal_windows: np.ndarray, kind: str, false_alarm: float) ->
 def dashboard_flags(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
     """Whether each window gets flagged: True if any channel's chart reaches its limit on any day."""
     return (peaks(dashboard, windows) >= dashboard.limit).any(axis=1)
+
+def first_flag_day(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
+    """The first day in each window (0 to 59) when any channel reaches its limit, or NaN if none does."""
+    chart_values = np.abs(chart(windows, dashboard.mean, dashboard.sd, dashboard.kind))
+    fired = (chart_values >= dashboard.limit).any(axis=2)
+    first = fired.argmax(axis=1).astype(float)
+    first[~fired.any(axis=1)] = np.nan
+    return first

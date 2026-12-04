@@ -119,3 +119,22 @@ def paired_recall_difference_ci(
     tail = (1 - level) / 2 * 100
     low, high = np.percentile(differences, [tail, 100 - tail])
     return float(low), float(high)
+
+def lead_times(flag_days: np.ndarray, slip_days: np.ndarray) -> np.ndarray:
+    """Working days from each slipped stage's first flag to its slip day, for the stages that got flagged.
+
+    A stage never flagged has flag day NaN and is left out. The slip day is planned completion + 6.
+    """
+    flag_days = np.asarray(flag_days, dtype=float)
+    slip_days = np.asarray(slip_days, dtype=float)
+
+    if flag_days.shape != slip_days.shape:
+        raise ValueError("flag_days and slip_days must be the same length")
+
+    flagged = ~np.isnan(flag_days)
+    leads = slip_days[flagged] - flag_days[flagged]
+
+    if (leads < 0).any():
+        raise ValueError("a flag lands after its stage's slip day")
+
+    return leads
