@@ -1,6 +1,6 @@
 # Preregistration
 
-**Status: draft, last updated Dec 3, 2026. It freezes Fri Dec 4, 2026 at 5:00 PM**, before any model exists. After that, every change is an amendment (see the end).
+**Status: draft, last updated Dec 4, 2026. It freezes Fri Dec 4, 2026 at 5:00 PM**, before any model exists. After that, every change is an amendment (see the end).
 
 Everything the result gets judged on is written here before the data, the ECO churn disturbance or any model exists, so I can't tune the test to fit the result. The values match [`contracts/contracts.toml`](../contracts/contracts.toml), and the definitions match [data-dictionary.md](data-dictionary.md).
 
@@ -18,7 +18,7 @@ On the same held out synthetic data, the transformer catches more of the stages 
 | Slipped | The stage actually finishes more than 5 working days after its planned completion, on the simulated factory's calendar |
 | Flag | A stage whose calibrated probability is at or above the threshold set by the false alarm ceiling |
 
-How long a stage lasts, and how its planned completion is set, is still being decided (see the Dec 3 entry in [architecture.md](architecture.md)). Planned stages will run well over 21 working days, so the prediction point lands inside the stage. That gets settled before the freeze.
+A stage is one serial number's 40 assembled units. A new serial number is released every 10 working days, each stage takes at most 1 unit a day, and its planned completion is set at release: 40 working days plus a planning margin of 0. So the prediction point lands around day 19 of the stage. Each seed contributes one stage. See the Dec 3 entries in [architecture.md](architecture.md).
 
 ## 3. The bar
 
@@ -61,16 +61,16 @@ Both read exactly the same inputs as the transformer, so the comparison is on th
 - **Root:** more engineering change orders than normal on one long lead part family in Teamcenter.
 - **Injection:** only at the root. Everything downstream (the requalification lag, receipt variance, starvation, dwell and cost) comes from the generator's own couplings, never drawn in by hand.
 - **Staying under the limits:** in at least 80% of disturbed stages, no single channel, `eco_churn` included, crosses its control limit before the prediction point.
-- **Magnitudes:** *filled in by Fri Dec 4, from val only, before any model exists.* If the dashboard catches most disturbed stages, the disturbance is too obvious, and I retune it on val within one 45 minute timebox.
-- **Slip rate:** *filled in by Fri Dec 4.* The target is about 10% of stages slipping, which gives about 200 slipped stages per split of 2,000. In nominal runs, the slip rate is set by the planning margin on each stage's planned completion.
+- **Magnitudes:** family 0's engineering change rate is multiplied by 3 for 30 working days, starting a random 10 to 40 working days before the stage's prediction day. In the generator, each requalification also cuts its supplier's capacity by 15% per unit of disruption, and suppliers have 35% headroom. These were set on val only (seeds 10,000 to 10,099), with `scripts/d3_diagnostics.py` and `scripts/d4_diagnostics.py`, before any model exists. At this size, 84% of disturbed stages stay under every per system screen set at 5% stage level false alarms. If the dashboard built on D4 catches most disturbed stages, the disturbance is too obvious, and I retune it on val within one 45 minute timebox, before the freeze.
+- **Slip rate:** on val, about 3% of nominal stages and about 10% of disturbed stages slip by more than 5 working days. Half of all seeds get the ECO churn disturbance, decided from the seed itself so it's fixed before anything runs. That gives about 6 to 7% of stages slipping overall, about 130 slipped stages per split of 2,000. This replaces the earlier target of about 10% overall, which was a guess made before any generator existed. Reaching 10% would mean disturbing every seed, which leaves no nominal stages to compare against.
 
 ## 7. The supplier capacity disturbance (held out)
 
 I wrote this before the ECO churn disturbance existed, so it can't be shaped by how that one turns out.
 
-- **Root and mechanism: a supplier losing capacity (Dynamics 365).** One supplier of a long lead part family slowly loses capacity, so its deliveries come later and less evenly. There's no engineering change, and engineering change churn stays at its normal rate.
+- **Root and mechanism: a supplier losing capacity (Dynamics 365).** One supplier of a long lead part family slowly loses capacity, so its deliveries come later and less evenly. There's no engineering change, and engineering change churn stays at its normal rate. In the generator, family 0's supplier drops step by step to 60% of its capacity over 30 working days and stays there, with the same onset rule as the ECO churn disturbance. These numbers are first guesses from this spec, since this disturbance is reported, not tuned.
 - **How it spreads:** late, uneven receipts → starvation at the cells that use the part → rising dwell and work in progress downstream → cost at the starved cells. Like the ECO churn disturbance, only the root gets injected, and everything downstream comes from the generator's couplings.
-- **Requalifications: yes, but fewer than the ECO churn disturbance.** As capacity drops, some orders move to a backup supplier, which has to be qualified before it's used. So it produces Epsilon3 requalifications, just less often than the ECO churn disturbance, where every engineering change can trigger one. The gate can still back it up, but it'll pass fewer of its flags.
+- **Requalifications: yes, but fewer than the ECO churn disturbance.** As capacity drops, some orders move to a backup supplier, which has to be qualified before it's used. So it produces Epsilon3 requalifications (about 1 every 20 working days while capacity drops), just less often than the ECO churn disturbance, where every engineering change can trigger one. The gate can still back it up, but it'll pass fewer of its flags.
 - **How it's different from the ECO churn disturbance:** a different root system (Dynamics 365 instead of Teamcenter) and no engineering change churn. It follows the same downstream path from receipts onward. So it tests whether the model learned what a slip looks like downstream, instead of just "engineering change churn is high." It doesn't test a brand new path.
 - **Expected attribution:** Dynamics 365 is the top system. Expected peak order: Dynamics 365 before Opcenter, with Teamcenter low the whole time.
 

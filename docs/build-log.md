@@ -17,6 +17,8 @@ Carried over from D3, first thing: make each requalification lower supplier outp
 ### Decided
 - Each requalification now lowers its supplier's capacity by 15% per unit of disruption, recovering as the disruption fades, on top of making deliveries lumpier
 - Suppliers get 35% headroom (`supplier_capacity` 1.35, up from 1.15), picked from two grids on val: nominal slips 3%, the ECO churn disturbance 10% (3.3×), with 84% under the screens
+- Half of all seeds get the ECO churn disturbance, so about 6 to 7% of stages slip overall, replacing the preregistration's draft target of 10%
+- The preregistration's stage definition, magnitudes and slip rate are filled in
 
 ### Expected vs actual
 Written before each run.
