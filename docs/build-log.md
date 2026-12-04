@@ -16,6 +16,7 @@ Carried over from D3, first thing: make each requalification lower supplier outp
 
 ### Decided
 - Each requalification now lowers its supplier's capacity by 15% per unit of disruption, recovering as the disruption fades, on top of making deliveries lumpier
+- Suppliers get 35% headroom (`supplier_capacity` 1.35, up from 1.15), picked from two grids on val: nominal slips 3%, the ECO churn disturbance 10% (3.3×), with 84% under the screens
 
 ### Expected vs actual
 Written before each run.
@@ -26,7 +27,8 @@ Written before each run.
 | At 3× for 30 days, ECO churn slips reach at least 2× nominal (65% sure), since overlapping requalifications average about 1.5 disruption and leave the line about 12 units short. At least 80% stay under the screens (55% sure), with `wip` the likely new giveaway if not | Slips rose to 39%, but nominal rose to 35%, so the gap shrank to almost nothing. 83% stayed under the screens | Wrong on slips, right on the screens. The disturbance got stronger, but nominal got stronger faster, so the contrast the model needs disappeared |
 | Little's law and the lags still pass. The suite shows 1 failure: `test_disturbance_raises_slip_rate` as `XPASS(strict)`, because option 2 worked | Little's law and the lags passed. The slip test stayed a known failure, and the nominal slip test failed instead (26% vs at most 8%) | Wrong. Option 2 as tuned broke nominal instead of fixing the disturbance |
 | First tuning grid (effect 0 to 0.10, headroom 1.15 and 1.25), no prediction written | Best was effect 0.10 with 1.25 headroom: nominal 6%, disturbed 11% (1.8×), 85% under the screens. At 1.15 headroom every effect made nominal worse without widening the gap | Nominal disruption averages about 0.5 and the disturbance about 1.5 to 2. A big ratio needs headroom that absorbs the first but not the second, and 1.15 is too thin for that |
-| Second grid (effect 0.10 to 0.25, headroom 1.25 and 1.35): at 1.25 headroom, the ratio climbs past 2× as the effect rises toward 0.20, while nominal stays around 5 to 8% | | |
+| Second grid (effect 0.10 to 0.25, headroom 1.25 and 1.35): at 1.25 headroom, the ratio climbs past 2× as the effect rises toward 0.20, while nominal stays around 5 to 8% | Wrong for 1.25 headroom: the ratio fell from 1.8× to 1.3× as the effect rose, and nominal climbed to 37%. But 1.35 headroom worked: effect 0.15 gave nominal 3%, disturbed 10% (3.3×), 84% under the screens | Nominal disruption isn't steady at 0.5. It spikes to 1 or more right after each ordinary requalification, and those spikes are what drain the buffers. Headroom has to clear nominal's spikes, not its average. 1.25 couldn't, 1.35 can at a 0.15 effect |
+| After setting headroom to 1.35, full suite: the ECO slip test reports `XPASS(strict)` because the disturbance now doubles slips (65% sure). The nominal slip test is a coin flip at the bottom of 3 to 8% (50%). The supplier capacity tests pass (80%). The starved cell stays a known failure (85%). Little's law and the lags pass | | |
 
 ### Learned
 -

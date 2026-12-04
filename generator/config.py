@@ -26,7 +26,7 @@ class GeneratorConfig:
     bump_lateness: float = 0.5
     lateness_noise_days: float = 1.0
     mrp_gain: float = 0.1
-    supplier_capacity: float = 1.15
+    supplier_capacity: float = 1.35
     disruption_capacity_effect: float = 0.15
     receipt_variance_window_days: int = 10
     slowed_cells: tuple[int, ...] = (0, 1)
