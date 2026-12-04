@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci, recall_at_threshold
+from evaluation.harness import bootstrap_ci, flag_threshold, lead_times, paired_recall_difference_ci, recall_at_threshold
 
 
 def test_threshold_uses_the_false_alarm_budget_exactly() -> None:
@@ -44,3 +44,19 @@ def test_paired_ci_holds_zero_for_identical_methods() -> None:
     flags = np.random.default_rng(3).random(200) < 0.5
     low, high = paired_recall_difference_ci(flags, flags, labels, n_resamples=2000, level=0.95, seed=0)
     assert low <= 0 <= high
+
+def test_lead_time_is_slip_day_minus_first_flag_day() -> None:
+    flag_days = np.array([10.0, 20.0])
+    slip_days = np.array([30.0, 50.0])
+    assert lead_times(flag_days, slip_days).tolist() == [20.0, 30.0]
+
+
+def test_lead_time_skips_stages_never_flagged() -> None:
+    flag_days = np.array([10.0, np.nan, 20.0])
+    slip_days = np.array([30.0, 40.0, 50.0])
+    assert lead_times(flag_days, slip_days).tolist() == [20.0, 30.0]
+
+
+def test_lead_time_refuses_a_flag_after_the_slip() -> None:
+    with pytest.raises(ValueError):
+        lead_times(np.array([45.0]), np.array([40.0]))

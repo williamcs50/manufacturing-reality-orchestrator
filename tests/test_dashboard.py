@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from contracts.config import load
-from evaluation.dashboard import chart, dashboard_flags, fit_dashboard
+from evaluation.dashboard import Dashboard, chart, dashboard_flags, first_flag_day, fit_dashboard
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_window, window_ending
 from generator.simulate import simulate
@@ -74,3 +74,25 @@ def test_dashboard_misses_most_disturbed_stages(
     dashboard = fit_dashboard(calibration_windows, kind, FALSE_ALARM_CEILING)
     _, disturbed = val_windows
     assert dashboard_flags(dashboard, disturbed).mean() < 0.5
+
+
+def test_first_flag_day_is_the_first_day_a_channel_reaches_its_limit() -> None:
+    dashboard = Dashboard("cusum", np.array([0.0]), np.array([1.0]), np.array([5.0]))
+    x = np.zeros((1, 60, 1))
+    x[0, 40:, 0] = 1.0
+    assert first_flag_day(dashboard, x).tolist() == [49.0]
+
+
+def test_first_flag_day_is_nan_when_nothing_fires() -> None:
+    dashboard = Dashboard("cusum", np.array([0.0]), np.array([1.0]), np.array([5.0]))
+    assert np.isnan(first_flag_day(dashboard, np.zeros((1, 60, 1)))).all()
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_first_flag_day_agrees_with_flags(
+    kind: str, calibration_windows: np.ndarray, val_windows: tuple[np.ndarray, np.ndarray]
+) -> None:
+    dashboard = fit_dashboard(calibration_windows, kind, FALSE_ALARM_CEILING)
+    _, disturbed = val_windows
+    flagged = dashboard_flags(dashboard, disturbed)
+    assert (~np.isnan(first_flag_day(dashboard, disturbed)) == flagged).all()
