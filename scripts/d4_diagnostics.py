@@ -4,12 +4,16 @@ For each pair of settings: the nominal slip rate (target about 5%), the ECO chur
 3x for 30 days (target at least 2x nominal), and the share of disturbed stages under every screen (target at
 least 80%). The screen is recalibrated for each pair, since each one changes what nominal looks like.
 
-Run from the repo root: python -m scripts.d4_diagnostics
+With the argument dashboard, it prints the dashboard baseline's flag rates on val instead.
+
+Run from the repo root: python -m scripts.d4_diagnostics [dashboard]
 """
+import sys
 from dataclasses import replace
 
 import numpy as np
 
+from evaluation.dashboard import dashboard_flags, fit_dashboard, peaks
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, plan_disturbance, window_ending
@@ -56,7 +60,42 @@ def print_setting(effect: float, capacity: float) -> None:
     )
 
 
+def print_dashboard() -> None:
+    """Each dashboard chart, fit on the calibration windows and checked on the val stages.
+
+    Prints the share of nominal stages flagged (target at most 5%), the share of disturbed stages flagged
+    (the exit test wants under half), recall on the stages that slipped, and which channels fire.
+    """
+    calibration = []
+    for seed in CALIBRATION_SEEDS:
+        run = simulate(seed, CONFIG)
+        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
+            calibration.append(window_ending(run, last_day, CONFIG))
+    calibration = np.stack(calibration)
+
+    nominal_runs = [simulate(seed, CONFIG) for seed in VAL_SEEDS]
+    disturbed_runs = [simulate(seed, CONFIG, disturbance=plan_disturbance(seed, CONFIG)) for seed in VAL_SEEDS]
+    nominal, disturbed = windows(nominal_runs), windows(disturbed_runs)
+    slipped = np.array([stage_slipped(run) for run in nominal_runs + disturbed_runs])
+    pooled = np.concatenate([nominal, disturbed])
+
+    print(f"val seeds {VAL_SEEDS.start} to {VAL_SEEDS.stop - 1}, {slipped.sum()} of {slipped.size} stages slipped")
+    for kind in ("ewma", "cusum"):
+        dashboard = fit_dashboard(calibration, kind, FALSE_ALARM_CEILING)
+        fired = peaks(dashboard, disturbed) >= dashboard.limit
+        by_channel = ", ".join(f"{channel} {share:.0%}" for channel, share in zip(CHANNELS, fired.mean(axis=0)))
+        print(
+            f"{kind}: nominal flagged {dashboard_flags(dashboard, nominal).mean():.0%}"
+            f" | disturbed flagged {dashboard_flags(dashboard, disturbed).mean():.0%}"
+            f" | recall on slipped stages {dashboard_flags(dashboard, pooled)[slipped].mean():.0%}"
+        )
+        print(f"  disturbed stages where each channel fires: {by_channel}")
+
+
 if __name__ == "__main__":
-    for capacity in SUPPLIER_CAPACITIES:
-        for effect in CAPACITY_EFFECTS:
-            print_setting(effect, capacity)
+    if "dashboard" in sys.argv[1:]:
+        print_dashboard()
+    else:
+        for capacity in SUPPLIER_CAPACITIES:
+            for effect in CAPACITY_EFFECTS:
+                print_setting(effect, capacity)
