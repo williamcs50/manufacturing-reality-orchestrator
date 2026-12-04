@@ -1,0 +1,46 @@
+"""D4 tests for the evaluation harness, written before evaluation/harness.py exists."""
+import numpy as np
+import pytest
+
+from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci, recall_at_threshold
+
+
+def test_threshold_uses_the_false_alarm_budget_exactly() -> None:
+    negatives = np.arange(100, dtype=float)
+    threshold = flag_threshold(negatives, ceiling=0.05)
+    assert (negatives >= threshold).mean() == pytest.approx(0.05)
+
+
+def test_threshold_never_goes_over_the_ceiling() -> None:
+    negatives = np.random.default_rng(0).normal(size=997)
+    threshold = flag_threshold(negatives, ceiling=0.05)
+    assert (negatives >= threshold).mean() <= 0.05
+
+
+def test_recall_is_the_share_of_slips_flagged() -> None:
+    scores = np.array([0.9, 0.8, 0.2, 0.1])
+    labels = np.array([1, 1, 1, 0])
+    assert recall_at_threshold(scores, labels, threshold=0.5) == pytest.approx(2 / 3)
+
+
+def test_bootstrap_ci_brackets_a_known_mean() -> None:
+    values = np.random.default_rng(1).normal(10.0, 1.0, size=500)
+    low, high = bootstrap_ci(values, np.mean, n_resamples=2000, level=0.95, seed=0)
+    assert low < 10.0 < high
+    assert high - low < 0.3
+
+
+def test_paired_ci_is_above_zero_when_one_method_catches_more() -> None:
+    labels = np.ones(200, dtype=int)
+    a_flags = np.ones(200, dtype=bool)
+    b_flags = np.arange(200) % 2 == 0
+    low, high = paired_recall_difference_ci(a_flags, b_flags, labels, n_resamples=2000, level=0.95, seed=0)
+    assert low > 0
+    assert low < 0.5 < high
+
+
+def test_paired_ci_holds_zero_for_identical_methods() -> None:
+    labels = np.random.default_rng(2).integers(0, 2, size=200)
+    flags = np.random.default_rng(3).random(200) < 0.5
+    low, high = paired_recall_difference_ci(flags, flags, labels, n_resamples=2000, level=0.95, seed=0)
+    assert low <= 0 <= high
