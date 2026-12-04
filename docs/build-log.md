@@ -2,6 +2,42 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D4 · Fri Dec 4, 2026 · Baselines and evaluation harness
+
+**Exit test (D4):** not run yet. It holds if:
+- the harness reports every metric (recall at the false alarm ceiling, lead time, bootstrap confidence interval) for both baselines on val
+- the dashboard baseline misses most disturbed stages at the ceiling. If it catches them, the ECO churn disturbance is too obvious, so retune it on val within one 45 minute timebox
+- `docs/preregistration.md` is frozen before 5:00, with the final disturbance magnitudes and slip rate filled in
+
+Carried over from D3, first thing: make each requalification lower supplier output for a while, check the 16% nominal slip rate on seeds 7000 to 7049, and pick the ECO churn disturbance's size.
+
+### Built
+-
+
+### Decided
+- Each requalification now lowers its supplier's capacity by 15% per unit of disruption, recovering as the disruption fades, on top of making deliveries lumpier
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+| After option 2, the nominal slip rate stays inside 8%, moving from about 4% to maybe 5%. One requalification only drops capacity to about 3.9 a day for about a day. 75% sure | | |
+| At 3× for 30 days, ECO churn slips reach at least 2× nominal (65% sure), since overlapping requalifications average about 1.5 disruption and leave the line about 12 units short. At least 80% stay under the screens (55% sure), with `wip` the likely new giveaway if not | | |
+| Little's law and the lags still pass. The suite shows 1 failure: `test_disturbance_raises_slip_rate` as `XPASS(strict)`, because option 2 worked | | |
+
+### Learned
+-
+
+### Ledger
+- **Built by hand:**
+- **Delegated, can explain:**
+- **Delegated, not yet understood:**
+- **Moved:**
+
+### Next
+1.
+
 ## D3 · Thu Dec 3, 2026 · Disturbances and splits
 
 **Exit test (D3):** met. At 3× for 30 days, 84% of disturbed stages stay under every per system screen on val. `split_seeds` hands out seed ranges that never overlap, and it refuses the test split unless the D9 flag is set. Labels and the supplier capacity disturbance are built too, so all of D3's build list is done. It holds if:
