@@ -2,7 +2,7 @@
 
 **Status: frozen Fri Dec 4, 2026 at 2:06 PM**, before any model exists. Every change after this is an amendment (see the end).
 
-Everything the result gets judged on is written here before the data, the ECO churn disturbance or any model exists, so I can't tune the test to fit the result. The values match [`contracts/contracts.toml`](../contracts/contracts.toml), and the definitions match [data-dictionary.md](data-dictionary.md).
+Everything the result gets judged on is written here before any model exists, so I can't tune the test to fit the result. The values match [`contracts/contracts.toml`](../contracts/contracts.toml), and the definitions match [data-dictionary.md](data-dictionary.md).
 
 ## 1. Hypothesis
 
@@ -116,4 +116,6 @@ Floor commitment 5 says the advisory has to be clear and honest. Every advisory 
 
 ## Amendments
 
-None yet. After the freeze, every change goes here with its date, what changed, why, and whether I'd seen any results when I made it.
+After the freeze, every change goes here with its date, what changed, why, and whether I'd seen any results when I made it.
+
+- **Dec 4, 2026, 2:07 PM.** The opening paragraph said everything was written before the data and the ECO churn disturbance existed. Both existed at the freeze, and section 6 already says they were tuned on val. It now says before any model exists. Wording only, no rule changed. Results seen at the time: the dashboard check on val, no model results.
