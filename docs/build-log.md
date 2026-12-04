@@ -22,9 +22,9 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| After option 2, the nominal slip rate stays inside 8%, moving from about 4% to maybe 5%. One requalification only drops capacity to about 3.9 a day for about a day. 75% sure | | |
-| At 3× for 30 days, ECO churn slips reach at least 2× nominal (65% sure), since overlapping requalifications average about 1.5 disruption and leave the line about 12 units short. At least 80% stay under the screens (55% sure), with `wip` the likely new giveaway if not | | |
-| Little's law and the lags still pass. The suite shows 1 failure: `test_disturbance_raises_slip_rate` as `XPASS(strict)`, because option 2 worked | | |
+| After option 2, the nominal slip rate stays inside 8%, moving from about 4% to maybe 5%. One requalification only drops capacity to about 3.9 a day for about a day. 75% sure | Wrong. The nominal slip rate jumped to 26% over all stages, and 35% for the picked stage on val | I reasoned about one requalification at a time. What matters is the average. Ordinary requalifications keep each family's disruption around 0.5, which eats about half of the supplier's 15% headroom all the time, and assembly needs all 3 families, so any one running short blocks it. The line went from comfortable to nearly saturated |
+| At 3× for 30 days, ECO churn slips reach at least 2× nominal (65% sure), since overlapping requalifications average about 1.5 disruption and leave the line about 12 units short. At least 80% stay under the screens (55% sure), with `wip` the likely new giveaway if not | Slips rose to 39%, but nominal rose to 35%, so the gap shrank to almost nothing. 83% stayed under the screens | Wrong on slips, right on the screens. The disturbance got stronger, but nominal got stronger faster, so the contrast the model needs disappeared |
+| Little's law and the lags still pass. The suite shows 1 failure: `test_disturbance_raises_slip_rate` as `XPASS(strict)`, because option 2 worked | Little's law and the lags passed. The slip test stayed a known failure, and the nominal slip test failed instead (26% vs at most 8%) | Wrong. Option 2 as tuned broke nominal instead of fixing the disturbance |
 
 ### Learned
 -
