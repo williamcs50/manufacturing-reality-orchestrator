@@ -25,8 +25,8 @@ from tests.test_disturbance import (
 )
 
 VAL_SEEDS = range(10000, 10100)
-CAPACITY_EFFECTS = (0.0, 0.05, 0.10)
-SUPPLIER_CAPACITIES = (1.15, 1.25)
+CAPACITY_EFFECTS = (0.10, 0.15, 0.20, 0.25)
+SUPPLIER_CAPACITIES = (1.25, 1.35)
 
 
 def screen(config: GeneratorConfig) -> tuple[np.ndarray, np.ndarray]:
