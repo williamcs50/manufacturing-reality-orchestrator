@@ -37,7 +37,7 @@ A stage is one serial number's 40 assembled units. A new serial number is releas
 
 | Baseline | Definition |
 | --- | --- |
-| **The dashboard** (main) | An exponentially weighted moving average or a cumulative sum on each of the 6 model channels separately, `eco_churn` included. A stage gets flagged if any channel's chart fires before the prediction point. Its threshold is set to the same 5% ceiling on val. Which of the two charts to use gets picked on val, then fixed |
+| **The dashboard** (main) | An exponentially weighted moving average or a cumulative sum on each of the 6 model channels separately, `eco_churn` included. A stage gets flagged if any channel's chart fires before the prediction point. Its threshold is set to the same 5% ceiling on val. Picked on val on Dec 4 and now fixed: the exponentially weighted moving average with weight 0.2, which flagged more disturbed stages than the cumulative sum at about the same false alarm rate |
 | **Logistic regression** | Logistic regression across all systems, on summary features of the same 6 channels over the window |
 
 Both read exactly the same inputs as the transformer, so the comparison is on the same data.

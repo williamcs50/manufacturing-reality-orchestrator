@@ -21,6 +21,7 @@ Carried over from D3, first thing: make each requalification lower supplier outp
 - Suppliers get 35% headroom (`supplier_capacity` 1.35, up from 1.15), picked from two grids on val: nominal slips 3%, the ECO churn disturbance 10% (3.3×), with 84% under the screens
 - Half of all seeds get the ECO churn disturbance, so about 6 to 7% of stages slip overall, replacing the preregistration's draft target of 10%
 - The preregistration's stage definition, magnitudes and slip rate are filled in
+- The dashboard baseline is the moving average (weight 0.2), picked on val. It's the harder opponent: 19% of disturbed stages flagged against 12% for the cumulative sum, at about the same false alarm rate
 
 ### Expected vs actual
 Written before each run.
