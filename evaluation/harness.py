@@ -36,8 +36,6 @@ def flag_threshold(negative_scores: np.ndarray, ceiling: float) -> float:
 
     return float(threshold)
 
-    
-
 
 def recall_at_threshold(scores: np.ndarray, labels: np.ndarray, threshold: float) -> float:
     """The share of slipped stages (label 1) whose score is at or above the threshold."""
@@ -114,11 +112,14 @@ def paired_recall_difference_ci(
     for i in range(n_resamples):
         pick = rng.integers(0, n, size=n)
         slipped = labels[pick] == 1
+        if not slipped.any():
+            raise ValueError("a resample drew no slipped stages, so the sample is too small for this interval")
         differences[i] = a_flags[pick][slipped].mean() - b_flags[pick][slipped].mean()
 
     tail = (1 - level) / 2 * 100
     low, high = np.percentile(differences, [tail, 100 - tail])
     return float(low), float(high)
+
 
 def lead_times(flag_days: np.ndarray, slip_days: np.ndarray) -> np.ndarray:
     """Working days from each slipped stage's first flag to its slip day, for the stages that got flagged.

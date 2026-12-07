@@ -39,11 +39,36 @@ def test_paired_ci_is_above_zero_when_one_method_catches_more() -> None:
     assert low < 0.5 < high
 
 
-def test_paired_ci_holds_zero_for_identical_methods() -> None:
+def test_paired_ci_is_exactly_zero_for_identical_methods() -> None:
     labels = np.random.default_rng(2).integers(0, 2, size=200)
     flags = np.random.default_rng(3).random(200) < 0.5
     low, high = paired_recall_difference_ci(flags, flags, labels, n_resamples=2000, level=0.95, seed=0)
-    assert low <= 0 <= high
+    assert (low, high) == (0.0, 0.0)
+
+
+def test_paired_ci_ignores_flags_on_stages_that_did_not_slip() -> None:
+    labels = np.array([1] * 100 + [0] * 100)
+    a_flags = np.array([True] * 50 + [False] * 50 + [True] * 100)
+    b_flags = np.array([True] * 50 + [False] * 50 + [False] * 100)
+    low, high = paired_recall_difference_ci(a_flags, b_flags, labels, n_resamples=2000, level=0.95, seed=0)
+    assert (low, high) == (0.0, 0.0)
+
+
+def test_paired_ci_detects_a_small_real_gap() -> None:
+    labels = np.ones(200, dtype=int)
+    b_flags = np.arange(200) % 2 == 0
+    a_flags = b_flags.copy()
+    a_flags[[1, 3, 5, 7, 9, 11]] = True
+    low, high = paired_recall_difference_ci(a_flags, b_flags, labels, n_resamples=2000, level=0.95, seed=0)
+    assert 0 < low < 0.03 < high
+
+
+def test_paired_ci_refuses_a_resample_with_no_slips() -> None:
+    labels = np.array([1, 0])
+    flags = np.array([True, False])
+    with pytest.raises(ValueError, match="no slipped stages"):
+        paired_recall_difference_ci(flags, flags, labels, n_resamples=2000, level=0.95, seed=0)
+
 
 def test_lead_time_is_slip_day_minus_first_flag_day() -> None:
     flag_days = np.array([10.0, 20.0])

@@ -2,6 +2,41 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D5 · Mon Dec 7, 2026 · Transformer model
+
+**Exit test (D5):** not run yet. It holds if:
+- the model overfits 32 samples to almost zero loss
+- on the full data, val loss falls and the model beats just predicting the base rate
+
+### Built
+- Stronger tests for `paired_recall_difference_ci`: exactly zero for identical methods, flags on stages that didn't slip are ignored, a small real gap gets detected, and a resample with no slips is refused
+
+### Decided
+- `flag_threshold` drops every stage tied at the cutoff when flagging them all would go over the ceiling, so a method can land under 5% on val, never over
+- On test, each method's actual false alarm rate gets reported next to its recall, since thresholds come frozen from val and the rate can drift from 5%
+- Temperature scaling gets fit on calibrate before the transformer's threshold is set on val, so the threshold is in the same units the advisory reports
+- The weak identical methods test stays, upgraded to check for exactly (0.0, 0.0). If only the non slip test fails, I know the slip filtering broke and not the pairing
+- A resample with no slipped stages raises an error instead of returning a silent (nan, nan) interval
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+| Paired interval tests: of the 4 changed or new tests, 3 pass right away (exactly zero for identical methods, ignores flags on stages that didn't slip, and detects a small real gap) and 1 fails (refuses a resample with no slips), since the guard doesn't exist yet. No confidence written | Right. Before the guard: 11 passed, 1 failed, with `.mean()` of an empty slice warning instead of raising. After the guard: all 12 harness tests passed, and the full suite ended at 91 passed with 1 known failure. The prediction was written down first but not committed before the run | The three tests that passed right away pin behavior the function already had. Only the no slips case was a real gap, and before the guard it would have returned (nan, nan) silently |
+
+### Learned
+- 
+
+### Ledger
+- **Built by hand:** 
+- **Delegated, can explain:** 
+- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, and the no slips guard in `paired_recall_difference_ci`
+- **Moved:** `flag_threshold` and `paired_recall_difference_ci`, from not yet understood to can explain, after working through the walkthrough questions
+
+### Next
+1. 
+
 ## D4 · Fri Dec 4, 2026 · Baselines and evaluation harness
 
 **Exit test (D4):** partly met. Both dashboard charts miss most disturbed stages on val (19% and 12% flagged), so no retune was needed, and the preregistration froze at 2:06 PM. The harness reports recall, its bootstrap interval and lead time for the dashboard on val, but the logistic baseline doesn't exist yet, so "both baselines" isn't met. It holds if:
