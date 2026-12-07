@@ -80,12 +80,12 @@ pytest -q
 
 ```
 contracts/     frozen contracts (contracts.toml), the config loader and the Advisory output record
-generator/     the four system process model (nominal version built, disturbances Dec 3)
+generator/     the four system process model, both disturbances, labels and the locked split loader
 model/         transformer, calibration and attribution (planned, Dec 7 to 9)
 gate/          corroboration gate and cost alignment (planned, Dec 8)
-evaluation/    run records and control limits, plus the evaluation harness and baselines (planned, Dec 4)
+evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
-tests/         contract and generator tests
+tests/         contract, generator, disturbance, label, split, harness and dashboard tests
 scripts/       diagnostics that print the numbers behind the tests
 runs/          one folder per run, with the contracts, seed and metrics
 docs/
@@ -94,7 +94,7 @@ docs/
   architecture.md        frozen contracts and the dated decision log
   build-log.md           one entry per day: built, decided, expected vs actual, learned
   data-dictionary.md     every signal, which system it comes from, and who's allowed to read it
-  preregistration.md     how results will be judged, written before any exist
+  preregistration.md     how results will be judged, frozen Dec 4 before any model exists
 ```
 
 ## Frozen contracts
@@ -112,8 +112,8 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 ## Roadmap: two week build (Nov 30 to Dec 12, 2026)
 
 - [x] Frozen contracts, repo skeleton, GitHub Actions
-- [ ] Four system generator with separate splits and a sealed second disturbance
-- [ ] Single system dashboard baseline and evaluation harness
+- [x] Four system generator with separate splits and a sealed second disturbance
+- [x] Single system dashboard baseline and evaluation harness, with the preregistration frozen (the logistic baseline is still to come)
 - [ ] Transformer, calibration, corroboration gate, cost alignment
 - [ ] Attribution checked against the generator's ground truth
 - [ ] Ablations, the single test run, and real outputs in the interface

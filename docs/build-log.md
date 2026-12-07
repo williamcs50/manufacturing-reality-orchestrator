@@ -4,7 +4,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D4 · Fri Dec 4, 2026 · Baselines and evaluation harness
 
-**Exit test (D4):** not run yet. It holds if:
+**Exit test (D4):** partly met. Both dashboard charts miss most disturbed stages on val (19% and 12% flagged), so no retune was needed, and the preregistration froze at 2:06 PM. The harness reports recall, its bootstrap interval and lead time for the dashboard on val, but the logistic baseline doesn't exist yet, so "both baselines" isn't met. It holds if:
 - the harness reports every metric (recall at the false alarm ceiling, lead time, bootstrap confidence interval) for both baselines on val
 - the dashboard baseline misses most disturbed stages at the ceiling. If it catches them, the ECO churn disturbance is too obvious, so retune it on val within one 45 minute timebox
 - `docs/preregistration.md` is frozen before 5:00, with the final disturbance magnitudes and slip rate filled in
@@ -15,6 +15,11 @@ Carried over from D3, first thing: make each requalification lower supplier outp
 - Option 2 in the generator: each requalification cuts its supplier's capacity by 15% per unit of disruption, with suppliers at 35% headroom
 - `scripts/d4_diagnostics.py`: a grid over the capacity cut and supplier headroom, recalibrating the screen for each pair
 - `evaluation/harness.py`: `flag_threshold`, `recall_at_threshold`, `bootstrap_ci` and `paired_recall_difference_ci`, with 6 tests in `tests/test_harness.py` written first
+- `evaluation/dashboard.py`: `chart`, `fit_dashboard`, `dashboard_flags` and `first_flag_day`, for both the moving average and the cumulative sum, with 11 tests in `tests/test_dashboard.py` written first
+- `lead_times` in the harness, with 3 tests written first
+- A `dashboard` mode in `scripts/d4_diagnostics.py` that prints the dashboard's full row on val: false alarms, disturbed stages flagged, recall with its interval, lead time, and which channels fire
+- The frozen preregistration, plus one wording amendment
+- End of day: 88 passed and 1 known failure
 
 ### Decided
 - Each requalification now lowers its supplier's capacity by 15% per unit of disruption, recovering as the disruption fades, on top of making deliveries lumpier
@@ -22,6 +27,9 @@ Carried over from D3, first thing: make each requalification lower supplier outp
 - Half of all seeds get the ECO churn disturbance, so about 6 to 7% of stages slip overall, replacing the preregistration's draft target of 10%
 - The preregistration's stage definition, magnitudes and slip rate are filled in
 - The dashboard baseline is the moving average (weight 0.2), picked on val. It's the harder opponent: 19% of disturbed stages flagged against 12% for the cumulative sum, at about the same false alarm rate
+- The preregistration froze at 2:06 PM. At 2:07 its opening line got amended to say it was written before any model exists, since the data and the disturbance already did
+- Lead time is the slip day (planned completion + 6) minus the first flag day, counted only on slipped stages that got flagged. The dashboard's first flag is the first day any channel fires. The transformer only scores once, so its lead time needs scoring on a sliding window, which waits for D6
+- The logistic baseline moves past D4. It's first on the cut list
 
 ### Expected vs actual
 Written before each run.
@@ -39,16 +47,25 @@ Written before each run.
 | Lead time: all 6 new tests (3 for `lead_times`, 3 for `first_flag_day`) pass on the first run, and the full suite ends at 80 passed with 1 known failure. 85% sure | All 6 passed. The suite ended at 88 passed with 1 known failure, not 80 | Right on the tests and the known failure. The 80 was a miscount: the dashboard file alone added 7 tests this morning and I didn't count them. The tricky case was `argmax` returning 0 for windows that never fire, which the NaN test exists to catch |
 
 ### Learned
--
+- Supplier headroom has to clear nominal's spikes, not its average. Reasoning about one requalification at a time, I predicted a 5% nominal slip rate and got 26%
+- A trailing count changes which chart wins. One ordinary engineering change keeps `eco_churn` raised for 20 days, so a cumulative sum builds up on nominal runs too, and its limit ends up too high to catch the disturbance
+- When two baselines are close, pick the stronger one. Picking the weaker one would make the transformer's win look bigger than it is
+- 13 slips is not enough to judge anything. The dashboard's recall interval runs from 15% to 69%. The full val split has about 130 slips, which is what Gate 1 will use
+- On this small sample the dashboard already catches about half the slips, with a median lead of 36 working days, so beating it on D6 isn't a given
+- Once something is frozen, even a wording fix is an amendment, with the time and what I'd seen
 
 ### Ledger
-- **Built by hand:** the predictions and the tuning decisions
+- **Built by hand:** the predictions, the tuning decisions, picking the moving average, and the lead time definition
 - **Delegated, can explain:** none
-- **Delegated, not yet understood:** `evaluation/harness.py` (all four functions), `tests/test_harness.py`, the option 2 change, and `scripts/d4_diagnostics.py`
-- **Moved:**
+- **Delegated, not yet understood:** `evaluation/harness.py` (all five functions), `evaluation/dashboard.py`, `tests/test_harness.py`, `tests/test_dashboard.py`, the option 2 change, and `scripts/d4_diagnostics.py`. I started a walkthrough of `flag_threshold` but haven't answered its check questions yet
+- **Moved:** the logistic baseline, to whenever there's room after D5
 
 ### Next
-1.
+1. Finish the walkthroughs, starting with `flag_threshold` and `paired_recall_difference_ci`, then the dashboard, so the D4 code can move to "can explain"
+2. D5 · Mon Dec 7: the transformer. A walking skeleton in the morning, the full model in the afternoon, and overfitting 32 samples before anything else
+3. The data loader that disturbs half the seeds, decided from the seed itself
+4. The logistic baseline, if D5 leaves room. Otherwise Gate 1 reports the dashboard alone, with the logistic baseline added later
+5. Check the 16% nominal slip rate on seeds 7000 to 7049 with option 2 in place (`scripts.d3_diagnostics` shows it by seed set)
 
 ## D3 · Thu Dec 3, 2026 · Disturbances and splits
 
