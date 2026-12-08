@@ -2,6 +2,30 @@
 import torch
 import torch.nn as nn
 
+from model.attention import MultiHeadAttention
+
+
+class Block(nn.Module):
+    """One pre-norm transformer block: attention with a residual, then a feed-forward layer with a residual."""
+
+    def __init__(self, d_model: int, n_heads: int) -> None:
+        super().__init__()
+        self.norm1 = nn.LayerNorm(d_model)
+        self.attention = MultiHeadAttention(d_model, n_heads)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.feed_forward = nn.Sequential(
+            nn.Linear(d_model, 4 * d_model),
+            nn.GELU(),
+            nn.Linear(4 * d_model, d_model)
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """(batch, seq, d_model) in and out. Each day mixes in what it attends to, then passes through the feed-forward layer."""
+        y = self.norm1(x)
+        x = x + self.attention(y, y, y)[0]
+        x = x + self.feed_forward(self.norm2(x))
+        return x
+
 
 class SlipTransformer(nn.Module):
     """Reads one stage's (60, 6) window and returns one logit for whether it slips."""
@@ -10,7 +34,25 @@ class SlipTransformer(nn.Module):
         self, n_channels: int = 6, window_days: int = 60, d_model: int = 64, n_heads: int = 4, n_blocks: int = 2
     ) -> None:
         super().__init__()
+        self.n_channels = n_channels
+        self.embed = nn.Linear(n_channels, d_model)
+        self.cls = nn.Parameter(torch.zeros(1, 1, d_model))
+        self.positions = nn.Parameter(torch.randn(1, window_days + 1, d_model) * 0.02)
+        self.blocks = nn.ModuleList([Block(d_model, n_heads) for _ in range(n_blocks)])
+        self.norm = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, 1)
 
     def forward(self, windows: torch.Tensor) -> torch.Tensor:
         """(batch, 60, 6) in, one logit per stage out, shape (batch,)."""
-        raise NotImplementedError
+        if windows.shape[-1] != self.n_channels:
+            raise ValueError(f"expected {self.n_channels} channels in the last dimension, got {windows.shape[-1]}")
+
+        x = self.embed(windows)
+        cls = self.cls.expand(len(windows), -1, -1)
+        x = torch.cat([cls, x], dim=1)
+        x = x + self.positions
+
+        for block in self.blocks:
+            x = block(x)
+
+        return self.head(self.norm(x[:, 0])).squeeze(-1)
