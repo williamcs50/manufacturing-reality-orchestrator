@@ -11,6 +11,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 Carried over from D5, first thing: the full data training run, which was the second half of D5's exit test.
 
 ### Built
+- The actual training data, built for the first time. That's 10,000 train stages (seeds 0 to 9,999) and 2,000 val stages (seeds 10,000 to 11,999). Each one is a full run of my simulated factory, with about half of them getting the ECO churn disturbance, cut down by `generator/loader.py` into a 60 day window and a slipped or not label. Nothing here is real factory data. Building it took about 14 minutes, so it's cached in `runs/data/` and stays out of git. The file names include a fingerprint of the generator settings, so if I change the generator it builds fresh data instead of reusing stale files
 - `model/train.py`: the training loop. Slipped stages count extra through `pos_weight`, it keeps whichever epoch had the lowest val loss, stops after 5 epochs with no improvement, and compares val loss with the best constant guess. 4 tests in `tests/test_train.py`, committed red first
 - `scripts/train_transformer.py`: trains one model per seed on the real splits and saves the weights, the train normalizer and the val scores under `runs/`
 - `scripts/d6_diagnostics.py`: each split's size, slip rate and disturbed share, plus every channel's average for nominal, disturbed, slipped and unslipped stages
