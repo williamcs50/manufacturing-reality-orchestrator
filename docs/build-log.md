@@ -4,40 +4,58 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D5 · Mon Dec 7, 2026 · Transformer model
 
-**Exit test (D5):** not run yet. It holds if:
+**Exit test (D5):** half met. The model can memorize 32 samples (`test_overfits_32_samples` passes), but I haven't done the real training run yet. It holds if:
 - the model overfits 32 samples to almost zero loss
 - on the full data, val loss falls and the model beats just predicting the base rate
 
 ### Built
-- Stronger tests for `paired_recall_difference_ci`: exactly zero for identical methods, flags on stages that didn't slip are ignored, a small real gap gets detected, and a resample with no slips is refused
-- `model/attention.py`: scaled dot product attention and multi head attention by hand, matching PyTorch to 1e-5 on outputs, per head weights, masks and gradients, with 10 tests in `tests/test_attention.py` written first
+- Tighter tests for `paired_recall_difference_ci`. Identical methods now have to give exactly zero, flags on stages that didn't slip can't change anything, a small real gap has to show up, and a resample with no slips gets refused
+- `model/attention.py`: scaled dot product attention and multi head attention, written by hand. It matches PyTorch to 1e-5 on outputs, per head weights, masks and gradients. 10 tests in `tests/test_attention.py`, written first
+- `generator/loader.py`: turns a split's seeds into windows and slip labels. Half the seeds get disturbed, decided by the seed. Each split gets cached in `runs/data`, test stays locked, and the normalizer only ever sees train. 7 tests in `tests/test_loader.py`
+- `model/transformer.py`: embeds each day's 6 channels, puts a CLS token in front, adds learned positions, runs 2 pre norm blocks built on my attention, and reads one logit off the CLS token. 6 tests in `tests/test_transformer.py`, written first, including the 32 sample overfit
 
 ### Decided
-- `flag_threshold` drops every stage tied at the cutoff when flagging them all would go over the ceiling, so a method can land under 5% on val, never over
-- On test, each method's actual false alarm rate gets reported next to its recall, since thresholds come frozen from val and the rate can drift from 5%
-- Temperature scaling gets fit on calibrate before the transformer's threshold is set on val, so the threshold is in the same units the advisory reports
-- The weak identical methods test stays, upgraded to check for exactly (0.0, 0.0). If only the non slip test fails, I know the slip filtering broke and not the pairing
-- A resample with no slipped stages raises an error instead of returning a silent (nan, nan) interval
+- When stages tie at the cutoff and flagging all of them would go over the ceiling, `flag_threshold` drops all of them. So a method can land under 5% on val, but never over
+- On test I'll report each method's real false alarm rate next to its recall. Thresholds come frozen from val, so the rate can drift from 5%
+- Temperature scaling gets fit on calibrate before I set the transformer's threshold on val, so the threshold is in the same units the advisory shows
+- I kept the old identical methods test and made it check for exactly (0.0, 0.0). If only the non slip test fails, I know it's the slip filtering that broke and not the pairing
+- A resample with no slipped stages now raises instead of quietly giving back (nan, nan)
+- A fully hidden row in attention raises instead of returning nan. The CLS token can always see itself, so this should never happen inside the model
+- Whether a seed is disturbed comes from its own random stream, so it can't shift any number the simulation or the onset draws
+- The normalizer is fit on train and reused for val and test, so nothing about val leaks into training
+- The blocks are pre norm. It trains more reliably in a small model than the post norm setup from the original paper
+- Gate 1 moves from Tue Dec 8 to Wed Dec 9, since D5 ran a day over. The gate and cost alignment move to D8 morning, which is already the plan's fallback when D6 gets crowded
 
 ### Expected vs actual
 Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| Paired interval tests: of the 4 changed or new tests, 3 pass right away (exactly zero for identical methods, ignores flags on stages that didn't slip, and detects a small real gap) and 1 fails (refuses a resample with no slips), since the guard doesn't exist yet. No confidence written | Right. Before the guard: 11 passed, 1 failed, with `.mean()` of an empty slice warning instead of raising. After the guard: all 12 harness tests passed, and the full suite ended at 91 passed with 1 known failure. The prediction was written down first but not committed before the run | The three tests that passed right away pin behavior the function already had. Only the no slips case was a real gap, and before the guard it would have returned (nan, nan) silently |
-| No prediction written for the attention tests | The 5 single head tests passed on the first run. In multi head, I split key and value with the query's length, which a review caught before I ran it. After fixing that, all 10 passed | The tests use 5 queries and 6 keys on purpose, so mixing up the two lengths is a shape error instead of a silently wrong answer. Writing the function on the last two dimensions meant multi head could reuse it for all 4 heads at once |
+| Paired interval tests: of the 4 new or changed tests, 3 pass right away (exactly zero for identical methods, ignores flags on stages that didn't slip, catches a small real gap) and 1 fails (refuses a resample with no slips), since the guard isn't written yet. No confidence written | Right. Before the guard: 11 passed and 1 failed, with numpy warning about an empty slice instead of raising. After the guard: all 12 harness tests passed, and the full suite was 91 passed with 1 known failure. I wrote the prediction down first but didn't commit it before running | The 3 that passed right away just pin down things the function already did. The no slips case was the only real gap, and without the guard it would have handed back (nan, nan) without a word |
+| No prediction written for the attention tests | The 5 single head tests passed on the first run. In multi head I split key and value using the query's length, which got caught in review before I ran anything. After fixing it, all 10 passed | The tests use 5 queries and 6 keys on purpose, so mixing up the lengths blows up as a shape error instead of giving a quietly wrong answer. Writing the function on the last two dimensions let multi head reuse it for all 4 heads at once |
+| No prediction written for the loader | 7 of 7 passed. The loader was delegated, and its tests were written alongside it, not red first | Most of it reuses D3's functions, so the tests mostly check the glue: the right run, the right stage, and the same definition of slipped |
+| No prediction written for the transformer tests | Red on the stub: 5 failed on `NotImplementedError`, and the overfit test failed because the stub had no parameters to train. Once the model was written, 6 of 6 passed and the 32 sample loss dropped under 0.05 | The overfit test is the first half of the exit test. If a model can't memorize 32 random samples, something's disconnected, and the gradient test would show what |
 
 ### Learned
-- 
+- Attention can't tell order on its own. Without learned positions, shuffling the 60 days gives the same prediction, and the D8 shuffled order ablation would be meaningless
+- Writing attention over the last two dimensions is what makes multi head cheap. Once the heads sit next to the batch, one function runs all 4 at once
+- Giving queries and keys different lengths in the tests turns a mix up into a crash instead of a quiet wrong answer. It caught my own mistake
+- `nan_to_num` after softmax just hides a fully masked row. Raising is louder, and it's how the rest of my code handles bad input
+- A test against numbers I worked out on paper shows I understand the formula. A test against PyTorch only shows I agree with PyTorch
+- D5 ran a whole day over. Finishing it took Tuesday morning, so D6 starts in the afternoon
 
 ### Ledger
-- **Built by hand:** most of `model/attention.py`: the scores, scaling, masking, softmax and output in `scaled_dot_product_attention`, and the head split, mask reshape, merge and output projection in `MultiHeadAttention`. Also the test helpers `random_qkv`, `random_inputs` and `hide_last_keys`
-- **Delegated, can explain:** 
-- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, the no slips guard in `paired_recall_difference_ci`, the 10 attention tests and `matched_pair` (I typed the hand worked example and `matched_pair` but didn't write them), and two pieces of `model/attention.py`: the fully hidden row check and the three projection lines at the top of `forward`
-- **Moved:** `flag_threshold` and `paired_recall_difference_ci`, from not yet understood to can explain, after working through the walkthrough questions
+- **Built by hand:** most of `model/attention.py`. In `scaled_dot_product_attention` that's the scores, scaling, masking, softmax and output. In `MultiHeadAttention` it's the head split, mask reshape, merge and output projection. Also the test helpers `random_qkv`, `random_inputs` and `hide_last_keys`. In `model/transformer.py`: all of `Block`, `SlipTransformer.__init__`, and the channel check, embedding and CLS token lines in `forward`
+- **Delegated, can explain:** the last three lines of `SlipTransformer.forward`, which add the positions, run the blocks and read the logit off the CLS token
+- **Delegated, not yet understood:** the 4 new or changed paired interval tests in `tests/test_harness.py` and the no slips guard in `paired_recall_difference_ci`. The 10 attention tests and `matched_pair` (I typed the hand worked example and `matched_pair` but didn't write them). Two pieces of `model/attention.py`: the fully hidden row check and the three projection lines at the top of `forward`. `generator/loader.py` and its 7 tests. The 6 transformer tests
+- **Moved:** `flag_threshold` and `paired_recall_difference_ci` to can explain, after I worked through the walkthrough questions
 
 ### Next
-1. 
+1. First thing on D6, finish this exit test: a training script that builds and caches train and val, trains with `pos_weight`, and checks val loss against the best constant guess. Prediction first
+2. D6: train seeds 0, 1 and 2, then run the harness on val against the dashboard for Gate 1, which is now Wed Dec 9
+3. Give the dashboard one score per stage, with its threshold set on val negatives, so it's compared the same way as the transformer
+4. The logistic baseline only if D6 has room. It's still first on the cut list
+5. Walk through the loader and the attention tests so they can move out of not yet understood
 
 ## D4 · Fri Dec 4, 2026 · Baselines and evaluation harness
 
