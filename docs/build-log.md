@@ -31,9 +31,9 @@ Written before each run.
 - 
 
 ### Ledger
-- **Built by hand:** `scaled_dot_product_attention` and `MultiHeadAttention`, apart from the pieces below, plus the test helpers `random_qkv`, `random_inputs` and `hide_last_keys`
+- **Built by hand:** most of `model/attention.py`: the scores, scaling, masking, softmax and output in `scaled_dot_product_attention`, and the head split, mask reshape, merge and output projection in `MultiHeadAttention`. Also the test helpers `random_qkv`, `random_inputs` and `hide_last_keys`
 - **Delegated, can explain:** 
-- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, the no slips guard in `paired_recall_difference_ci`, the 10 attention tests and `matched_pair` (I typed the hand worked example and `matched_pair`, but didn't write them), the fully hidden row check, and the projection lines in `forward`
+- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, the no slips guard in `paired_recall_difference_ci`, the 10 attention tests and `matched_pair` (I typed the hand worked example and `matched_pair` but didn't write them), and two pieces of `model/attention.py`: the fully hidden row check and the three projection lines at the top of `forward`
 - **Moved:** `flag_threshold` and `paired_recall_difference_ci`, from not yet understood to can explain, after working through the walkthrough questions
 
 ### Next
