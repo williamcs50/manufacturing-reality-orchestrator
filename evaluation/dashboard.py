@@ -72,6 +72,16 @@ def dashboard_flags(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
     """Whether each window gets flagged: True if any channel's chart reaches its limit on any day."""
     return (peaks(dashboard, windows) >= dashboard.limit).any(axis=1)
 
+
+def dashboard_scores(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
+    """One score per window: how far its worst channel got past that channel's limit, as a multiple of the limit.
+
+    A score of 1 or more is exactly when dashboard_flags fires. Gate 1 uses the score so the dashboard's cutoff
+    can be set on val negatives with the same flag_threshold as the transformer.
+    """
+    return (peaks(dashboard, windows) / dashboard.limit).max(axis=1)
+
+
 def first_flag_day(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
     """The first day in each window (0 to 59) when any channel reaches its limit, or NaN if none does."""
     chart_values = np.abs(chart(windows, dashboard.mean, dashboard.sd, dashboard.kind))
