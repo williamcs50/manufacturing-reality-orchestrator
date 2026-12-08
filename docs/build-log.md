@@ -10,6 +10,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ### Built
 - Stronger tests for `paired_recall_difference_ci`: exactly zero for identical methods, flags on stages that didn't slip are ignored, a small real gap gets detected, and a resample with no slips is refused
+- `model/attention.py`: scaled dot product attention and multi head attention by hand, matching PyTorch to 1e-5 on outputs, per head weights, masks and gradients, with 10 tests in `tests/test_attention.py` written first
 
 ### Decided
 - `flag_threshold` drops every stage tied at the cutoff when flagging them all would go over the ceiling, so a method can land under 5% on val, never over
@@ -24,14 +25,15 @@ Written before each run.
 | Expected | Actual | Why |
 | --- | --- | --- |
 | Paired interval tests: of the 4 changed or new tests, 3 pass right away (exactly zero for identical methods, ignores flags on stages that didn't slip, and detects a small real gap) and 1 fails (refuses a resample with no slips), since the guard doesn't exist yet. No confidence written | Right. Before the guard: 11 passed, 1 failed, with `.mean()` of an empty slice warning instead of raising. After the guard: all 12 harness tests passed, and the full suite ended at 91 passed with 1 known failure. The prediction was written down first but not committed before the run | The three tests that passed right away pin behavior the function already had. Only the no slips case was a real gap, and before the guard it would have returned (nan, nan) silently |
+| No prediction written for the attention tests | The 5 single head tests passed on the first run. In multi head, I split key and value with the query's length, which a review caught before I ran it. After fixing that, all 10 passed | The tests use 5 queries and 6 keys on purpose, so mixing up the two lengths is a shape error instead of a silently wrong answer. Writing the function on the last two dimensions meant multi head could reuse it for all 4 heads at once |
 
 ### Learned
 - 
 
 ### Ledger
-- **Built by hand:** 
+- **Built by hand:** `scaled_dot_product_attention` and `MultiHeadAttention`, apart from the pieces below, plus the test helpers `random_qkv`, `random_inputs` and `hide_last_keys`
 - **Delegated, can explain:** 
-- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, and the no slips guard in `paired_recall_difference_ci`
+- **Delegated, not yet understood:** the 4 changed or new paired interval tests in `tests/test_harness.py`, the no slips guard in `paired_recall_difference_ci`, the 10 attention tests and `matched_pair` (I typed the hand worked example and `matched_pair`, but didn't write them), the fully hidden row check, and the projection lines in `forward`
 - **Moved:** `flag_threshold` and `paired_recall_difference_ci`, from not yet understood to can explain, after working through the walkthrough questions
 
 ### Next
