@@ -2,7 +2,7 @@
 
 An advisory system that reads four manufacturing planning systems together: Teamcenter (product lifecycle management), Dynamics 365 (enterprise resource and material planning), Opcenter (manufacturing execution) and Epsilon3 (procedures). It flags build stages that are starting to look like stages that later slipped, before any single system crosses a limit.
 
-> **Work in progress.** No model has been trained yet. Progress is tracked in the [build log](docs/build-log.md).
+> **Work in progress.** The transformer is trained, but it hasn't beaten the dashboard by enough to count yet (see [where things stand](#where-things-stand)). Day by day progress is in the [build log](docs/build-log.md).
 
 ## The problem
 
@@ -17,16 +17,16 @@ The early signs of a slip are spread across systems that don't talk to each othe
 
 The signal is all of these together, in order, spaced out in time. A dashboard that watches one system at a time can't see it, because nothing crosses a threshold.
 
-## The approach (planned)
+## The approach
 
-| Piece | Kind of work | What it does |
-| --- | --- | --- |
-| Transformer | Learned | Reads each stage's history as one sequence (Dynamics 365 receipts, Opcenter flow, Teamcenter engineering change churn) and predicts whether the stage will slip |
-| Temperature scaling | Learned, after training | Makes the confidence mean something: of stages flagged at 64%, about 64% should actually slip |
-| Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause |
-| Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window |
-| Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy |
-| Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor |
+| Piece | Kind of work | What it does | Status |
+| --- | --- | --- | --- |
+| Transformer | Learned | Reads each stage's history as one sequence (Dynamics 365 receipts, Opcenter flow, Teamcenter engineering change churn) and predicts whether the stage will slip | Built and trained |
+| Temperature scaling | Learned, after training | Makes the confidence mean something: of stages flagged at 64%, about 64% should actually slip | Planned |
+| Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause | Planned |
+| Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window | Planned |
+| Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy | Planned |
+| Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor | Prototype only |
 
 The system only advises. It never acts, and the existing planning tools keep full control of the schedule.
 
@@ -35,6 +35,19 @@ The system only advises. It never acts, and the existing planning tools keep ful
 The system has to catch more slips than a dashboard that watches each system separately, on the same data, at a **false alarm ceiling set in advance**, on a **test split that's opened once**. If it can't beat the screens it claims to beat, nothing else about it matters.
 
 All the data is synthetic. It comes from a process model of the four systems, with one disturbance injected at the root and everything downstream coming from the model's own couplings. A second disturbance that works differently is held out, to check whether the detector learned something real or just a quirk of the generator.
+
+## Where things stand
+
+**Gate 1 hasn't passed yet.** On the validation split (2,000 stages, 155 of them slipped), with both methods flagging 5% of the stages that didn't slip:
+
+| Method | Slips caught |
+| --- | --- |
+| Single system dashboard | 34.2% |
+| Transformer, seed 0 | 37.4% |
+| Transformer, seed 1 | 41.9% |
+| Transformer, seed 2 | 41.3% |
+
+The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstrap interval of the difference still dips below 0 on all three, so it doesn't count as a win under the [preregistration](docs/preregistration.md). The next step is a few logged attempts to fix overfitting on the validation split. The test split hasn't been opened.
 
 ## Floor commitments
 
@@ -76,18 +89,31 @@ pip install -r requirements.txt
 pytest -q
 ```
 
+This takes about a minute. You should see everything pass, plus 1 known failure (`xfail`) that's explained in the build log.
+
+**5. Reproduce the results so far (optional)**
+
+```bash
+python -m scripts.train_transformer 0 1 2
+python -m scripts.gate1
+```
+
+The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second command prints the Gate 1 table above. Everything is seeded, so you should get the same numbers.
+
+To look at the data itself, `python -m scripts.d6_diagnostics` prints each split's slip rate and how every channel differs between stages that slipped and stages that didn't.
+
 ## Repository layout
 
 ```
 contracts/     frozen contracts (contracts.toml), the config loader and the Advisory output record
 generator/     the four system process model, both disturbances, labels and the locked split loader
-model/         transformer, calibration and attribution (planned, Dec 7 to 9)
-gate/          corroboration gate and cost alignment (planned, Dec 8)
+model/         attention and the transformer, written by hand, plus the training loop
+gate/          corroboration gate and cost alignment (planned)
 evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
-tests/         contract, generator, disturbance, label, split, harness and dashboard tests
-scripts/       diagnostics that print the numbers behind the tests
-runs/          one folder per run, with the contracts, seed and metrics
+tests/         one test file per module, from the contracts up to the transformer
+scripts/       training, the Gate 1 check, and diagnostics that print the numbers quoted in the docs
+runs/          one folder per training run with its seed and metrics. Weights and cached data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why
   two-week-plan.md       the day by day build plan and the requirement map
@@ -114,7 +140,9 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Frozen contracts, repo skeleton, GitHub Actions
 - [x] Four system generator with separate splits and a sealed second disturbance
 - [x] Single system dashboard baseline and evaluation harness, with the preregistration frozen (the logistic baseline is still to come)
-- [ ] Transformer, calibration, corroboration gate, cost alignment
+- [x] Attention and the transformer written by hand, trained on 3 seeds
+- [ ] Gate 1: beat the dashboard on validation (not passed yet)
+- [ ] Calibration, corroboration gate, cost alignment
 - [ ] Attribution checked against the generator's ground truth
 - [ ] Ablations, the single test run, and real outputs in the interface
 
