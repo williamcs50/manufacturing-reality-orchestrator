@@ -11,7 +11,10 @@ One entry per session, newest first. Full decision entries live in [architecture
 Carried over from D5, first thing: the full data training run, which is the second half of D5's exit test.
 
 ### Built
-- 
+- `model/train.py`: the training loop. It weights slipped stages by `pos_weight`, keeps the epoch with the lowest val loss, stops after 5 epochs without improvement, and compares val loss to the best constant guess. 4 tests in `tests/test_train.py`, committed red first
+- `scripts/train_transformer.py`: trains one model per seed on the real splits and saves the weights, the train normalizer and the val scores under `runs/`
+- `scripts/d6_diagnostics.py`: each split's size, slip rate, disturbed share, and every channel's average for nominal, disturbed, slipped and unslipped stages
+- Seed 0 trained: val loss 0.856 against the constant guess's 1.213, which finishes D5's exit test
 
 ### Decided
 - 
@@ -21,7 +24,7 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| First training run, seed 0: train and val each come out at about 6 to 7% slipped (70% sure). Val loss beats the constant guess, since the dashboard already catches about half the slips, so there's signal to learn (80%). The best epoch comes early, under 5 (50%), and after that val loss flattens while train loss keeps dropping, since train only has about 650 slipped stages to learn from (65%). It takes about 15 to 20 minutes, most of it building the data | | |
+| First training run, seed 0: train and val each come out at about 6 to 7% slipped (70% sure). Val loss beats the constant guess, since the dashboard already catches about half the slips, so there's signal to learn (80%). The best epoch comes early, under 5 (50%), and after that val loss flattens while train loss keeps dropping, since train only has about 650 slipped stages to learn from (65%). It takes about 15 to 20 minutes, most of it building the data | Train came out 8.6% slipped and val 7.8%, so the slip rate call was wrong. The rest was right. Val loss bottomed at 0.856 on epoch 3, well under the constant guess's 1.213. After epoch 5, val loss climbed to 0.95 while train kept dropping to 0.67, and early stopping ended it at epoch 8. The whole run took 17 minutes: 14 building the data and under 3 training. Sources: `runs/20261208-154109-transformer-s0/run.json` and `python -m scripts.d6_diagnostics` | The 6 to 7% came from 100 val seeds on D4. On the full splits, nominal stages slip 4.0 to 4.4% and disturbed ones 11.6 to 12.6%, both about a point higher, so the mix lands near 8%. The model beats the constant guess from epoch 1, so the signal is real. It starts memorizing train after 3 epochs, which fits only having about 860 slipped stages to learn from |
 
 ### Learned
 - 
@@ -37,7 +40,7 @@ Written before each run.
 
 ## D5 · Mon Dec 7, 2026 · Transformer model
 
-**Exit test (D5):** half met. The model can memorize 32 samples (`test_overfits_32_samples` passes), but I haven't done the real training run yet. It holds if:
+**Exit test (D5):** met, finished on Tue Dec 8. The model can memorize 32 samples (`test_overfits_32_samples` passes), and on the full data seed 0's val loss bottomed at 0.856 against the constant guess's 1.213. It holds if:
 - the model overfits 32 samples to almost zero loss
 - on the full data, val loss falls and the model beats just predicting the base rate
 
