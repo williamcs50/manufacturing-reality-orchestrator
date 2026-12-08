@@ -2,6 +2,38 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D6 · Tue Dec 8, 2026 · Evaluate and gate
+
+**Exit test (D6):** not run yet. Gate 1 moved to Wed Dec 9, and the gate and cost alignment moved to D8 morning, so today is about finishing D5's training run and getting to Gate 1. It holds if:
+- **Gate 1:** the transformer's recall at the ceiling beats the dashboard on val. The 95% paired bootstrap interval of the recall difference sits above 0, on all 3 seeds, with the transformer running without the gate. The logistic baseline gets reported next to it either way
+- if Gate 1 misses, D7 morning goes to fixing it and the attention comparison gets cut
+
+Carried over from D5, first thing: the full data training run, which is the second half of D5's exit test.
+
+### Built
+- 
+
+### Decided
+- 
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+
+### Learned
+- 
+
+### Ledger
+- **Built by hand:** 
+- **Delegated, can explain:** 
+- **Delegated, not yet understood:** 
+- **Moved:** 
+
+### Next
+1. 
+
 ## D5 · Mon Dec 7, 2026 · Transformer model
 
 **Exit test (D5):** half met. The model can memorize 32 samples (`test_overfits_32_samples` passes), but I haven't done the real training run yet. It holds if:
