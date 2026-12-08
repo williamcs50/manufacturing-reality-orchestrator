@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from contracts.config import load
-from evaluation.dashboard import Dashboard, chart, dashboard_flags, first_flag_day, fit_dashboard
+from evaluation.dashboard import Dashboard, chart, dashboard_flags, dashboard_scores, first_flag_day, fit_dashboard
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_window, window_ending
 from generator.simulate import simulate
@@ -96,3 +96,21 @@ def test_first_flag_day_agrees_with_flags(
     _, disturbed = val_windows
     flagged = dashboard_flags(dashboard, disturbed)
     assert (~np.isnan(first_flag_day(dashboard, disturbed)) == flagged).all()
+
+
+def test_dashboard_score_is_the_largest_peak_over_its_limit() -> None:
+    dashboard = Dashboard("cusum", np.zeros(2), np.ones(2), np.array([5.0, 10.0]))
+    x = np.zeros((1, 60, 2))
+    x[0, 40:, 0] = 1.0
+    x[0, 30:, 1] = 1.0
+    assert dashboard_scores(dashboard, x).tolist() == pytest.approx([max(10.0 / 5.0, 15.0 / 10.0)])
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_score_of_one_or_more_means_the_dashboard_fires(
+    kind: str, calibration_windows: np.ndarray, val_windows: tuple[np.ndarray, np.ndarray]
+) -> None:
+    dashboard = fit_dashboard(calibration_windows, kind, FALSE_ALARM_CEILING)
+    nominal, disturbed = val_windows
+    windows = np.concatenate([nominal, disturbed])
+    assert ((dashboard_scores(dashboard, windows) >= 1.0) == dashboard_flags(dashboard, windows)).all()
