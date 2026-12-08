@@ -4,20 +4,25 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D6 · Tue Dec 8, 2026 · Evaluate and gate
 
-**Exit test (D6):** not run yet. Gate 1 moved to Wed Dec 9, and the gate and cost alignment moved to D8 morning, so today is about finishing D5's training run and getting to Gate 1. It holds if:
+**Exit test (D6):** not met. Gate 1 ran today, a day early, and doesn't pass on any of the 3 seeds. The transformer catches more slips than the dashboard on every seed (37 to 42% against 34%), but none of the paired intervals clear 0. The logistic baseline still doesn't exist. It holds if:
 - **Gate 1:** the transformer's recall at the ceiling beats the dashboard on val. The 95% paired bootstrap interval of the recall difference sits above 0, on all 3 seeds, with the transformer running without the gate. The logistic baseline gets reported next to it either way
 - if Gate 1 misses, D7 morning goes to fixing it and the attention comparison gets cut
 
-Carried over from D5, first thing: the full data training run, which is the second half of D5's exit test.
+Carried over from D5, first thing: the full data training run, which was the second half of D5's exit test.
 
 ### Built
-- `model/train.py`: the training loop. It weights slipped stages by `pos_weight`, keeps the epoch with the lowest val loss, stops after 5 epochs without improvement, and compares val loss to the best constant guess. 4 tests in `tests/test_train.py`, committed red first
+- `model/train.py`: the training loop. Slipped stages count extra through `pos_weight`, it keeps whichever epoch had the lowest val loss, stops after 5 epochs with no improvement, and compares val loss with the best constant guess. 4 tests in `tests/test_train.py`, committed red first
 - `scripts/train_transformer.py`: trains one model per seed on the real splits and saves the weights, the train normalizer and the val scores under `runs/`
-- `scripts/d6_diagnostics.py`: each split's size, slip rate, disturbed share, and every channel's average for nominal, disturbed, slipped and unslipped stages
-- Seed 0 trained: val loss 0.856 against the constant guess's 1.213, which finishes D5's exit test
+- `scripts/d6_diagnostics.py`: each split's size, slip rate and disturbed share, plus every channel's average for nominal, disturbed, slipped and unslipped stages
+- Seeds 0, 1 and 2 trained, with best val losses of 0.856, 0.841 and 0.816 against the constant guess's 1.213. Seed 0 finished D5's exit test
+- `dashboard_scores` in `evaluation/dashboard.py`: one score per stage, the worst channel's peak divided by its limit. A score of 1 or more is exactly when the dashboard fires. 2 tests, run red first
+- `scripts/gate1.py`: sets both methods' thresholds on val stages that didn't slip, then prints recall, false alarms and the paired interval for each seed
 
 ### Decided
-- 
+- The dashboard gets a score per stage so its threshold can be set on val negatives with the same `flag_threshold` as the transformer, which is what the preregistration says. Before, its limits came from separate calibration seeds
+- Training keeps the epoch with the lowest val loss, not the best recall. Picking epochs by recall on val would use up val faster
+- Gate 1 reads each seed's most recent training run and refuses to run if its saved scores are for different stages than the val split
+- Gate 1 failed, so the preregistration's rule kicks in: changes are allowed on val, each one gets logged with its date and reason, and test still only opens once. I'll limit myself to a few logged attempts, since every change I check on val makes val a little less honest
 
 ### Expected vs actual
 Written before each run.
@@ -26,19 +31,27 @@ Written before each run.
 | --- | --- | --- |
 | First training run, seed 0: train and val each come out at about 6 to 7% slipped (70% sure). Val loss beats the constant guess, since the dashboard already catches about half the slips, so there's signal to learn (80%). The best epoch comes early, under 5 (50%), and after that val loss flattens while train loss keeps dropping, since train only has about 650 slipped stages to learn from (65%). It takes about 15 to 20 minutes, most of it building the data | Train came out 8.6% slipped and val 7.8%, so the slip rate call was wrong. The rest was right. Val loss bottomed at 0.856 on epoch 3, well under the constant guess's 1.213. After epoch 5, val loss climbed to 0.95 while train kept dropping to 0.67, and early stopping ended it at epoch 8. The whole run took 17 minutes: 14 building the data and under 3 training. Sources: `runs/20261208-154109-transformer-s0/run.json` and `python -m scripts.d6_diagnostics` | The 6 to 7% came from 100 val seeds on D4. On the full splits, nominal stages slip 4.0 to 4.4% and disturbed ones 11.6 to 12.6%, both about a point higher, so the mix lands near 8%. The model beats the constant guess from epoch 1, so the signal is real. It starts memorizing train after 3 epochs, which fits only having about 860 slipped stages to learn from |
 | Seeds 1 and 2: both beat the constant guess, since seed 0 already did from epoch 1 (90% sure). The best epoch lands between 3 and 5 for both, with the same data putting the same overfitting pressure on them (60%). Each one's best val loss is within about 0.03 of seed 0's 0.856, since the seed only changes the starting weights and the shuffle order (50%). With the data cached, it takes about 6 minutes | Both beat the constant guess: seed 1 at 0.841 and seed 2 at 0.816, against 1.213. The best epochs were 7 and 6, so the 3 to 5 call was wrong for both. Seed 1 landed 0.015 from seed 0 and seed 2 landed 0.040, so the spread call was half right. It took about 5.5 minutes. Sources: the `run.json` in each seed's `runs/` folder | All three seeds learn and all three start overfitting, but the seed decides when. Seeds 1 and 2 learned more slowly at first and kept improving later. Across the three seeds, the best val loss runs from 0.816 to 0.856. That spread is what Gate 1 has to hold up against, and it's why the win has to show on all 3 seeds |
-| Gate 1 on val, 2,000 stages with about 156 slips. Both methods flag at or just under 5% of stages that didn't slip, since `flag_threshold` never goes over (95% sure). The dashboard catches 35 to 50% of slips. It caught 6 of 13 on D4, and the diagnostics show the slips sit mostly in `eco_churn` and `receipt_lateness`, the channels it already watches (60%). The transformer catches more than the dashboard on all 3 seeds, somewhere in 50 to 65%, since its val loss is well under the constant guess (65%). Gate 1 passes on all 3 seeds (40%). With about 156 slips the paired interval is roughly 15 points wide, so the transformer needs about an 8 point lead on every seed, and its edge has to come from timing and order, not from channels the dashboard can't see. | | |
+| Gate 1 on val, 2,000 stages with about 156 slips. Both methods flag at or just under 5% of stages that didn't slip, since `flag_threshold` never goes over (95% sure). The dashboard catches 35 to 50% of slips. It caught 6 of 13 on D4, and the diagnostics show the slips sit mostly in `eco_churn` and `receipt_lateness`, the channels it already watches (60%). The transformer catches more than the dashboard on all 3 seeds, somewhere in 50 to 65%, since its val loss is well under the constant guess (65%). Gate 1 passes on all 3 seeds (40%). With about 156 slips the paired interval is roughly 15 points wide, so the transformer needs about an 8 point lead on every seed, and its edge has to come from timing and order, not from channels the dashboard can't see | Gate 1 doesn't pass, on any seed. Both methods flagged exactly 5.0% of stages that didn't slip. The dashboard caught 34.2% of the 155 slips (26.5 to 41.9%). The transformer caught 37.4% on seed 0, 41.9% on seed 1 and 41.3% on seed 2. That puts it ahead of the dashboard on every seed, by 3.2, 7.7 and 7.1 points, but every paired interval dips below 0: −5.7 to +11.8, −1.3 to +17.0 and −1.9 to +16.2. So the false alarm call was right, the dashboard came in just under my range, and I was too high on the transformer by about 15 points. Source: `python -m scripts.gate1` | The transformer is ahead every time, just not by enough to prove it. With 155 slips the interval is about 9 points either side, and a 7 point lead doesn't clear that. I read its val loss (0.82 to 0.86 against 1.21) as a sign it would catch a lot more slips, but val loss scores every stage, and Gate 1 only cares about the top 5% of scores. Those two can disagree. The dashboard also watches the two channels where most of the slip signal sits, so the transformer's edge has to come from timing and order, and so far that edge is small |
 
 ### Learned
-- 
+- Lower loss doesn't mean more slips caught. Val loss judges every stage, while Gate 1 only looks at the top 5% of scores. The transformer won clearly on loss and only slightly on recall
+- 155 slips is still a small number. A 7 point lead comes with an interval about 9 points wide on each side, so it could be noise
+- The model starts memorizing train after 3 to 7 epochs. With about 860 slips in train, it runs out of new things to learn fast
+- The diagnostics said the slip signal sits mostly in `eco_churn` and `receipt_lateness`, which are exactly what the dashboard watches. I should have taken that more seriously in my prediction
+- The full splits slip about a point more than the 100 seed estimate from D4, in both groups. Small samples on D4 made everything look a bit cleaner than it is
+- Writing the prediction down first made the fail easier to read. I can see exactly which part of my thinking was off
 
 ### Ledger
-- **Built by hand:** 
+- **Built by hand:** the predictions, choosing to stop on val loss, and the rule to only try a few logged changes after the fail
 - **Delegated, can explain:** 
-- **Delegated, not yet understood:** 
+- **Delegated, not yet understood:** `model/train.py` and its 4 tests (walked through, not yet quizzed), `scripts/train_transformer.py`, `scripts/d6_diagnostics.py`, `dashboard_scores` and its 2 tests, and `scripts/gate1.py`
 - **Moved:** 
 
 ### Next
-1. 
+1. D7 morning: try to fix Gate 1 on val. First the cheap stuff for overfitting: dropout, weight decay, or shrinking `d_model` to 32 like the risk table suggests. Each try gets a prediction, a log entry with its reason, and all 3 seeds
+2. If a few logged tries don't get it over, report Gate 1 as failed and keep going. A fail is a result the preregistration says I report either way
+3. Then the rest of D7: temperature scaling on calibrate, and attribution. The attention comparison is cut
+4. Walk through `train.py` and `gate1.py` so they can move out of not yet understood
 
 ## D5 · Mon Dec 7, 2026 · Transformer model
 
