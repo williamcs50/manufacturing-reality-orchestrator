@@ -21,6 +21,7 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
+| First training run, seed 0: train and val each come out at about 6 to 7% slipped (70% sure). Val loss beats the constant guess, since the dashboard already catches about half the slips, so there's signal to learn (80%). The best epoch comes early, under 5 (50%), and after that val loss flattens while train loss keeps dropping, since train only has about 650 slipped stages to learn from (65%). It takes about 15 to 20 minutes, most of it building the data | | |
 
 ### Learned
 - 
