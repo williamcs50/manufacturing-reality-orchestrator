@@ -44,9 +44,9 @@ Written before each run.
 
 ### Ledger
 - **Built by hand:** the predictions, choosing to stop on val loss, and the rule to only try a few logged changes after the fail
-- **Delegated, can explain:** 
+- **Delegated, can explain:** nothing new today
 - **Delegated, not yet understood:** `model/train.py` and its 4 tests (walked through, not yet quizzed), `scripts/train_transformer.py`, `scripts/d6_diagnostics.py`, `dashboard_scores` and its 2 tests, and `scripts/gate1.py`
-- **Moved:** 
+- **Moved:** nothing today. `train.py` got walked through but I haven't been quizzed on it, so it stays where it is
 
 ### Next
 1. D7 morning: try to fix Gate 1 on val. First the cheap stuff for overfitting: dropout, weight decay, or shrinking `d_model` to 32 like the risk table suggests. Each try gets a prediction, a log entry with its reason, and all 3 seeds
