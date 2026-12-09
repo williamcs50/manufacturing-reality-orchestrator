@@ -14,6 +14,8 @@ Carried over from D6, first thing: walk through `train.py` and `gate1.py`, then 
 ### Built
 - Two new tests in `tests/test_train.py`. One checks that the model handed back really is the best epoch and that training stops `patience` epochs later. The other checks that the same seed trains the exact same model. The first one catches a missing `deepcopy`, which I confirmed by turning it off
 - `calibration_windows` in `generator/dataset.py`, so the dashboard's calibration windows are built in one place instead of five. Gate 1, the D3 and D4 diagnostics, and two test files all use it now, and Gate 1 no longer imports anything from a test file. A test pins it down, run red first, and Gate 1 reran with exactly the same numbers afterward
+- `generator/measure.py`: the measuring helpers (`stage_slipped`, `stage_windows`, `peak_lag`, `requalifications` and a few more) moved out of the test files. The diagnostics scripts used to import them straight from tests, so editing a test could quietly change a diagnostic. Now the tests and the scripts both import from one place, and nothing imports from a test file anymore. It's a move, not new behavior, so the existing tests were the check
+- Every training run now saves a fingerprint of the data and its training settings, and Gate 1 refuses to run if any seed was trained on different data or with different settings than the others. 6 tests, run red first. The old runs had no fingerprint, so Gate 1 turned them away, which meant retraining all 3 seeds
 
 ### Decided
 - When I try a fix for Gate 1, I retrain all 3 seeds before running it. Gate 1 reads each seed's newest run, so retraining only one seed would mix two different setups
@@ -23,6 +25,7 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
+| Retraining seeds 0, 1 and 2 with nothing changed, just so they save a fingerprint and settings: identical numbers. Best val losses of 0.856, 0.841 and 0.816 again, and Gate 1 prints the same table and 0 of 3, since the determinism test says the same seed trains the same model. Written while the retrain was running, before I saw any output | Right on both halves. Every epoch of all 3 seeds matched yesterday exactly, with best val losses of 0.8557, 0.8414 and 0.8156 again. Gate 1 got past the new setup check and printed the same table: dashboard 34.2%, transformer 37.4, 41.9 and 41.3%, 0 of 3. My first retrain only did seed 0, since I left off the seed numbers, so I ran seeds 1 and 2 after | Training is fully repeatable, so any change in Gate 1 from here on comes from a change I made, not from noise between runs. It also shows the new check works both ways: it turned away the old runs, then let through runs saved with a fingerprint and matching settings |
 
 ### Learned
 - 
@@ -30,14 +33,12 @@ Written before each run.
 ### Ledger
 - **Built by hand:** 
 - **Delegated, can explain:** 
-- **Delegated, not yet understood:** `calibration_windows` and its test
+- **Delegated, not yet understood:** `calibration_windows` and its test, `generator/measure.py`, and the fingerprint and same setup check with their 6 tests
 - **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and getting every quiz question right (6 of 6, 7 of 7 and 6 of 6)
 
 ### Next
 1. Try a few logged fixes for Gate 1 on val, each with a prediction and all 3 seeds retrained before running it
 2. Temperature scaling on calibrate, then integrated gradients checked against Captum
-3. Later: the D2 to D4 diagnostics scripts still import helpers like `stage_slipped` and `windows` from test files
-4. Later: Gate 1 only checks that saved scores cover the same seeds as val. It should also check a fingerprint of the data, and that all 3 runs used the same settings
 
 ## D6 · Tue Dec 8, 2026 · Evaluate and gate
 

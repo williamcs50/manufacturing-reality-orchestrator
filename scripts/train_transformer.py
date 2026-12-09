@@ -14,7 +14,7 @@ import torch
 
 from evaluation.runs import save_run
 from generator.config import GeneratorConfig
-from generator.loader import load_split, normalize
+from generator.loader import config_fingerprint, load_split, normalize
 from model.train import train_model
 
 CONFIG = GeneratorConfig()
@@ -51,6 +51,8 @@ def main(seeds: list[int]) -> None:
                 "constant_val_loss": result.constant_val_loss,
                 "pos_weight": result.pos_weight,
                 "history": result.history,
+                "data_fingerprint": config_fingerprint(CONFIG),
+                "settings": result.settings,
             },
         )
         torch.save({"state_dict": result.model.state_dict(), "mean": result.mean, "sd": result.sd}, run_dir / "model.pt")

@@ -27,6 +27,7 @@ class TrainResult:
     val_loss: float
     constant_val_loss: float
     history: list[tuple[float, float]] = field(default_factory=list)
+    settings: dict = field(default_factory=dict)
 
 
 def slip_pos_weight(labels: np.ndarray) -> float:
@@ -70,6 +71,7 @@ def train_model(
     It stops early once val loss hasn't improved for `patience` epochs. The normalizer and pos_weight come from
     train only.
     """
+    settings = {"epochs": epochs, "batch_size": batch_size, "learning_rate": learning_rate, "patience": patience}
     torch.manual_seed(seed)
     mean, sd = fit_normalizer(train.windows)
     weight = slip_pos_weight(train.labels)
@@ -114,4 +116,5 @@ def train_model(
         val_loss=best_val,
         constant_val_loss=constant_loss(val.labels, float(train.labels.mean()), weight),
         history=history,
+        settings=settings,
     )

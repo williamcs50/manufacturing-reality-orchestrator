@@ -7,6 +7,7 @@ sits entirely above 0, and Gate 1 passes only when all 3 seeds do. The transform
 
 Run from the repo root, after scripts.train_transformer has trained seeds 0, 1 and 2: python -m scripts.gate1
 """
+import json
 from pathlib import Path
 
 import numpy as np
@@ -14,10 +15,10 @@ import numpy as np
 from contracts.config import load
 from evaluation.dashboard import dashboard_scores, fit_dashboard
 from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci
-from evaluation.runs import RUNS_DIR
+from evaluation.runs import RUNS_DIR, require_same_setup
 from generator.config import GeneratorConfig
 from generator.dataset import calibration_windows
-from generator.loader import load_split
+from generator.loader import config_fingerprint, load_split
 
 CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
@@ -27,12 +28,12 @@ N_RESAMPLES = 2000
 DASHBOARD_KIND = "ewma"
 
 
-def latest_val_scores(seed: int) -> Path:
-    """The val scores from the most recent training run of this seed."""
+def latest_run(seed: int) -> Path:
+    """The folder of the most recent training run of this seed."""
     runs = sorted(RUNS_DIR.glob(f"*-transformer-s{seed}"))
     if not runs:
         raise FileNotFoundError(f"no training run for seed {seed}. Run python -m scripts.train_transformer {seed}")
-    return runs[-1] / "val_scores.npz"
+    return runs[-1]
 
 
 def flags_at_ceiling(scores: np.ndarray, labels: np.ndarray) -> np.ndarray:
@@ -61,9 +62,13 @@ def main() -> None:
     print(f"val: {len(labels)} stages, {int(labels.sum())} slipped | ceiling {CEILING:.0%}")
     print(f"  {describe('dashboard', dashboard_flags, labels)}")
 
+    run_dirs = {seed: latest_run(seed) for seed in TRAINING_SEEDS}
+    setups = {seed: json.loads((run_dir / "run.json").read_text())["metrics"] for seed, run_dir in run_dirs.items()}
+    require_same_setup(setups, config_fingerprint(CONFIG))
+
     passed = []
     for seed in TRAINING_SEEDS:
-        saved = np.load(latest_val_scores(seed))
+        saved = np.load(run_dirs[seed] / "val_scores.npz")
         if not np.array_equal(saved["seeds"], val.seeds):
             raise ValueError(f"seed {seed}'s val scores are for different stages than the val split")
         transformer_flags = flags_at_ceiling(saved["scores"], labels)

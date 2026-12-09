@@ -50,6 +50,12 @@ def build_stages(seeds: range, config: GeneratorConfig) -> Stages:
     )
 
 
+def config_fingerprint(config: GeneratorConfig) -> str:
+    """A short fingerprint of the generator settings. It names the cached files and gets saved with each training
+    run, so nothing gets compared against data built with different settings."""
+    return hashlib.sha1(repr(config).encode()).hexdigest()[:10]
+
+
 def load_split(name: str, config: GeneratorConfig) -> Stages:
     """A split's stages, built once and then read from runs/data.
 
@@ -57,8 +63,7 @@ def load_split(name: str, config: GeneratorConfig) -> Stages:
     reading a stale one. The test split refuses unless the D9 flag is set.
     """
     seeds = split_seeds(name)
-    config_hash = hashlib.sha1(repr(config).encode()).hexdigest()[:10]
-    path = CACHE_DIR / f"{name}-{config_hash}.npz"
+    path = CACHE_DIR / f"{name}-{config_fingerprint(config)}.npz"
     if path.exists():
         saved = np.load(path)
         return Stages(saved["seeds"], saved["windows"], saved["labels"], saved["disturbed"])
