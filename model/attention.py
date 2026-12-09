@@ -8,6 +8,7 @@ import torch.nn as nn
 def scaled_dot_product_attention(
     q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask: torch.Tensor | None = None
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    """softmax(q @ k.T / sqrt(d)) @ v, with masked keys left out. Returns the output and the attention weights."""
     d = q.shape[-1]
     scores = q @ k.transpose(-2, -1) / math.sqrt(d)
 
@@ -22,7 +23,6 @@ def scaled_dot_product_attention(
     return out, attn
 
 
-
 class MultiHeadAttention(nn.Module):
     """Project query, key and value, split them into heads, attend in each head, then merge and project back."""
 
@@ -31,7 +31,7 @@ class MultiHeadAttention(nn.Module):
 
         if d_model % n_heads != 0:
             raise ValueError("d_model must be divisible by n_heads")
-        
+
         self.d_model = d_model
         self.n_heads = n_heads
         self.d_head = d_model // n_heads
@@ -48,6 +48,7 @@ class MultiHeadAttention(nn.Module):
         value: torch.Tensor,
         key_padding_mask: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        """(batch, seq, d_model) in, the same shape out, plus each head's attention weights."""
         batch, seq_q, _ = query.shape
         seq_k = key.shape[1]
 

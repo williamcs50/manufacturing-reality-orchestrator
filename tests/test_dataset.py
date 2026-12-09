@@ -17,11 +17,13 @@ FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
 
 @pytest.fixture(scope="module")
 def run() -> Run:
+    """One nominal run shared by every test in this file."""
     return simulate(3, CONFIG)
 
 
 @pytest.fixture(scope="module")
 def stage(run: Run) -> pd.Series:
+    """The stage picked from that run."""
     return pick_stage(run, CONFIG)
 
 

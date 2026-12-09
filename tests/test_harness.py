@@ -2,7 +2,13 @@
 import numpy as np
 import pytest
 
-from evaluation.harness import bootstrap_ci, flag_threshold, lead_times, paired_recall_difference_ci, recall_at_threshold
+from evaluation.harness import (
+    bootstrap_ci,
+    flag_threshold,
+    lead_times,
+    paired_recall_difference_ci,
+    recall_at_threshold,
+)
 
 
 def test_threshold_uses_the_false_alarm_budget_exactly() -> None:

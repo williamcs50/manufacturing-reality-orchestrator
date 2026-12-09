@@ -6,7 +6,15 @@ import pytest
 
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_labels, stage_window
-from generator.loader import Stages, build_stages, config_fingerprint, fit_normalizer, is_disturbed, load_split, normalize
+from generator.loader import (
+    Stages,
+    build_stages,
+    config_fingerprint,
+    fit_normalizer,
+    is_disturbed,
+    load_split,
+    normalize,
+)
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV, LockedSplitError
 

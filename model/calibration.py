@@ -8,7 +8,7 @@ def remove_pos_weight_shift(logits: np.ndarray, pos_weight: float) -> np.ndarray
         raise ValueError(f"pos_weight must be positive, got {pos_weight}")
 
     z = np.asarray(logits, dtype=np.float64)
-    
+
     return z - np.log(pos_weight)
 
 
@@ -31,16 +31,14 @@ def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
     return float(temperatures[np.argmin(losses)])
 
 
-
 def calibrated_probabilities(logits: np.ndarray, pos_weight: float, temperature: float) -> np.ndarray:
     """sigmoid((logits minus log(pos_weight)) / temperature)."""
     if not temperature > 0:
         raise ValueError(f"temperature must be positive, got {temperature}")
 
-    shifted = remove_pos_weight_shift(logits, pos_weight) 
-    scaled = shifted / temperature 
+    shifted = remove_pos_weight_shift(logits, pos_weight)
+    scaled = shifted / temperature
     return 1.0 / (1.0 + np.exp(-scaled))
-        
 
 
 def expected_calibration_error(probabilities: np.ndarray, labels: np.ndarray, n_bins: int = 10) -> float:

@@ -4,7 +4,9 @@ import torch
 import torch.nn as nn
 
 
-def integrated_gradients(model: nn.Module, windows: torch.Tensor, baseline: torch.Tensor, steps: int = 50) -> torch.Tensor:
+def integrated_gradients(
+    model: nn.Module, windows: torch.Tensor, baseline: torch.Tensor, steps: int = 50
+) -> torch.Tensor:
     """How much each day and channel moved the logit away from the baseline's, averaged over a straight path."""
     if baseline.shape != windows.shape:
         raise ValueError(f"baseline {tuple(baseline.shape)} and windows {tuple(windows.shape)} differ in shape")

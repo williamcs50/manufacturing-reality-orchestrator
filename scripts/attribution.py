@@ -107,8 +107,12 @@ def main() -> None:
         print(f"  top system is {ROOT}: {root_hits.mean():.1%} ({low:.1%} to {high:.1%})")
         for system in SYSTEMS:
             share = (ig_shares.argmax(axis=1) == SYSTEMS.index(system)).mean()
-            print(f"    {system} on top for {share:.1%}, average share {ig_shares[:, SYSTEMS.index(system)].mean():.1%}")
-        print(f"  GradientShap picks the same top system for {same_top:.1%}, share correlation {correlation(ig_shares, shap_shares):.2f}")
+            average = ig_shares[:, SYSTEMS.index(system)].mean()
+            print(f"    {system} on top for {share:.1%}, average share {average:.1%}")
+        print(
+            f"  GradientShap picks the same top system for {same_top:.1%}, "
+            f"share correlation {correlation(ig_shares, shap_shares):.2f}"
+        )
         print(f"  peak week (12 is the most recent): {', '.join(f'{s} {w}' for s, w in peaks.items())}")
         print(
             f"  randomized weights: top system is {ROOT} for {top_is_root(random_shares).mean():.1%}, "

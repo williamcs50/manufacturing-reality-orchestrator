@@ -1,4 +1,5 @@
-"""Prints the D2 numbers pytest only shows on failure: peak lags, Little's law error per cell, and the starved cell check.
+"""Prints the D2 numbers pytest only shows on failure: peak lags, Little's law error per cell, and the starved
+cell check.
 
 Run from the repo root: python -m scripts.d2_diagnostics
 """

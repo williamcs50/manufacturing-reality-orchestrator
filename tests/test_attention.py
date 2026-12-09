@@ -1,7 +1,8 @@
 """D5 tests for attention written by hand, checked against PyTorch, written before model/attention.py exists.
 
 The interface these tests expect from model/attention.py:
-- scaled_dot_product_attention(q, k, v, mask=None) returns (output, weights). It works on any leading dimensions. mask is boolean, broadcastable to (..., seq_q, seq_k), and True means hidden
+- scaled_dot_product_attention(q, k, v, mask=None) returns (output, weights). It works on any leading dimensions.
+  mask is boolean, broadcastable to (..., seq_q, seq_k), and True means hidden
 - MultiHeadAttention(d_model, n_heads) has q_proj, k_proj, v_proj and out_proj, each nn.Linear(d_model, d_model)
 - MultiHeadAttention.forward(query, key, value, key_padding_mask=None) returns (output, weights)
 - key_padding_mask is (batch, seq_k) and True means hidden

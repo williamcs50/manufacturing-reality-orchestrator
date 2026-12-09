@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class GeneratorConfig:
+    """Every knob the generator reads. The defaults are the tuned nominal line."""
+
     n_cells: int = 4
     n_families: int = 3
     n_days: int = 260
@@ -48,6 +50,8 @@ class GeneratorConfig:
 
 @dataclass(frozen=True)
 class EcoChurnDisturbance:
+    """Engineering change releases on one family run at rate_multiplier times normal for n_days from onset_day."""
+
     family: int
     onset_day: int
     n_days: int
@@ -56,6 +60,8 @@ class EcoChurnDisturbance:
 
 @dataclass(frozen=True)
 class SupplierCapacityDisturbance:
+    """One family's supplier slowly loses capacity down to capacity_floor over n_days from onset_day."""
+
     family: int
     onset_day: int
     n_days: int
@@ -65,6 +71,8 @@ class SupplierCapacityDisturbance:
 
 @dataclass(frozen=True)
 class SupplyCut:
+    """A share of one family's supply is cut for n_days from start_day, on about active_share of those days."""
+
     family: int
     fraction: float
     start_day: int

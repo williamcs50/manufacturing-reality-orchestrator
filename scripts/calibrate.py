@@ -100,8 +100,14 @@ def main() -> None:
         print(f"  val calibration error before {calibration_error_with_interval(before, val.labels)}")
         print(f"  shift removed, T of 1       {calibration_error_with_interval(shift_only, val.labels)}")
         print(f"  shift removed, fitted T     {calibration_error_with_interval(after, val.labels)}")
-        print(f"  average prediction before {before.mean():.1%}, after {after.mean():.1%}, slipped {val.labels.mean():.1%}")
-        print(f"  recall at ceiling before {recall_at_ceiling(val_logits, val.labels):.1%}, after {recall_at_ceiling(after, val.labels):.1%}")
+        print(
+            f"  average prediction before {before.mean():.1%}, after {after.mean():.1%}, "
+            f"slipped {val.labels.mean():.1%}"
+        )
+        print(
+            f"  recall at ceiling before {recall_at_ceiling(val_logits, val.labels):.1%}, "
+            f"after {recall_at_ceiling(after, val.labels):.1%}"
+        )
         print("  reliability on val after calibrating:")
         print("\n".join(reliability_rows(after, val.labels)))
 

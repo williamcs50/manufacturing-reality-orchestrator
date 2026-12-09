@@ -60,7 +60,8 @@ def print_supplier_disturbance() -> None:
         nominal_slips.append(stage_slipped(nominal))
         disturbed_slips.append(stage_slipped(disturbed))
         end = d.onset_day + d.n_days
-        extra += requalifications(disturbed, d.family, d.onset_day, end) - requalifications(nominal, d.family, d.onset_day, end)
+        extra += requalifications(disturbed, d.family, d.onset_day, end)
+        extra -= requalifications(nominal, d.family, d.onset_day, end)
     print(
         f"supplier capacity disturbance: slip {np.mean(disturbed_slips):.0%} vs {np.mean(nominal_slips):.0%} nominal"
         f" | extra requalifications per seed {extra / len(SUPPLIER_SEEDS):.1f}"

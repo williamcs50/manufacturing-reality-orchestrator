@@ -39,6 +39,7 @@ def calibration_windows() -> np.ndarray:
 
 
 def eco_releases(run: Run, family: int, start: int, end: int) -> int:
+    """How many engineering changes were released on this family from day start up to, not including, day end."""
     events = run.events
     hits = (events["kind"] == "eco_release") & (events["family"] == family)
     return int((hits & (events["day"] >= start) & (events["day"] < end)).sum())

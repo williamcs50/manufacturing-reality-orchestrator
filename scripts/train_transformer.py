@@ -57,7 +57,8 @@ def main(seeds: list[int]) -> None:
                 "settings": result.settings,
             },
         )
-        torch.save({"state_dict": result.model.state_dict(), "mean": result.mean, "sd": result.sd}, run_dir / "model.pt")
+        saved = {"state_dict": result.model.state_dict(), "mean": result.mean, "sd": result.sd}
+        torch.save(saved, run_dir / "model.pt")
         np.savez(run_dir / "val_scores.npz", seeds=val.seeds, scores=val_scores, labels=val.labels)
         print(f"  saved to {run_dir}")
 

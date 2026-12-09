@@ -46,6 +46,7 @@ def peak_lag(
     A level series is differenced so a step shows up as one spike at its onset. An event count is used as is.
     """
     def shape(s: np.ndarray, diff: bool) -> np.ndarray:
+        """The differenced series, or the series minus its first day so both come out the same length."""
         return np.diff(s) if diff else s[1:]
 
     pairs = [

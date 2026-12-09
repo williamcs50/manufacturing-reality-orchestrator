@@ -21,7 +21,7 @@ class Block(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """(batch, seq, d_model) in and out. Each day mixes in what it attends to, then passes through the feed-forward layer."""
+        """(batch, seq, d_model) in and out. Each day mixes in what it attends to, then the feed forward layer."""
         y = self.norm1(x)
         x = x + self.dropout(self.attention(y, y, y)[0])
         x = x + self.dropout(self.feed_forward(self.norm2(x)))
@@ -32,7 +32,13 @@ class SlipTransformer(nn.Module):
     """Reads one stage's (60, 6) window and returns one logit for whether it slips."""
 
     def __init__(
-        self, n_channels: int = 6, window_days: int = 60, d_model: int = 64, n_heads: int = 4, n_blocks: int = 2, dropout: float = 0.0,
+        self,
+        n_channels: int = 6,
+        window_days: int = 60,
+        d_model: int = 64,
+        n_heads: int = 4,
+        n_blocks: int = 2,
+        dropout: float = 0.0,
     ) -> None:
         super().__init__()
         self.n_channels = n_channels

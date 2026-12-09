@@ -37,13 +37,16 @@ NOMINAL_SLIP_RANGE = (0.03, 0.08)
 LAG_SEEDS = range(3000, 3050)
 SHORTAGE_TRANSIT_DAYS = 3
 
+
 @pytest.fixture(scope="module")
 def nominal() -> list[Run]:
+    """Nominal runs on the test seeds."""
     return [simulate(seed, CONFIG) for seed in TEST_SEEDS]
 
 
 @pytest.fixture(scope="module")
 def starved() -> list[Run]:
+    """The same seeds with the supply cut on."""
     return [simulate(seed, CONFIG, supply_cut=CUT) for seed in TEST_SEEDS]
 
 

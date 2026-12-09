@@ -8,7 +8,7 @@ from evaluation.harness import flag_threshold
 
 @dataclass(frozen=True)
 class Dashboard:
-    """A fitted dashboard: the chart kind, each channel's nominal mean and standard deviation, and each channel's limit."""
+    """A fitted dashboard: the chart kind, and each channel's nominal mean, standard deviation and limit."""
 
     kind: str
     mean: np.ndarray
