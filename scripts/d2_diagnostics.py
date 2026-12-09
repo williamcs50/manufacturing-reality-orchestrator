@@ -4,11 +4,11 @@ Run from the repo root: python -m scripts.d2_diagnostics
 """
 import pandas as pd
 
-from tests.test_generator import (
-    CONFIG,
-    CUT,
+from generator.config import GeneratorConfig
+from generator.measure import (
+    CHECK_SEEDS,
     SLIP_SEEDS,
-    TEST_SEEDS,
+    SUPPLY_CUT,
     all_stages,
     assembly_days,
     in_cut_window,
@@ -16,6 +16,10 @@ from tests.test_generator import (
     slipped,
 )
 from generator.simulate import Run, simulate
+
+CONFIG = GeneratorConfig()
+TEST_SEEDS = CHECK_SEEDS
+CUT = SUPPLY_CUT
 
 
 def print_lags(runs: list[Run]) -> None:

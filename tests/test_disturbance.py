@@ -7,7 +7,8 @@ from contracts.config import load
 from evaluation.limits import screen_limits
 from generator.config import EcoChurnDisturbance, GeneratorConfig
 from generator.dataset import calibration_windows as nominal_calibration_windows
-from generator.dataset import pick_stage, plan_disturbance, prediction_day, stage_window
+from generator.dataset import pick_stage, plan_disturbance, prediction_day
+from generator.measure import stage_slipped, stage_windows
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
@@ -35,19 +36,6 @@ def pairs() -> list[tuple[Run, Run, EcoChurnDisturbance]]:
 def calibration_windows() -> np.ndarray:
     """Nominal windows used only to set the screen's limits: several per run, from seeds used for nothing else."""
     return nominal_calibration_windows(CONFIG)
-
-
-def windows(runs: list[Run]) -> np.ndarray:
-    """Every run's stage window, stacked: shape (runs, 60, 6)."""
-    return np.stack([stage_window(run, pick_stage(run, CONFIG), CONFIG) for run in runs])
-
-
-def stage_slipped(run: Run) -> bool:
-    """Whether the run's picked stage slipped. A stage still open at the end is already known to be late."""
-    stage = pick_stage(run, CONFIG)
-    if pd.isna(stage["actual_end"]):
-        return True
-    return stage["actual_end"] - stage["planned_end"] > SLIP_THRESHOLD
 
 
 def eco_releases(run: Run, family: int, start: int, end: int) -> int:
@@ -92,7 +80,7 @@ def test_screen_alarms_on_about_5_percent_of_nominal_stages(
     pairs: list[tuple[Run, Run, EcoChurnDisturbance]], calibration_windows: np.ndarray
 ) -> None:
     limits = screen_limits(calibration_windows, CHANNELS, FALSE_ALARM_CEILING)
-    nominal_windows = windows([nominal for nominal, _, _ in pairs])
+    nominal_windows = stage_windows([nominal for nominal, _, _ in pairs])
     crossed = ((nominal_windows < limits["lower"].to_numpy()) | (nominal_windows > limits["upper"].to_numpy()))
     assert crossed.any(axis=(1, 2)).mean() <= 2 * FALSE_ALARM_CEILING
 
@@ -101,6 +89,6 @@ def test_disturbed_stages_stay_under_limits(
     pairs: list[tuple[Run, Run, EcoChurnDisturbance]], calibration_windows: np.ndarray
 ) -> None:
     limits = screen_limits(calibration_windows, CHANNELS, FALSE_ALARM_CEILING)
-    disturbed_windows = windows([disturbed for _, disturbed, _ in pairs])
+    disturbed_windows = stage_windows([disturbed for _, disturbed, _ in pairs])
     crossed = ((disturbed_windows < limits["lower"].to_numpy()) | (disturbed_windows > limits["upper"].to_numpy()))
     assert (~crossed.any(axis=(1, 2))).mean() >= UNDER_LIMIT_SHARE

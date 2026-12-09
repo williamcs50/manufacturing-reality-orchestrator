@@ -13,20 +13,18 @@ from dataclasses import replace
 
 import numpy as np
 
+from contracts.config import load
 from evaluation.dashboard import dashboard_flags, first_flag_day, fit_dashboard, peaks
 from evaluation.harness import bootstrap_ci, lead_times
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, calibration_windows, pick_stage, plan_disturbance, prediction_day
+from generator.measure import SLIP_THRESHOLD, stage_slipped, stage_windows
 from generator.simulate import Run, simulate
-from tests.test_disturbance import (
-    CHANNELS,
-    CONFIG,
-    FALSE_ALARM_CEILING,
-    SLIP_THRESHOLD,
-    stage_slipped,
-    windows,
-)
+
+CONFIG = GeneratorConfig()
+CHANNELS = load()["channels"]["model"]
+FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
 VAL_SEEDS = range(10000, 10100)
 N_RESAMPLES = 2000
@@ -48,7 +46,7 @@ def print_setting(effect: float, capacity: float) -> None:
     nominal = np.mean([stage_slipped(simulate(seed, config)) for seed in VAL_SEEDS])
     disturbed_runs = [simulate(seed, config, disturbance=plan_disturbance(seed, config)) for seed in VAL_SEEDS]
     disturbed = np.mean([stage_slipped(run) for run in disturbed_runs])
-    w = windows(disturbed_runs)
+    w = stage_windows(disturbed_runs)
     under = (~((w < lower) | (w > upper)).any(axis=(1, 2))).mean()
     ratio = disturbed / nominal if nominal else float("inf")
     print(
@@ -74,7 +72,7 @@ def print_dashboard() -> None:
 
     nominal_runs = [simulate(seed, CONFIG) for seed in VAL_SEEDS]
     disturbed_runs = [simulate(seed, CONFIG, disturbance=plan_disturbance(seed, CONFIG)) for seed in VAL_SEEDS]
-    nominal, disturbed = windows(nominal_runs), windows(disturbed_runs)
+    nominal, disturbed = stage_windows(nominal_runs), stage_windows(disturbed_runs)
     all_runs = nominal_runs + disturbed_runs
     slipped = np.array([stage_slipped(run) for run in all_runs])
     first_days, slip_days = np.array([stage_days(run) for run in all_runs], dtype=float).T

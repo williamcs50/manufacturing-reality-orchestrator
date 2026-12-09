@@ -6,8 +6,6 @@ It reads the files the loader cached in runs/data, building them first if they a
 
 Run from the repo root: python -m scripts.d6_diagnostics
 """
-import numpy as np
-
 from generator.config import GeneratorConfig
 from generator.dataset import CHANNELS
 from generator.loader import Stages, load_split

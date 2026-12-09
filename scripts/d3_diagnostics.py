@@ -7,18 +7,16 @@ from dataclasses import replace
 
 import numpy as np
 
+from contracts.config import load
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig, SupplierCapacityDisturbance
 from generator.dataset import calibration_windows, disturbance_onset, plan_disturbance
+from generator.measure import requalifications, stage_slipped, stage_windows
 from generator.simulate import Run, simulate
-from tests.test_disturbance import (
-    CHANNELS,
-    CONFIG,
-    FALSE_ALARM_CEILING,
-    stage_slipped,
-    windows,
-)
-from tests.test_supplier_disturbance import requalifications
+
+CONFIG = GeneratorConfig()
+CHANNELS = load()["channels"]["model"]
+FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
 VAL_SEEDS = range(10000, 10100)
 SUPPLIER_SEEDS = range(7000, 7050)
@@ -39,7 +37,7 @@ def disturbed_runs(config: GeneratorConfig) -> list[Run]:
 
 def print_size(label: str, runs: list[Run], lower: np.ndarray, upper: np.ndarray) -> None:
     """Slip rate, share under every screen, and crossings by channel for one disturbance size."""
-    w = windows(runs)
+    w = stage_windows(runs)
     crossed = (w < lower) | (w > upper)
     under = (~crossed.any(axis=(1, 2))).mean()
     slip = np.mean([stage_slipped(run) for run in runs])

@@ -6,8 +6,8 @@ import pytest
 from generator.config import GeneratorConfig, SupplierCapacityDisturbance
 from generator.dataset import pick_stage, plan_supplier_disturbance, stage_labels
 from generator.simulate import Run, simulate
+from generator.measure import requalifications, stage_slipped
 from generator.splits import OPEN_TEST_ENV, LockedSplitError
-from tests.test_disturbance import stage_slipped
 
 CONFIG = GeneratorConfig()
 SEEDS = range(7000, 7050)
@@ -24,12 +24,6 @@ def triples() -> list[tuple[Run, Run, SupplierCapacityDisturbance]]:
         (simulate(seed, CONFIG), simulate(seed, CONFIG, disturbance=d), d)
         for seed, d in zip(SEEDS, disturbances)
     ]
-
-
-def requalifications(run: Run, family: int, start: int, end: int) -> int:
-    events = run.events
-    hits = (events["kind"] == "requalification") & (events["family"] == family)
-    return int((hits & (events["day"] >= start) & (events["day"] < end)).sum())
 
 
 def test_planner_refuses_without_the_test_flag(monkeypatch: pytest.MonkeyPatch) -> None:
