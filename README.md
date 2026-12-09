@@ -47,7 +47,7 @@ All the data is synthetic. It comes from a process model of the four systems, wi
 | Transformer, seed 1 | 41.9% |
 | Transformer, seed 2 | 41.3% |
 
-The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstrap interval of the difference still dips below 0 on all three, so it doesn't count as a win under the [preregistration](docs/preregistration.md). The next step is a few logged attempts to fix overfitting on the validation split. The test split hasn't been opened.
+The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstrap interval of the difference still dips below 0 on all three, so it doesn't count as a win under the [preregistration](docs/preregistration.md). I tried one logged fix, dropout and weight decay, and it didn't help: recall moved by about as much as the seeds already differ from each other. So I stopped there rather than keep tuning on the validation split, which would make any later pass hard to trust. Gate 1 is reported as failed, the model without dropout is the one carried forward, and the test split still opens only once.
 
 ## Floor commitments
 

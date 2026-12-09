@@ -1,0 +1,161 @@
+{
+  "name": "transformer",
+  "seed": 2,
+  "contracts": {
+    "channels": {
+      "model": [
+        "receipt_lateness",
+        "receipt_variance",
+        "dwell",
+        "cycle_time",
+        "wip",
+        "eco_churn"
+      ],
+      "systems": {
+        "receipt_lateness": "D365",
+        "receipt_variance": "D365",
+        "dwell": "Opcenter",
+        "cycle_time": "Opcenter",
+        "wip": "Opcenter",
+        "eco_churn": "Teamcenter"
+      },
+      "gate_events": [
+        "requalification"
+      ],
+      "cost": [
+        "labor",
+        "idle_time",
+        "expedite_freight"
+      ]
+    },
+    "labels": {
+      "fields": [
+        "slipped",
+        "slip_size",
+        "root",
+        "onset",
+        "affected_cells"
+      ]
+    },
+    "timing": {
+      "unit_of_prediction": "sn_x_stage",
+      "time_step": "working_day",
+      "input_window_days": 60,
+      "prediction_point_days_before_planned": 21,
+      "slip_threshold_days": 5,
+      "eco_churn_trailing_days": 20
+    },
+    "model": {
+      "blocks": 2,
+      "heads": 4,
+      "d_model": 64,
+      "pooling": "cls",
+      "loss": "bce_pos_weight",
+      "calibration": "temperature_scaling",
+      "attribution": [
+        "integrated_gradients",
+        "gradient_shap"
+      ]
+    },
+    "cost_effect": {
+      "sd_above_baseline": 2.0,
+      "min_day_share": 0.5
+    },
+    "evaluation": {
+      "false_alarm_ceiling": 0.05,
+      "primary_metric": "recall_at_ceiling",
+      "bootstrap_ci": 0.95,
+      "ece_max": 0.05
+    },
+    "splits": {
+      "train": [
+        0,
+        9999
+      ],
+      "val": [
+        10000,
+        11999
+      ],
+      "calibrate": [
+        12000,
+        13999
+      ],
+      "test": [
+        14000,
+        15999
+      ]
+    },
+    "decisions": {
+      "sparse_routing": "eco_churn_to_model_requal_to_gate",
+      "gate_window_days": "open",
+      "held_out_disturbance": "d365_supplier_capacity_loss",
+      "gate1_test": "paired_bootstrap_recall_difference_ci_above_zero",
+      "training_seeds": [
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  "metrics": {
+    "best_epoch": 6,
+    "val_loss": 0.8290488719940186,
+    "constant_val_loss": 1.2125345468521118,
+    "pos_weight": 10.668611435239207,
+    "history": [
+      [
+        0.929344117641449,
+        1.0170482397079468
+      ],
+      [
+        0.821524441242218,
+        0.9453821778297424
+      ],
+      [
+        0.7881075143814087,
+        0.9221523404121399
+      ],
+      [
+        0.7146571278572083,
+        0.8525769710540771
+      ],
+      [
+        0.7439204454421997,
+        0.8663466572761536
+      ],
+      [
+        0.6933413743972778,
+        0.8290488719940186
+      ],
+      [
+        0.7307069897651672,
+        0.8695749044418335
+      ],
+      [
+        0.6082659959793091,
+        0.8392890691757202
+      ],
+      [
+        0.6129308342933655,
+        0.8394451141357422
+      ],
+      [
+        0.6058940887451172,
+        0.9298830032348633
+      ],
+      [
+        0.6274996399879456,
+        0.8934527635574341
+      ]
+    ],
+    "data_fingerprint": "b795469d43",
+    "settings": {
+      "epochs": 20,
+      "batch_size": 64,
+      "learning_rate": 0.001,
+      "patience": 5,
+      "dropout": 0.1,
+      "weight_decay": 0.01
+    }
+  }
+}

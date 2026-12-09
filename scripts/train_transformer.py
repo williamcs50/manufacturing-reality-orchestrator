@@ -18,8 +18,8 @@ from generator.loader import config_fingerprint, load_split, normalize
 from model.train import train_model
 
 CONFIG = GeneratorConfig()
-DROPOUT = 0.1
-WEIGHT_DECAY = 0.01
+DROPOUT = 0.0
+WEIGHT_DECAY = 0.0
 
 
 def main(seeds: list[int]) -> None:
