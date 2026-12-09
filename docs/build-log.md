@@ -4,7 +4,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D7 · Wed Dec 9, 2026 · Calibration and attribution
 
-**Exit test (D7):** not run yet. Gate 1 failed on D6, so the morning goes to a few logged tries at fixing it, and the raw attention comparison is cut. It holds if:
+**Exit test (D7):** met. Calibration error on val dropped from 0.21 to 0.31 down to 0.014 to 0.027 after temperature scaling. My integrated gradients matched Captum to 1e-4 in the tests, and the attributions added up to the logit change within 0.022 on real stages. The root share got reported: Teamcenter was the top system for only 34.0, 16.1 and 9.3% of caught ECO churn slips, with Opcenter on top for the rest. Integrated gradients and GradientShap agreed on 98 to 100%, and every system peaked in the last week or two, so there was no clear order. Gate 1 failed on D6, so the morning goes to a few logged tries at fixing it, and the raw attention comparison is cut. It holds if:
 - expected calibration error drops after temperature scaling (the 0.05 bar on test gets checked on D9)
 - my integrated gradients match Captum to 1e-4, and the attributions add up to F(x) minus F(baseline)
 - the share of correctly flagged stages whose top system is the true root gets reported, whatever it is, along with how well integrated gradients and GradientShap agree and the peak order by system
@@ -42,16 +42,22 @@ Written before each run.
 - T under 1 means the model is underconfident, so fitting T spreads its scores out. I had the direction backwards in my head, since early stopping quits before a model gets overconfident
 - Calibrating never changes which stages rank highest, so recall at the ceiling stayed exactly the same. Calibration is about whether a 30% really means 30%, not about catching more slips
 - Expected calibration error weights each bin by how many stages land in it. About 75% of stages sit in the lowest bin, so that bin mostly decides the number, and the middle bins can be off by 10 points or more without moving it much
+- Adding attributions up by system rewards systems with more channels. Opcenter has three, so it came out on top for most stages even though `eco_churn` was the biggest single input. How the shares get added up decides the answer about as much as the model does
+- Matching Captum only proves my math is right. It says nothing about whether the attributions point at the root. Those are two separate checks, and only the first one passed cleanly
+- The randomization check is what makes the rest worth reading. A model with random weights never put Teamcenter on top, so the trained model's attributions come from what it learned and not just from the shape of the inputs
+- Seeding torch isn't enough when a library uses numpy's random generator. A number I couldn't reproduce would have gone into the build log if I hadn't run it twice
 
 ### Ledger
-- **Built by hand:** `remove_pos_weight_shift`, `calibrated_probabilities` and `expected_calibration_error` in `model/calibration.py`, the grid and setup in `fit_temperature`, choosing option C for calibration, and stopping Gate 1 after one fix
+- **Built by hand:** `remove_pos_weight_shift`, `calibrated_probabilities` and `expected_calibration_error` in `model/calibration.py`, the grid and setup in `fit_temperature`, the guards in `integrated_gradients`, choosing option C for calibration, and stopping Gate 1 after one fix
 - **Delegated, can explain:** nothing new today
-- **Delegated, not yet understood:** `calibration_windows` and its test, `generator/measure.py`, the fingerprint and same setup check with their 6 tests, the loss line inside `fit_temperature`'s loop (my version used `logaddexp`, and it got swapped for the textbook form), `tests/test_calibration.py`, `scripts/calibrate.py`, and the wording of today's predictions, which were drafted for me and checked by me before committing
+- **Delegated, not yet understood:** `calibration_windows` and its test, `generator/measure.py`, the fingerprint and same setup check with their 6 tests, the loss line inside `fit_temperature`'s loop (my version used `logaddexp`, and it got swapped for the textbook form), `tests/test_calibration.py`, `scripts/calibrate.py`, the loop in `integrated_gradients` (I typed it, but it was given to me line by line), `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, `latest_run` and `load_trained_model` in `evaluation/runs.py`, and the wording of today's predictions, which were drafted for me and checked by me before committing
 - **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and getting every quiz question right (6 of 6, 7 of 7 and 6 of 6)
 
 ### Next
-1. Integrated gradients by hand, checked against Captum to 1e-4, with the attributions adding up to F(x) minus F(baseline)
-2. GradientShap, and the attribution report: how often a correctly flagged stage's top system is the true root, and how well the two methods agree
+1. Walk through and get quizzed on `model/calibration.py`, `model/attribution.py` and both scripts, so they can move to can explain
+2. Cost alignment and the corroboration gate, which slipped from D6, and settle the starved cell known failure with them
+3. The ablations on val, 3 seeds each, with a prediction first
+4. Before D9: the generator names the supplier disturbance's root "Dynamics 365" but the contracts say "D365", so the root check on test would score 0% until that's fixed
 
 ## D6 · Tue Dec 8, 2026 · Evaluate and gate
 

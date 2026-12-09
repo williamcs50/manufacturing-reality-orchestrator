@@ -51,6 +51,8 @@ The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstr
 
 **Calibration works on validation.** The weighted loss makes the raw scores far too high (an average prediction of 29 to 38% when 7.8% actually slipped). After undoing that shift and fitting one temperature on the calibration split, expected calibration error on validation is 0.014 to 0.027 across the three seeds, under the 0.05 bar. Ranking doesn't change, so recall stays the same. The bar that counts gets checked on the test split.
 
+**Attribution mostly doesn't point at the root.** For the slips the transformer catches from the engineering change disturbance, integrated gradients puts Teamcenter, the true root, on top for only 9 to 34% of stages across the three seeds. Opcenter is on top for the rest, mostly because it adds up three channels. Engineering change churn is still the biggest single input. My integrated gradients matches Captum, and a model with random weights never puts Teamcenter on top, so the attributions reflect what the model learned. The method is fine. Grouping by system just hides where the signal is.
+
 ## Floor commitments
 
 1. Catch disturbances that span systems and stay under every single system's threshold, which dashboards miss on the same data.
@@ -145,7 +147,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Attention and the transformer written by hand, trained on 3 seeds
 - [ ] Gate 1: beat the dashboard on validation (not passed yet)
 - [ ] Calibration (done on validation), corroboration gate, cost alignment
-- [ ] Attribution checked against the generator's ground truth
+- [ ] Attribution checked against the generator's ground truth (done on validation: it mostly points at Opcenter, not the root)
 - [ ] Ablations, the single test run, and real outputs in the interface
 
 ## Links
