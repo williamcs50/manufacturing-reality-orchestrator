@@ -17,11 +17,9 @@ from evaluation.dashboard import dashboard_flags, first_flag_day, fit_dashboard,
 from evaluation.harness import bootstrap_ci, lead_times
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig
-from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, prediction_day, window_ending
+from generator.dataset import WINDOW_DAYS, calibration_windows, pick_stage, plan_disturbance, prediction_day
 from generator.simulate import Run, simulate
 from tests.test_disturbance import (
-    CALIBRATION_SEEDS,
-    CALIBRATION_STRIDE_DAYS,
     CHANNELS,
     CONFIG,
     FALSE_ALARM_CEILING,
@@ -39,12 +37,7 @@ SUPPLIER_CAPACITIES = (1.25, 1.35)
 
 def screen(config: GeneratorConfig) -> tuple[np.ndarray, np.ndarray]:
     """Lower and upper limits per channel, calibrated on nominal runs of this config."""
-    calibration = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, config)
-        for last_day in range(WINDOW_DAYS - 1, config.n_days, CALIBRATION_STRIDE_DAYS):
-            calibration.append(window_ending(run, last_day, config))
-    limits = screen_limits(np.stack(calibration), CHANNELS, FALSE_ALARM_CEILING)
+    limits = screen_limits(calibration_windows(config), CHANNELS, FALSE_ALARM_CEILING)
     return limits["lower"].to_numpy(), limits["upper"].to_numpy()
 
 
@@ -77,12 +70,7 @@ def print_dashboard() -> None:
     (the exit test wants under half), recall on the stages that slipped with its bootstrap interval, the
     median lead time on slipped stages that got flagged, and which channels fire.
     """
-    calibration = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, CONFIG)
-        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
-            calibration.append(window_ending(run, last_day, CONFIG))
-    calibration = np.stack(calibration)
+    calibration = calibration_windows(CONFIG)
 
     nominal_runs = [simulate(seed, CONFIG) for seed in VAL_SEEDS]
     disturbed_runs = [simulate(seed, CONFIG, disturbance=plan_disturbance(seed, CONFIG)) for seed in VAL_SEEDS]

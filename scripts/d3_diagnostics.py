@@ -9,11 +9,9 @@ import numpy as np
 
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig, SupplierCapacityDisturbance
-from generator.dataset import WINDOW_DAYS, disturbance_onset, plan_disturbance, window_ending
+from generator.dataset import calibration_windows, disturbance_onset, plan_disturbance
 from generator.simulate import Run, simulate
 from tests.test_disturbance import (
-    CALIBRATION_SEEDS,
-    CALIBRATION_STRIDE_DAYS,
     CHANNELS,
     CONFIG,
     FALSE_ALARM_CEILING,
@@ -30,12 +28,7 @@ GRID = [(2.0, 60), (2.5, 60), (3.0, 30), (3.0, 45), (4.0, 30), (4.0, 45), (5.0, 
 
 def screen() -> tuple[np.ndarray, np.ndarray]:
     """Lower and upper limits per channel, calibrated exactly as the disturbance tests do."""
-    calibration = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, CONFIG)
-        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
-            calibration.append(window_ending(run, last_day, CONFIG))
-    limits = screen_limits(np.stack(calibration), CHANNELS, FALSE_ALARM_CEILING)
+    limits = screen_limits(calibration_windows(CONFIG), CHANNELS, FALSE_ALARM_CEILING)
     return limits["lower"].to_numpy(), limits["upper"].to_numpy()
 
 

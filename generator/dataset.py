@@ -4,7 +4,7 @@ import pandas as pd
 
 from contracts.config import load
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
-from generator.simulate import Run
+from generator.simulate import Run, simulate
 from generator.splits import require_test_unlocked
 
 CHANNELS = load()["channels"]["model"]
@@ -14,6 +14,8 @@ SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
 MILL_CHANNELS = {"dwell", "cycle_time"}
 ROOT_SYSTEM = {EcoChurnDisturbance: "Teamcenter", SupplierCapacityDisturbance: "Dynamics 365"}
+CALIBRATION_SEEDS = range(6000, 6100)
+CALIBRATION_STRIDE_DAYS = 20
 
 
 def prediction_day(stage: pd.Series) -> int:
@@ -57,6 +59,20 @@ def window_ending(run: Run, last_day: int, config: GeneratorConfig) -> np.ndarra
         else:
             columns.append(cells.loc[assembly].loc[days, channel])
     return np.column_stack([column.to_numpy(dtype=float) for column in columns])
+
+
+def calibration_windows(config: GeneratorConfig, seeds: range = CALIBRATION_SEEDS) -> np.ndarray:
+    """Nominal windows for fitting limits: one ending every 20 days of each undisturbed run, run by run.
+
+    The seeds belong to no split, so limits fit here never see train, val, calibrate or test. With the default
+    100 seeds that's 1,100 windows of normal behavior.
+    """
+    windows = []
+    for seed in seeds:
+        run = simulate(seed, config)
+        for last_day in range(WINDOW_DAYS - 1, config.n_days, CALIBRATION_STRIDE_DAYS):
+            windows.append(window_ending(run, last_day, config))
+    return np.stack(windows)
 
 
 def target_prediction_day(config: GeneratorConfig) -> int:

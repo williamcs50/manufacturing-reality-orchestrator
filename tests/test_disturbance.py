@@ -6,7 +6,8 @@ import pytest
 from contracts.config import load
 from evaluation.limits import screen_limits
 from generator.config import EcoChurnDisturbance, GeneratorConfig
-from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, prediction_day, stage_window, window_ending
+from generator.dataset import calibration_windows as nominal_calibration_windows
+from generator.dataset import pick_stage, plan_disturbance, prediction_day, stage_window
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
@@ -14,8 +15,6 @@ CHANNELS = load()["channels"]["model"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 SEEDS = range(4000, 4050)
-CALIBRATION_SEEDS = range(6000, 6100)
-CALIBRATION_STRIDE_DAYS = 20
 UNDER_LIMIT_SHARE = 0.8
 TABLES = ["family_daily", "cell_daily", "events"]
 
@@ -35,12 +34,7 @@ def pairs() -> list[tuple[Run, Run, EcoChurnDisturbance]]:
 @pytest.fixture(scope="module")
 def calibration_windows() -> np.ndarray:
     """Nominal windows used only to set the screen's limits: several per run, from seeds used for nothing else."""
-    result = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, CONFIG)
-        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
-            result.append(window_ending(run, last_day, CONFIG))
-    return np.stack(result)
+    return nominal_calibration_windows(CONFIG)
 
 
 def windows(runs: list[Run]) -> np.ndarray:

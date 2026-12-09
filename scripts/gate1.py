@@ -16,10 +16,8 @@ from evaluation.dashboard import dashboard_scores, fit_dashboard
 from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci
 from evaluation.runs import RUNS_DIR
 from generator.config import GeneratorConfig
-from generator.dataset import WINDOW_DAYS, window_ending
+from generator.dataset import calibration_windows
 from generator.loader import load_split
-from generator.simulate import simulate
-from tests.test_disturbance import CALIBRATION_SEEDS, CALIBRATION_STRIDE_DAYS
 
 CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
@@ -57,12 +55,7 @@ def main() -> None:
     val = load_split("val", CONFIG)
     labels = val.labels
 
-    calibration = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, CONFIG)
-        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, CALIBRATION_STRIDE_DAYS):
-            calibration.append(window_ending(run, last_day, CONFIG))
-    dashboard = fit_dashboard(np.stack(calibration), DASHBOARD_KIND, CEILING)
+    dashboard = fit_dashboard(calibration_windows(CONFIG), DASHBOARD_KIND, CEILING)
     dashboard_flags = flags_at_ceiling(dashboard_scores(dashboard, val.windows), labels)
 
     print(f"val: {len(labels)} stages, {int(labels.sum())} slipped | ceiling {CEILING:.0%}")

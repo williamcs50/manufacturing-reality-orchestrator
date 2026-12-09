@@ -5,12 +5,12 @@ import pytest
 from contracts.config import load
 from evaluation.dashboard import Dashboard, chart, dashboard_flags, dashboard_scores, first_flag_day, fit_dashboard
 from generator.config import GeneratorConfig
-from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_window, window_ending
+from generator.dataset import calibration_windows as nominal_calibration_windows
+from generator.dataset import pick_stage, plan_disturbance, stage_window
 from generator.simulate import simulate
 
 CONFIG = GeneratorConfig()
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
-CALIBRATION_SEEDS = range(6000, 6100)
 VAL_SEEDS = range(10000, 10050)
 KINDS = ["ewma", "cusum"]
 
@@ -18,12 +18,7 @@ KINDS = ["ewma", "cusum"]
 @pytest.fixture(scope="module")
 def calibration_windows() -> np.ndarray:
     """Nominal windows used only to fit the dashboard, from seeds used for nothing else."""
-    result = []
-    for seed in CALIBRATION_SEEDS:
-        run = simulate(seed, CONFIG)
-        for last_day in range(WINDOW_DAYS - 1, CONFIG.n_days, 20):
-            result.append(window_ending(run, last_day, CONFIG))
-    return np.stack(result)
+    return nominal_calibration_windows(CONFIG)
 
 
 @pytest.fixture(scope="module")
