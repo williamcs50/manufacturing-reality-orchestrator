@@ -70,3 +70,14 @@ def test_overfits_32_samples() -> None:
         loss.backward()
         optimizer.step()
     assert loss.item() < 0.05
+
+
+def test_dropout_is_random_in_training_and_off_in_eval() -> None:
+    torch.manual_seed(0)
+    model = SlipTransformer(dropout=0.5)
+    windows = random_windows()
+    model.train()
+    assert not torch.equal(model(windows), model(windows))
+    model.eval()
+    with torch.no_grad():
+        assert torch.equal(model(windows), model(windows))

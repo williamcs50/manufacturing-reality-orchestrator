@@ -65,5 +65,9 @@ def test_the_same_seed_trains_the_same_model() -> None:
 
 
 def test_training_records_its_settings() -> None:
-    result = train_model(learnable_stages(200, seed=0), learnable_stages(100, seed=1), seed=0, epochs=1, patience=3)
-    assert result.settings == {"epochs": 1, "batch_size": 64, "learning_rate": 1e-3, "patience": 3}
+    result = train_model(
+        learnable_stages(200, seed=0), learnable_stages(100, seed=1), seed=0, epochs=1, patience=3, dropout=0.1
+    )
+    assert result.settings == {
+        "epochs": 1, "batch_size": 64, "learning_rate": 1e-3, "patience": 3, "dropout": 0.1, "weight_decay": 0.0
+    }
