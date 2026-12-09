@@ -49,6 +49,8 @@ All the data is synthetic. It comes from a process model of the four systems, wi
 
 The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstrap interval of the difference still dips below 0 on all three, so it doesn't count as a win under the [preregistration](docs/preregistration.md). I tried one logged fix, dropout and weight decay, and it didn't help: recall moved by about as much as the seeds already differ from each other. So I stopped there rather than keep tuning on the validation split, which would make any later pass hard to trust. Gate 1 is reported as failed, the model without dropout is the one carried forward, and the test split still opens only once.
 
+**Calibration works on validation.** The weighted loss makes the raw scores far too high (an average prediction of 29 to 38% when 7.8% actually slipped). After undoing that shift and fitting one temperature on the calibration split, expected calibration error on validation is 0.014 to 0.027 across the three seeds, under the 0.05 bar. Ranking doesn't change, so recall stays the same. The bar that counts gets checked on the test split.
+
 ## Floor commitments
 
 1. Catch disturbances that span systems and stay under every single system's threshold, which dashboards miss on the same data.
@@ -142,7 +144,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Single system dashboard baseline and evaluation harness, with the preregistration frozen (the logistic baseline is still to come)
 - [x] Attention and the transformer written by hand, trained on 3 seeds
 - [ ] Gate 1: beat the dashboard on validation (not passed yet)
-- [ ] Calibration, corroboration gate, cost alignment
+- [ ] Calibration (done on validation), corroboration gate, cost alignment
 - [ ] Attribution checked against the generator's ground truth
 - [ ] Ablations, the single test run, and real outputs in the interface
 
