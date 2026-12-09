@@ -8,14 +8,13 @@ sits entirely above 0, and Gate 1 passes only when all 3 seeds do. The transform
 Run from the repo root, after scripts.train_transformer has trained seeds 0, 1 and 2: python -m scripts.gate1
 """
 import json
-from pathlib import Path
 
 import numpy as np
 
 from contracts.config import load
 from evaluation.dashboard import dashboard_scores, fit_dashboard
 from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci
-from evaluation.runs import RUNS_DIR, require_same_setup
+from evaluation.runs import latest_run, require_same_setup
 from generator.config import GeneratorConfig
 from generator.dataset import calibration_windows
 from generator.loader import config_fingerprint, load_split
@@ -26,14 +25,6 @@ LEVEL = load()["evaluation"]["bootstrap_ci"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
 N_RESAMPLES = 2000
 DASHBOARD_KIND = "ewma"
-
-
-def latest_run(seed: int) -> Path:
-    """The folder of the most recent training run of this seed."""
-    runs = sorted(RUNS_DIR.glob(f"*-transformer-s{seed}"))
-    if not runs:
-        raise FileNotFoundError(f"no training run for seed {seed}. Run python -m scripts.train_transformer {seed}")
-    return runs[-1]
 
 
 def flags_at_ceiling(scores: np.ndarray, labels: np.ndarray) -> np.ndarray:

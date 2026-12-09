@@ -4,9 +4,30 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
+import torch
+
 from contracts.config import load
+from model.transformer import SlipTransformer
 
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
+
+
+def latest_run(seed: int) -> Path:
+    """The folder of the most recent training run of this seed."""
+    runs = sorted(RUNS_DIR.glob(f"*-transformer-s{seed}"))
+    if not runs:
+        raise FileNotFoundError(f"no training run for seed {seed}. Run python -m scripts.train_transformer {seed}")
+    return runs[-1]
+
+
+def load_trained_model(run_dir: Path) -> tuple[SlipTransformer, np.ndarray, np.ndarray]:
+    """The saved model in eval mode, with the train mean and standard deviation it was normalized with."""
+    saved = torch.load(run_dir / "model.pt", weights_only=False)
+    model = SlipTransformer()
+    model.load_state_dict(saved["state_dict"])
+    return model.eval(), saved["mean"], saved["sd"]
 
 
 def require_same_setup(setups: dict[int, dict], expected_fingerprint: str) -> None:

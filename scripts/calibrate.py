@@ -16,11 +16,10 @@ import torch
 
 from contracts.config import load
 from evaluation.harness import bootstrap_ci, flag_threshold
-from evaluation.runs import RUNS_DIR, require_same_setup
+from evaluation.runs import latest_run, load_trained_model, require_same_setup
 from generator.config import GeneratorConfig
 from generator.loader import Stages, config_fingerprint, load_split, normalize
 from model.calibration import calibrated_probabilities, expected_calibration_error, fit_temperature
-from model.transformer import SlipTransformer
 
 CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
@@ -30,22 +29,11 @@ N_RESAMPLES = 2000
 N_BINS = 10
 
 
-def latest_run(seed: int) -> Path:
-    """The folder of the most recent training run of this seed."""
-    runs = sorted(RUNS_DIR.glob(f"*-transformer-s{seed}"))
-    if not runs:
-        raise FileNotFoundError(f"no training run for seed {seed}. Run python -m scripts.train_transformer {seed}")
-    return runs[-1]
-
-
 def score(run_dir: Path, stages: Stages) -> np.ndarray:
     """The saved model's logits for every stage, using the normalizer it was trained with."""
-    saved = torch.load(run_dir / "model.pt", weights_only=False)
-    model = SlipTransformer()
-    model.load_state_dict(saved["state_dict"])
-    model.eval()
+    model, mean, sd = load_trained_model(run_dir)
     with torch.no_grad():
-        return model(torch.from_numpy(normalize(stages.windows, saved["mean"], saved["sd"]))).numpy()
+        return model(torch.from_numpy(normalize(stages.windows, mean, sd))).numpy()
 
 
 def calibration_error_with_interval(probabilities: np.ndarray, labels: np.ndarray) -> str:
