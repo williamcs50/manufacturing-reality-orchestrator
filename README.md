@@ -22,8 +22,8 @@ The signal is all of these together, in order, spaced out in time. A dashboard t
 | Piece | Kind of work | What it does | Status |
 | --- | --- | --- | --- |
 | Transformer | Learned | Reads each stage's history as one sequence (Dynamics 365 receipts, Opcenter flow, Teamcenter engineering change churn) and predicts whether the stage will slip | Built and trained |
-| Temperature scaling | Learned, after training | Makes the confidence mean something: of stages flagged at 64%, about 64% should actually slip | Planned |
-| Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause | Planned |
+| Temperature scaling | Learned, after training | Makes the confidence mean something: of stages flagged at 64%, about 64% should actually slip | Built, checked on validation |
+| Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause | Built, checked on validation |
 | Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window | Planned |
 | Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy | Planned |
 | Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor | Prototype only |
@@ -100,9 +100,11 @@ This takes about a minute. You should see everything pass, plus 1 known failure 
 ```bash
 python -m scripts.train_transformer 0 1 2
 python -m scripts.gate1
+python -m scripts.calibrate
+python -m scripts.attribution
 ```
 
-The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second command prints the Gate 1 table above. Everything is seeded, so you should get the same numbers.
+The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The last prints the attribution results. Everything is seeded, so you should get the same numbers.
 
 To look at the data itself, `python -m scripts.d6_diagnostics` prints each split's slip rate and how every channel differs between stages that slipped and stages that didn't.
 
@@ -111,13 +113,13 @@ To look at the data itself, `python -m scripts.d6_diagnostics` prints each split
 ```
 contracts/     frozen contracts (contracts.toml), the config loader and the Advisory output record
 generator/     the four system process model, both disturbances, labels and the locked split loader
-model/         attention and the transformer, written by hand, plus the training loop
+model/         attention, the transformer, temperature scaling and integrated gradients, plus the training loop
 gate/          corroboration gate and cost alignment (planned)
 evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
-tests/         one test file per module, from the contracts up to the transformer
-scripts/       training, the Gate 1 check, and diagnostics that print the numbers quoted in the docs
-runs/          one folder per training run with its seed and metrics. Weights and cached data stay local
+tests/         one test file per module, from the contracts up to attribution
+scripts/       training, the Gate 1 check, calibration, attribution, and diagnostics that print the numbers quoted in the docs
+runs/          one folder per training run with its metrics, temperature and attribution results. Weights and data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why
   two-week-plan.md       the day by day build plan and the requirement map
