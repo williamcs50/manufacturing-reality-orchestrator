@@ -1,0 +1,6 @@
+{
+  "temperature": 1.061822941099385,
+  "pos_weight": 10.668611435239207,
+  "val_calibration_error_before": 0.21035450180402718,
+  "val_calibration_error_after": 0.014018948025205164
+}
