@@ -2,7 +2,7 @@
 
 An advisory system that reads four manufacturing planning systems together: Teamcenter (product lifecycle management), Dynamics 365 (enterprise resource and material planning), Opcenter (manufacturing execution) and Epsilon3 (procedures). It flags build stages that are starting to look like stages that later slipped, before any single system crosses a limit.
 
-> **Work in progress.** The transformer is trained, but it hasn't beaten the dashboard by enough to count yet (see [where things stand](#where-things-stand)). Day by day progress is in the [build log](docs/build-log.md).
+> **Work in progress.** The transformer is trained, calibrated and explained, but it didn't beat the dashboard by enough to count (see [where things stand](#where-things-stand)). Day by day progress is in the [build log](docs/build-log.md).
 
 ## The problem
 
@@ -38,7 +38,7 @@ All the data is synthetic. It comes from a process model of the four systems, wi
 
 ## Where things stand
 
-**Gate 1 hasn't passed yet.** On the validation split (2,000 stages, 155 of them slipped), with both methods flagging 5% of the stages that didn't slip:
+**Gate 1 didn't pass.** On the validation split (2,000 stages, 155 of them slipped), with both methods flagging 5% of the stages that didn't slip:
 
 | Method | Slips caught |
 | --- | --- |
@@ -51,7 +51,7 @@ The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstr
 
 **Calibration works on validation.** The weighted loss makes the raw scores far too high (an average prediction of 29 to 38% when 7.8% actually slipped). After undoing that shift and fitting one temperature on the calibration split, expected calibration error on validation is 0.014 to 0.027 across the three seeds, under the 0.05 bar. Ranking doesn't change, so recall stays the same. The bar that counts gets checked on the test split.
 
-**Attribution mostly doesn't point at the root.** For the slips the transformer catches from the engineering change disturbance, integrated gradients puts Teamcenter, the true root, on top for only 9 to 34% of stages across the three seeds. Opcenter is on top for the rest, mostly because it adds up three channels. Engineering change churn is still the biggest single input. My integrated gradients matches Captum, and a model with random weights never puts Teamcenter on top, so the attributions reflect what the model learned. The method is fine. Grouping by system just hides where the signal is.
+**Attribution mostly doesn't point at the root.** For the engineering change slips the transformer catches, Teamcenter (the true root) comes out on top for only 9 to 34% of them. Opcenter wins the rest, mostly because it has three channels to add up. Looked at one channel at a time, engineering change churn is still the biggest input. A model with random weights never puts Teamcenter on top, so the attributions do reflect what the model learned. Grouping by system just hides where the signal is.
 
 ## Floor commitments
 
