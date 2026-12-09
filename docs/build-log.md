@@ -18,6 +18,7 @@ Carried over from D6, first thing: walk through `train.py` and `gate1.py`, then 
 - Every training run now saves a fingerprint of the data and its training settings, and Gate 1 refuses to run if any seed was trained on different data or with different settings than the others. 6 tests, run red first. The old runs had no fingerprint, so Gate 1 turned them away, which meant retraining all 3 seeds
 
 ### Decided
+- First fix for Gate 1 is dropout and weight decay, because neither one touches the frozen contracts. Shrinking `d_model` to 32 would mean changing a contract, so it only comes up if this doesn't work. Both default to 0 in the code, so the defaults still train exactly like the first runs, and the training script is the one place they're switched on
 - When I try a fix for Gate 1, I retrain all 3 seeds before running it. Gate 1 reads each seed's newest run, so retraining only one seed would mix two different setups
 
 ### Expected vs actual
@@ -26,6 +27,7 @@ Written before each run.
 | Expected | Actual | Why |
 | --- | --- | --- |
 | Retraining seeds 0, 1 and 2 with nothing changed, just so they save a fingerprint and settings: identical numbers. Best val losses of 0.856, 0.841 and 0.816 again, and Gate 1 prints the same table and 0 of 3, since the determinism test says the same seed trains the same model. Written while the retrain was running, before I saw any output | Right on both halves. Every epoch of all 3 seeds matched yesterday exactly, with best val losses of 0.8557, 0.8414 and 0.8156 again. Gate 1 got past the new setup check and printed the same table: dashboard 34.2%, transformer 37.4, 41.9 and 41.3%, 0 of 3. My first retrain only did seed 0, since I left off the seed numbers, so I ran seeds 1 and 2 after | Training is fully repeatable, so any change in Gate 1 from here on comes from a change I made, not from noise between runs. It also shows the new check works both ways: it turned away the old runs, then let through runs saved with a fingerprint and matching settings |
+| Fix A for Gate 1: dropout 0.1 and weight decay 0.01, on all 3 seeds, nothing else changed. The best epochs come later than 3, 7 and 6, since both of these slow down memorizing (70% sure). Best val loss gets a little better than 0.856, 0.841 and 0.816 (55%). Recall at the ceiling goes up a few points on average from 37 to 42% (50%), though regularizing usually helps the loss more than it helps ranking the top 5%, which is what D6 taught me. Gate 1 passes on all 3 seeds (20%). Seed 0 is only 3 points ahead, and dropout rarely adds the 6 or more points it would need, so I expect it to close the gap, not clear it. Training takes about 8 to 10 minutes | | |
 
 ### Learned
 - 
