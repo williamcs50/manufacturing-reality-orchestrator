@@ -65,13 +65,22 @@ def train_model(
     batch_size: int = 64,
     learning_rate: float = 1e-3,
     patience: int = 5,
+    dropout: float = 0.0,
+    weight_decay: float = 0.0,
 ) -> TrainResult:
     """Trains on train, checks val loss after every epoch, and returns the epoch with the lowest val loss.
 
     It stops early once val loss hasn't improved for `patience` epochs. The normalizer and pos_weight come from
-    train only.
+    train only. dropout and weight_decay default to 0, which trains exactly like the first runs did.
     """
-    settings = {"epochs": epochs, "batch_size": batch_size, "learning_rate": learning_rate, "patience": patience}
+    settings = {
+        "epochs": epochs,
+        "batch_size": batch_size,
+        "learning_rate": learning_rate,
+        "patience": patience,
+        "dropout": dropout,
+        "weight_decay": weight_decay,
+    }
     torch.manual_seed(seed)
     mean, sd = fit_normalizer(train.windows)
     weight = slip_pos_weight(train.labels)
@@ -82,8 +91,8 @@ def train_model(
     val_x = torch.from_numpy(normalize(val.windows, mean, sd))
     val_y = torch.from_numpy(val.labels)
 
-    model = SlipTransformer()
-    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    model = SlipTransformer(dropout=dropout)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     best_state, best_epoch, best_val = copy.deepcopy(model.state_dict()), 0, math.inf
     history = []
 
