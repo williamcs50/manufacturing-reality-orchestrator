@@ -1,10 +1,12 @@
 """D5 tests for the data loader, written before generator/loader.py exists."""
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_labels, stage_window
-from generator.loader import Stages, build_stages, fit_normalizer, is_disturbed, load_split, normalize
+from generator.loader import Stages, build_stages, config_fingerprint, fit_normalizer, is_disturbed, load_split, normalize
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV, LockedSplitError
 
@@ -71,3 +73,8 @@ def test_normalizing_uses_the_numbers_it_was_given(stages: Stages) -> None:
     np.testing.assert_allclose(flat.std(axis=0, ddof=1), 1.0, atol=1e-4)
     shifted = normalize(stages.windows + 1.0, mean, sd)
     np.testing.assert_allclose(shifted.reshape(-1, 6).mean(axis=0), 1.0 / sd, atol=1e-4)
+
+
+def test_the_fingerprint_is_stable_and_changes_with_the_generator_settings() -> None:
+    assert config_fingerprint(CONFIG) == config_fingerprint(GeneratorConfig())
+    assert config_fingerprint(CONFIG) != config_fingerprint(replace(CONFIG, supplier_capacity=1.25))

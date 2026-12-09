@@ -61,3 +61,27 @@ def test_save_run_records_config_seed_and_metrics(tmp_path: Path, monkeypatch: p
     assert record["seed"] == 7
     assert record["metrics"] == {"recall": 0.0}
     assert "splits" in record["contracts"]
+
+
+def test_runs_with_the_same_setup_pass_the_check() -> None:
+    setup = {"data_fingerprint": "abc", "settings": {"epochs": 20}}
+    runs.require_same_setup({0: setup, 1: setup, 2: setup}, expected_fingerprint="abc")
+
+
+def test_a_run_built_on_different_data_is_refused() -> None:
+    old = {"data_fingerprint": "old", "settings": {"epochs": 20}}
+    new = {"data_fingerprint": "abc", "settings": {"epochs": 20}}
+    with pytest.raises(ValueError, match="fingerprint"):
+        runs.require_same_setup({0: old, 1: new, 2: new}, expected_fingerprint="abc")
+
+
+def test_runs_with_different_settings_are_refused() -> None:
+    plain = {"data_fingerprint": "abc", "settings": {"epochs": 20}}
+    changed = {"data_fingerprint": "abc", "settings": {"epochs": 20, "dropout": 0.1}}
+    with pytest.raises(ValueError, match="settings"):
+        runs.require_same_setup({0: changed, 1: plain, 2: plain}, expected_fingerprint="abc")
+
+
+def test_a_run_saved_before_setups_were_recorded_is_refused() -> None:
+    with pytest.raises(ValueError, match="fingerprint"):
+        runs.require_same_setup({0: {}}, expected_fingerprint="abc")
