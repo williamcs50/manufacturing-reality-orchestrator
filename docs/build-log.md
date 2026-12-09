@@ -2,6 +2,43 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D7 · Wed Dec 9, 2026 · Calibration and attribution
+
+**Exit test (D7):** not run yet. Gate 1 failed on D6, so the morning goes to a few logged tries at fixing it, and the raw attention comparison is cut. It holds if:
+- expected calibration error drops after temperature scaling (the 0.05 bar on test gets checked on D9)
+- my integrated gradients match Captum to 1e-4, and the attributions add up to F(x) minus F(baseline)
+- the share of correctly flagged stages whose top system is the true root gets reported, whatever it is, along with how well integrated gradients and GradientShap agree and the peak order by system
+
+Carried over from D6, first thing: walk through `train.py` and `gate1.py`, then try to fix Gate 1 on val.
+
+### Built
+- Two new tests in `tests/test_train.py`. One checks that the model handed back really is the best epoch and that training stops `patience` epochs later. The other checks that the same seed trains the exact same model. The first one catches a missing `deepcopy`, which I confirmed by turning it off
+- `calibration_windows` in `generator/dataset.py`, so the dashboard's calibration windows are built in one place instead of five. Gate 1, the D3 and D4 diagnostics, and two test files all use it now, and Gate 1 no longer imports anything from a test file. A test pins it down, run red first, and Gate 1 reran with exactly the same numbers afterward
+
+### Decided
+- When I try a fix for Gate 1, I retrain all 3 seeds before running it. Gate 1 reads each seed's newest run, so retraining only one seed would mix two different setups
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+
+### Learned
+- 
+
+### Ledger
+- **Built by hand:** 
+- **Delegated, can explain:** 
+- **Delegated, not yet understood:** `calibration_windows` and its test
+- **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and getting every quiz question right (6 of 6, 7 of 7 and 6 of 6)
+
+### Next
+1. Try a few logged fixes for Gate 1 on val, each with a prediction and all 3 seeds retrained before running it
+2. Temperature scaling on calibrate, then integrated gradients checked against Captum
+3. Later: the D2 to D4 diagnostics scripts still import helpers like `stage_slipped` and `windows` from test files
+4. Later: Gate 1 only checks that saved scores cover the same seeds as val. It should also check a fingerprint of the data, and that all 3 runs used the same settings
+
 ## D6 · Tue Dec 8, 2026 · Evaluate and gate
 
 **Exit test (D6):** not met. Gate 1 ran today, a day early, and doesn't pass on any of the 3 seeds. The transformer catches more slips than the dashboard on every seed (37 to 42% against 34%), but none of the paired intervals clear 0. The logistic baseline still doesn't exist. It holds if:
