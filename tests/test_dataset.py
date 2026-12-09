@@ -5,7 +5,7 @@ import pytest
 
 from contracts.config import load
 from generator.config import GeneratorConfig
-from generator.dataset import pick_stage, prediction_day, stage_window
+from generator.dataset import calibration_windows, pick_stage, prediction_day, stage_window, window_ending
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
@@ -76,3 +76,13 @@ def test_window_ignores_days_after_prediction_point(run: Run, stage: pd.Series) 
     window = stage_window(blanked, stage, CONFIG)
     assert not np.isnan(window).any()
     np.testing.assert_array_equal(window, stage_window(run, stage, CONFIG))
+
+
+def test_calibration_windows_are_every_20_days_of_each_nominal_run() -> None:
+    seeds = range(6000, 6002)
+    windows = calibration_windows(CONFIG, seeds)
+    last_days = list(range(WINDOW - 1, CONFIG.n_days, 20))
+    assert windows.shape == (len(seeds) * len(last_days), WINDOW, len(CHANNELS))
+    first_run = simulate(seeds[0], CONFIG)
+    np.testing.assert_array_equal(windows[0], window_ending(first_run, last_days[0], CONFIG))
+    np.testing.assert_array_equal(windows[len(last_days) - 1], window_ending(first_run, last_days[-1], CONFIG))
