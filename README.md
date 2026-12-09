@@ -145,7 +145,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Four system generator with separate splits and a sealed second disturbance
 - [x] Single system dashboard baseline and evaluation harness, with the preregistration frozen (the logistic baseline is still to come)
 - [x] Attention and the transformer written by hand, trained on 3 seeds
-- [ ] Gate 1: beat the dashboard on validation (not passed yet)
+- [ ] Gate 1: beat the dashboard on validation (didn't pass, reported as failed)
 - [ ] Calibration (done on validation), corroboration gate, cost alignment
 - [ ] Attribution checked against the generator's ground truth (done on validation: it mostly points at Opcenter, not the root)
 - [ ] Ablations, the single test run, and real outputs in the interface
