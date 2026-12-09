@@ -1,0 +1,23 @@
+{
+  "stages": 56,
+  "completeness_gap": 0.02154397964477539,
+  "top_is_root": 0.16071428571428573,
+  "top_is_root_interval": [
+    0.07142857142857142,
+    0.25
+  ],
+  "average_shares": {
+    "D365": 0.1679801642894745,
+    "Opcenter": 0.5522926449775696,
+    "Teamcenter": 0.27972716093063354
+  },
+  "same_top_as_gradient_shap": 0.9821428571428571,
+  "share_correlation_with_gradient_shap": 0.9993165497516167,
+  "peak_week": {
+    "D365": 12,
+    "Opcenter": 9,
+    "Teamcenter": 12
+  },
+  "randomized_top_is_root": 0.0,
+  "randomized_share_correlation": -0.15261327004822675
+}

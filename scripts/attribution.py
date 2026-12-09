@@ -89,6 +89,7 @@ def main() -> None:
         with torch.no_grad():
             gap = (ig.sum(dim=(1, 2)) - (model(x) - model(baseline))).abs().max().item()
         torch.manual_seed(seed)
+        np.random.seed(seed)
         shap = GradientShap(model).attribute(x, baselines=torch.zeros(1, *x.shape[1:]), n_samples=SHAP_SAMPLES)
 
         ig_shares, shap_shares = share_matrix(ig.numpy()), share_matrix(shap.detach().numpy())
