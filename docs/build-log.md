@@ -31,6 +31,7 @@ Carried over from D7, first thing: walk through `model/calibration.py`, `model/a
 - `generator/context.py`: what the gate and cost alignment read about each stage beyond the model's window. That's family 0's requalifications and every cell's daily cost and Opcenter channels over the same 60 days, cached next to the split. 4 tests, committed red first
 - `gate_passes` in `gate/corroboration.py`, 7 tests committed red first, and `scripts/gate_window.py`, which picks the window on val by the rule written down beforehand
 - `gate/cost_alignment.py`: the nominal cost baseline and `cost_effect_cells`, 11 tests committed red first, and `scripts/cost_alignment.py`, which reports the evidence on val
+- The supplier capacity disturbance's root label now says D365, the name the contracts use, not Dynamics 365. Attribution compares a stage's top system against its root by name, so on test the root check for that disturbance would have scored 0% no matter what. A new test checks every root against the contracts' system names, run red first. It only changes the label, not the data or any trained model
 
 ### Decided
 - The gate's window is 5 days, picked on val by the rule above. It keeps exactly half the caught slips on seed 0 and beats 10 days by only 0.7 points of hit rate, so I'm reporting 10 days next to it. I'm not changing the rule after seeing the results
@@ -72,9 +73,8 @@ Written before each run.
 
 ### Next
 1. Walk through `generator/context.py`, the cost alignment code and today's scripts, and the D7 morning cleanup still on the list
-2. Fix the root name mismatch before the test run: the generator calls the supplier disturbance's root "Dynamics 365" but the contracts say "D365"
-3. The one test run on D9, with a prediction first: Gate 1, calibration, attribution, the gate and cost alignment on test, for both disturbances
-4. Export real advisories for the interface
+2. The one test run on D9, with a prediction first: Gate 1, calibration, attribution, the gate and cost alignment on test, for both disturbances
+3. Export real advisories for the interface
 
 ## D7 · Wed Dec 9, 2026 · Calibration and attribution
 

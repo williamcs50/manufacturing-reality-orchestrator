@@ -13,7 +13,7 @@ PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
 MILL_CHANNELS = {"dwell", "cycle_time"}
-ROOT_SYSTEM = {EcoChurnDisturbance: "Teamcenter", SupplierCapacityDisturbance: "Dynamics 365"}
+ROOT_SYSTEM = {EcoChurnDisturbance: "Teamcenter", SupplierCapacityDisturbance: "D365"}
 CALIBRATION_SEEDS = range(6000, 6100)
 CALIBRATION_STRIDE_DAYS = 20
 

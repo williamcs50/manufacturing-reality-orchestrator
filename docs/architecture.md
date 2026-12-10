@@ -153,7 +153,7 @@ Still open: what share of seeds get the ECO churn disturbance, tuned on val by F
 **2026-12-03 · How the five labels are filled in.** `stage_labels` returns exactly the contract's fields, for evaluation only.
 1. `slipped`: finished more than 5 days late, or still open and already past that at the end of the run.
 2. `slip_size`: actual end minus planned end, or a lower bound for a stage still open.
-3. `root`: "Teamcenter, family 0" or "Dynamics 365, family 0", or `None` for a nominal stage.
+3. `root`: "Teamcenter, family 0" or "D365, family 0", or `None` for a nominal stage.
 4. `onset`: the disturbance's onset day, or `None`.
 5. `affected_cells`: by design for v1, receiving and machining, plus assembly if the stage slipped. It gets refined on D6.
 
