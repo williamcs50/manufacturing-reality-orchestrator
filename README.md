@@ -2,7 +2,7 @@
 
 An advisory system that reads four manufacturing planning systems together: Teamcenter (product lifecycle management), Dynamics 365 (enterprise resource and material planning), Opcenter (manufacturing execution) and Epsilon3 (procedures). It flags build stages that are starting to look like stages that later slipped, before any single system crosses a limit.
 
-> **Work in progress.** The transformer is trained, calibrated and explained, but it didn't beat the dashboard by enough to count (see [where things stand](#where-things-stand)). Day by day progress is in the [build log](docs/build-log.md).
+> **Work in progress.** The transformer is trained, calibrated and explained, and the gate and cost alignment are built, but it didn't beat the dashboard by enough to count (see [where things stand](#where-things-stand)). Day by day progress is in the [build log](docs/build-log.md).
 
 ## The problem
 
@@ -124,9 +124,9 @@ model/         attention, the transformer and its training loop, calibration, at
 gate/          the corroboration gate and cost alignment
 evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
-tests/         one test file per module, from the contracts up to attribution
+tests/         one test file per module, from the contracts up to the gate and cost alignment
 scripts/       training, Gate 1, calibration, attribution, ablations, the gate, cost alignment, and diagnostics that print the numbers quoted in the docs
-runs/          one folder per training run with its metrics, temperature and attribution results. Weights and data stay local
+runs/          one folder per training and ablation run, plus the gate's chosen window. Weights and data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why
   two-week-plan.md       the day by day build plan and the requirement map
