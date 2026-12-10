@@ -95,8 +95,10 @@ def test_littles_law_nominal(nominal: list[Run], cell: int) -> None:
 
 @pytest.mark.xfail(
     strict=True,
-    reason="Known finding (Dec 3): assembly's buffers absorb the cut, so its flow stays inside its limits, but its "
-    "cost doesn't clear 2 standard deviations on half the days. Revisit on D6 with cost alignment",
+    reason="Known finding (Dec 3, rechecked Dec 10): a 30% supply cut for 20 days is absorbed by assembly's buffers, "
+    "so its cost doesn't clear 2 standard deviations on half the cut's days. Cost alignment on val does find assembly "
+    "cost effects in the 5 days before ECO churn slips, so the check works and this cut is just too mild. Making it "
+    "stronger would change the generator after training, so it stays a known failure for v1",
 )
 def test_starved_cell_cost_rises_inside_limits(nominal: list[Run], starved: list[Run]) -> None:
     baseline = assembly_days(nominal)
