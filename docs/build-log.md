@@ -28,6 +28,9 @@ Carried over from D7, first thing: walk through `model/calibration.py`, `model/a
 
 ### Built
 - `model/ablations.py`: three transforms for the ablations. `keep_slips` keeps every stage that didn't slip and a random handful of slips, `shuffle_days` shuffles each window's days with all 6 channels of a day kept together, and `scramble_system` gives every stage one system's channels from another random stage. 11 tests, committed red first. `scripts/ablations.py` trains all 3 seeds for each one and prints the table, saving each run as `ablation-<name>` so the baseline runs stay the ones everything else reads
+- `generator/context.py`: what the gate and cost alignment read about each stage beyond the model's window. That's family 0's requalifications and every cell's daily cost and Opcenter channels over the same 60 days, cached next to the split. 4 tests, committed red first
+- `gate_passes` in `gate/corroboration.py`, 7 tests committed red first, and `scripts/gate_window.py`, which picks the window on val by the rule written down beforehand
+- `gate/cost_alignment.py`: the nominal cost baseline and `cost_effect_cells`, 11 tests committed red first, and `scripts/cost_alignment.py`, which reports the evidence on val
 
 ### Decided
 - The gate's window is 5 days, picked on val by the rule above. It keeps exactly half the caught slips on seed 0 and beats 10 days by only 0.7 points of hit rate, so I'm reporting 10 days next to it. I'm not changing the rule after seeing the results
@@ -50,16 +53,28 @@ Written before each run.
 | Cost alignment on val, 3 seeds, in the gate's 5 day window, with the nominal baseline from seeds 6000 to 6099. Cost effects are rare, on under 15% of caught slips (60% sure), since a cell needs 3 of 5 days over 2 standard deviations and D3 already found a starved assembly's cost doesn't clear that on half the days. The share on caught slips is higher than on stages that didn't slip, but within about 5 points (55%). Most of the cells it names are assembly, cell 3, where idle time and expedite freight land (60%), since cells 0 and 1 are slowed and their own flow often crosses its limits, which rules them out. That would mean the starved cell known failure stays an honest known failure, since cost alignment shows the same weak cost signal (65%) | Mostly wrong, in a good way. 32.8, 32.3 and 28.1% of caught slips had a cost effect (intervals 20.7 to 44.8, 21.5 to 44.6 and 17.2 to 39.1%), against 1.6% of the 1,845 stages that didn't slip, so both the under 15% call and the within 5 points call were wrong. Assembly was named most, 16 to 19 times per seed, then cell 1 six times, so the assembly call was right. 91 to 92% of the named cells were in `affected_cells`. Each cell's flow crossed its nominal limits on only 2 to 3% of nominal days. Source: `python -m scripts.cost_alignment` | I expected the starved cell finding from D3 to carry over, but it doesn't. D3's supply cut is mild and spread over 20 days, and assembly's buffers absorb it. Right before an ECO churn stage slips, assembly is actually short, so idle time and expedite freight spike over a few days while its flow stays inside its limits. That's exactly the pattern cost alignment looks for, and it almost never shows up on stages that didn't slip. The short 5 day window helps too, since a spike only has to last 3 days. So the known failure stays, but its reason now says the check works and that cut is just too mild |
 
 ### Learned
-- 
+- An ablation can overturn how I read an earlier result. I explained Opcenter's top spot in attribution away as a counting artifact, and scrambling Opcenter showed the model really does depend on it
+- The model needs most of its slips. Even 100 of 857 left recall 8 points short, so label scarcity is a real limit and pretraining is worth testing
+- An average can hide a split. Shuffling cost 4.9 points on average, but one seed went up and two fell about 9
+- A preregistered rule can pick something right on its own edge. The gate's 5 day window kept exactly half the caught slips on one seed. I'd rather report that than quietly change the rule
+- A gate only helps if false alarms look different from real hits on what it checks. Here both are mostly disturbed stages with the same requalifications, so the gate barely filters
+- Cost alignment worked far better than I expected, because a slip about to happen leaves a short, sharp cost spike at assembly. A finding from one setup (D3's mild supply cut) didn't carry over to another
 
 ### Ledger
-- **Built by hand:** the four decisions above
-- **Delegated, can explain:** 
-- **Delegated, not yet understood:** 
+- **Built by hand:** `gate_passes`, the guard and its message in `cost_effect_cells`, the gate and cost window decisions, and keeping the 5 day window and the known failure instead of changing them after looking
+- **Delegated, can explain:** `model/ablations.py`, which I typed from a walkthrough of every line and decision
+- **Delegated, not yet understood:**
+  - Ablations: `tests/test_ablations.py` and `scripts/ablations.py`
+  - Gate: `generator/context.py` and its tests, `tests/test_gate.py`, and `scripts/gate_window.py`
+  - Cost alignment: the rest of `cost_effect_cells` (I asked for it to be finished), `nominal_cost_baseline`, `tests/test_cost_alignment.py`, and `scripts/cost_alignment.py`
+  - The wording of today's predictions, which were drafted for me and checked by me before committing
 - **Moved:** `tests/test_calibration.py`, `scripts/calibrate.py`, the loop in `integrated_gradients`, `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, and `latest_run` and `load_trained_model` in `evaluation/runs.py`, from not yet understood to can explain, after walking through each one and explaining every part of it. I also walked through `model/calibration.py`, which was already mine
 
 ### Next
-1. 
+1. Walk through `generator/context.py`, the cost alignment code and today's scripts, and the D7 morning cleanup still on the list
+2. Fix the root name mismatch before the test run: the generator calls the supplier disturbance's root "Dynamics 365" but the contracts say "D365"
+3. The one test run on D9, with a prediction first: Gate 1, calibration, attribution, the gate and cost alignment on test, for both disturbances
+4. Export real advisories for the interface
 
 ## D7 · Wed Dec 9, 2026 · Calibration and attribution
 

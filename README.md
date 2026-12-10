@@ -24,8 +24,8 @@ The signal is all of these together, in order, spaced out in time. A dashboard t
 | Transformer | Learned | Reads each stage's history as one sequence (Dynamics 365 receipts, Opcenter flow, Teamcenter engineering change churn) and predicts whether the stage will slip | Built and trained |
 | Temperature scaling | Learned, after training | Makes the confidence mean something: of stages flagged at 64%, about 64% should actually slip | Built, checked on validation |
 | Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause | Built, checked on validation |
-| Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window | Planned |
-| Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy | Planned |
+| Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window | Built, checked on validation |
+| Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy | Built, checked on validation |
 | Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor | Prototype only |
 
 The system only advises. It never acts, and the existing planning tools keep full control of the schedule.
@@ -54,6 +54,8 @@ The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstr
 **Attribution mostly doesn't point at the root, and the ablations say that's real.** For the engineering change slips the transformer catches, Teamcenter (the true root) comes out on top for only 9 to 34% of them, and Opcenter for the rest. A model with random weights never puts Teamcenter on top, so the attributions reflect what the model learned. Scrambling each system's channels confirms it: losing Opcenter costs 7.5 points of recall on every seed, losing Teamcenter costs 3.4, and losing Dynamics 365 costs nothing. The model leans on the downstream symptoms more than on the root.
 
 **What the ablations show.** Recall falls steadily with fewer slipped stages to learn from: 23% with 10, 28% with 30 and 32% with 100, against 40% with all 857, so pretraining is worth trying after v1. Shuffling each window's days costs 4.9 points on average, but one seed went up while the other two fell about 9, so order helps somewhat and not reliably. The full table is in the [build log](docs/build-log.md).
+
+**The gate barely helps, and cost alignment works.** The corroboration gate's window, picked on validation by a rule set in advance, is 5 days. It raises the share of flags that actually slip from 40% to 45%, but only by dropping about half the caught slips, because false alarms have the same requalifications as real hits. Cost alignment finds cost running high at a cell whose own flow looks healthy on 28 to 33% of caught slips, against 1.6% of stages that didn't slip, and 91% of the cells it names really were affected, mostly assembly.
 
 ## Floor commitments
 
@@ -105,9 +107,11 @@ python -m scripts.gate1
 python -m scripts.calibrate
 python -m scripts.attribution
 python -m scripts.ablations
+python -m scripts.gate_window
+python -m scripts.cost_alignment
 ```
 
-The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The fourth prints the attribution results. The last trains 21 more models for the ablations, which takes about 40 minutes. Everything is seeded, so you should get the same numbers.
+The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The fourth prints the attribution results. The fifth trains 21 more models for the ablations, which takes about 40 minutes. The last two pick the gate's window and report cost alignment, after building each validation stage's requalifications and cell costs, which takes a few minutes the first time. Everything is seeded, so you should get the same numbers.
 
 To look at the data itself, `python -m scripts.d6_diagnostics` prints each split's slip rate and how every channel differs between stages that slipped and stages that didn't.
 
@@ -117,11 +121,11 @@ To look at the data itself, `python -m scripts.d6_diagnostics` prints each split
 contracts/     frozen contracts (contracts.toml), the config loader and the Advisory output record
 generator/     the four system process model, both disturbances, labels and the locked split loader
 model/         attention, the transformer and its training loop, calibration, attribution and the ablation transforms
-gate/          corroboration gate and cost alignment (planned)
+gate/          the corroboration gate and cost alignment
 evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
 tests/         one test file per module, from the contracts up to attribution
-scripts/       training, Gate 1, calibration, attribution, ablations, and diagnostics that print the numbers quoted in the docs
+scripts/       training, Gate 1, calibration, attribution, ablations, the gate, cost alignment, and diagnostics that print the numbers quoted in the docs
 runs/          one folder per training run with its metrics, temperature and attribution results. Weights and data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why
@@ -151,7 +155,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Single system dashboard baseline and evaluation harness, with the preregistration frozen (the logistic baseline is still to come)
 - [x] Attention and the transformer written by hand, trained on 3 seeds
 - [ ] Gate 1: beat the dashboard on validation (didn't pass, reported as failed)
-- [ ] Calibration (done on validation), corroboration gate, cost alignment
+- [ ] Calibration, corroboration gate, cost alignment (all done on validation)
 - [ ] Attribution checked against the generator's ground truth (done on validation: it mostly points at Opcenter, not the root)
 - [ ] Ablations (done on validation), the single test run, and real outputs in the interface
 
