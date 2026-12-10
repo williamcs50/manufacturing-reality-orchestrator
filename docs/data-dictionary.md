@@ -70,7 +70,7 @@ The generator also records `completions` (parts finished that day) and `time_in_
 
 | Signal | Contract name | Unit | How often | Role | In a real system | In the generator |
 | --- | --- | --- | --- | --- | --- | --- |
-| Requalification | `requalification` | event | whenever it happens | Gate only | A supplier or process requalification, with its part family and time. The gate only passes a flag if one lands in the window on the stage's part families | Every engineering change release triggers one, 5 ± 1 working days later, on the same family. There's no other source yet |
+| Requalification | `requalification` | event | whenever it happens | Gate only | A supplier or process requalification, with its part family and time. The gate only passes a flag if one lands on family 0, the critical family, in the last 5 working days before the prediction (picked on val on Dec 10) | Every engineering change release triggers one, 5 ± 1 working days later, on the same family. There's no other source yet |
 
 ## Labels
 
