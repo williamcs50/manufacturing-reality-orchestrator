@@ -71,5 +71,5 @@ def test_supplier_disturbance_raises_slip_rate(triples: list[tuple[Run, Run, Sup
 def test_labels_name_dynamics_365_as_root(triples: list[tuple[Run, Run, SupplierCapacityDisturbance]]) -> None:
     _, disturbed, d = triples[0]
     labels = stage_labels(disturbed, pick_stage(disturbed, CONFIG), CONFIG, d)
-    assert labels["root"] == "Dynamics 365, family 0"
+    assert labels["root"] == "D365, family 0"
     assert labels["onset"] == d.onset_day

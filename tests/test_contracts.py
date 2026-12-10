@@ -8,6 +8,7 @@ import torch
 import evaluation.runs as runs
 from contracts.advisory import Advisory
 from contracts.config import load
+from generator.dataset import ROOT_SYSTEM
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,6 +30,11 @@ def test_gate_cost_and_labels_never_reach_the_model() -> None:
 def test_every_model_channel_has_a_system() -> None:
     c = load()
     assert set(c["channels"]["systems"]) == set(c["channels"]["model"])
+
+
+def test_every_disturbance_root_is_a_system_the_contracts_name() -> None:
+    systems = set(load()["channels"]["systems"].values())
+    assert set(ROOT_SYSTEM.values()) <= systems
 
 
 def test_split_seed_ranges_never_overlap() -> None:
