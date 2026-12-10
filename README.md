@@ -51,7 +51,9 @@ The transformer is ahead on every seed, by 3 to 8 points, but the paired bootstr
 
 **Calibration works on validation.** The weighted loss makes the raw scores far too high (an average prediction of 29 to 38% when 7.8% actually slipped). After undoing that shift and fitting one temperature on the calibration split, expected calibration error on validation is 0.014 to 0.027 across the three seeds, under the 0.05 bar. Ranking doesn't change, so recall stays the same. The bar that counts gets checked on the test split.
 
-**Attribution mostly doesn't point at the root.** For the engineering change slips the transformer catches, Teamcenter (the true root) comes out on top for only 9 to 34% of them. Opcenter wins the rest, mostly because it has three channels to add up. Looked at one channel at a time, engineering change churn is still the biggest input. A model with random weights never puts Teamcenter on top, so the attributions do reflect what the model learned. Grouping by system just hides where the signal is.
+**Attribution mostly doesn't point at the root, and the ablations say that's real.** For the engineering change slips the transformer catches, Teamcenter (the true root) comes out on top for only 9 to 34% of them, and Opcenter for the rest. A model with random weights never puts Teamcenter on top, so the attributions reflect what the model learned. Scrambling each system's channels confirms it: losing Opcenter costs 7.5 points of recall on every seed, losing Teamcenter costs 3.4, and losing Dynamics 365 costs nothing. The model leans on the downstream symptoms more than on the root.
+
+**What the ablations show.** Recall falls steadily with fewer slipped stages to learn from: 23% with 10, 28% with 30 and 32% with 100, against 40% with all 857, so pretraining is worth trying after v1. Shuffling each window's days costs 4.9 points on average, but one seed went up while the other two fell about 9, so order helps somewhat and not reliably. The full table is in the [build log](docs/build-log.md).
 
 ## Floor commitments
 
@@ -102,9 +104,10 @@ python -m scripts.train_transformer 0 1 2
 python -m scripts.gate1
 python -m scripts.calibrate
 python -m scripts.attribution
+python -m scripts.ablations
 ```
 
-The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The last prints the attribution results. Everything is seeded, so you should get the same numbers.
+The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The fourth prints the attribution results. The last trains 21 more models for the ablations, which takes about 40 minutes. Everything is seeded, so you should get the same numbers.
 
 To look at the data itself, `python -m scripts.d6_diagnostics` prints each split's slip rate and how every channel differs between stages that slipped and stages that didn't.
 
@@ -113,12 +116,12 @@ To look at the data itself, `python -m scripts.d6_diagnostics` prints each split
 ```
 contracts/     frozen contracts (contracts.toml), the config loader and the Advisory output record
 generator/     the four system process model, both disturbances, labels and the locked split loader
-model/         attention, the transformer, temperature scaling and integrated gradients, plus the training loop
+model/         attention, the transformer and its training loop, calibration, attribution and the ablation transforms
 gate/          corroboration gate and cost alignment (planned)
 evaluation/    run records, control limits, the evaluation harness and the dashboard baseline
 ui/            Three.js interface (the prototype moves here, real advisories Dec 11)
 tests/         one test file per module, from the contracts up to attribution
-scripts/       training, the Gate 1 check, calibration, attribution, and diagnostics that print the numbers quoted in the docs
+scripts/       training, Gate 1, calibration, attribution, ablations, and diagnostics that print the numbers quoted in the docs
 runs/          one folder per training run with its metrics, temperature and attribution results. Weights and data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why
@@ -150,7 +153,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [ ] Gate 1: beat the dashboard on validation (didn't pass, reported as failed)
 - [ ] Calibration (done on validation), corroboration gate, cost alignment
 - [ ] Attribution checked against the generator's ground truth (done on validation: it mostly points at Opcenter, not the root)
-- [ ] Ablations, the single test run, and real outputs in the interface
+- [ ] Ablations (done on validation), the single test run, and real outputs in the interface
 
 ## Links
 
