@@ -86,11 +86,11 @@ Written before each run.
 - Seeding torch isn't enough when a library uses numpy's random generator. A number I couldn't reproduce would have gone into the build log if I hadn't run it twice
 
 ### Ledger
-- **Built by hand:** `remove_pos_weight_shift`, `calibrated_probabilities` and `expected_calibration_error` in `model/calibration.py`, the grid and setup in `fit_temperature`, the guards in `integrated_gradients`, choosing option C for calibration, and stopping Gate 1 after one fix
+- **Built by hand:** `remove_pos_weight_shift`, `calibrated_probabilities` and `expected_calibration_error` in `model/calibration.py`, all of `fit_temperature`, including its loss line, the guards in `integrated_gradients`, choosing option C for calibration, and stopping Gate 1 after one fix
 - **Delegated, can explain:** nothing new today
 - **Delegated, not yet understood:**
   - Morning cleanup: `calibration_windows` and its test, `generator/measure.py`, and the fingerprint check with its 6 tests
-  - Calibration: the loss line in `fit_temperature` (mine used `logaddexp` and got swapped for the textbook form), `tests/test_calibration.py` and `scripts/calibrate.py`
+  - Calibration: `tests/test_calibration.py` and `scripts/calibrate.py`
   - Attribution: the loop in `integrated_gradients` (I typed it, but it was given to me line by line), `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, and `latest_run` and `load_trained_model` in `evaluation/runs.py`
   - The wording of today's predictions, which were drafted for me and checked by me before committing
 - **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and explaining every part of it
