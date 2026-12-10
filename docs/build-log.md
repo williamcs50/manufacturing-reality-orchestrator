@@ -20,7 +20,10 @@ Carried over from D7, first thing: walk through `model/calibration.py`, `model/a
 - 
 
 ### Decided
-- 
+- The gate only looks for requalifications on family 0. That's the family the model's channels come from and where both disturbances hit. Every stage uses all 3 families, and across all 3 a requalification lands in almost every window, so the gate would pass nearly everything and filter nothing
+- The gate's window is the last W days up to the prediction day, with W picked on val from 5, 10, 20, 30 and 60. The rule, written before looking: take the W with the highest share of passed flags that actually slip, as long as the gate still keeps at least half of the slips the transformer caught. Without that floor, a tiny window that passes almost nothing could win just by looking precise
+- Cost alignment uses the same window as the gate, so every piece of evidence in an advisory covers the same days
+- Ablations go first, since they're today's exit test and their training can run while I write the gate and cost alignment by hand. If cost alignment doesn't fit, it moves to D9 morning
 
 ### Expected vs actual
 Written before each run.
@@ -32,7 +35,7 @@ Written before each run.
 - 
 
 ### Ledger
-- **Built by hand:** 
+- **Built by hand:** the four decisions above
 - **Delegated, can explain:** 
 - **Delegated, not yet understood:** 
 - **Moved:** `tests/test_calibration.py`, `scripts/calibrate.py`, the loop in `integrated_gradients`, `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, and `latest_run` and `load_trained_model` in `evaluation/runs.py`, from not yet understood to can explain, after walking through each one and explaining every part of it. I also walked through `model/calibration.py`, which was already mine
