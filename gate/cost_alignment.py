@@ -12,7 +12,7 @@ from generator.simulate import Run
 
 @dataclass(frozen=True)
 class CostBaseline:
-    """Each cell's nominal cost mean and spread, its Opcenter control limits, and how often nominal flow crosses them."""
+    """Each cell's nominal cost mean and spread, its Opcenter limits, and how often nominal flow crosses them."""
 
     cost_mean: np.ndarray
     cost_sd: np.ndarray
