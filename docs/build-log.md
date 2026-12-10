@@ -35,7 +35,7 @@ Written before each run.
 - **Built by hand:** 
 - **Delegated, can explain:** 
 - **Delegated, not yet understood:** 
-- **Moved:** `tests/test_calibration.py`, `scripts/calibrate.py`, the loop in `integrated_gradients`, `system_shares`, `tests/test_attribution.py` and `scripts/attribution.py`, from not yet understood to can explain, after walking through each one and explaining every part of it. I also walked through `model/calibration.py`, which was already mine
+- **Moved:** `tests/test_calibration.py`, `scripts/calibrate.py`, the loop in `integrated_gradients`, `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, and `latest_run` and `load_trained_model` in `evaluation/runs.py`, from not yet understood to can explain, after walking through each one and explaining every part of it. I also walked through `model/calibration.py`, which was already mine
 
 ### Next
 1. 
