@@ -30,6 +30,9 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
+| Label count, 3 seeds each, recall at the 5% ceiling on val against the baseline's 40.2% average. With 10 slips, recall falls to around 15 to 30%, about the dashboard's level or below, since `pos_weight` jumps to about 900 and 10 stages dominate the loss (70% sure). With 30 slips it lands at 25 to 35% (55%). With 100 slips it's within 5 points of the baseline (50%). If 10 and 30 fall apart, the preregistration makes pretraining the first thing after v1 | Not run yet | |
+| Shuffled time order, 3 seeds, with every window's days shuffled in both train and val. Recall drops less than 5 points (60% sure). That would go against the thesis, but most of the signal sits in `eco_churn`, a 20 day trailing count, and in `receipt_lateness` levels, and both survive shuffling, since the values stay and only their order is lost | Not run yet | |
+| Scrambling one system at a time, 3 seeds each, by giving every stage that system's channels from another random stage. Teamcenter costs the most, dropping recall to 25 to 32% (65%). D365 costs a few points (55%). Opcenter costs the least, under 3 points (55%), even though attribution put it on top, which would mean its attribution share was inflated by having three channels. All 21 runs take about 25 to 35 minutes | Not run yet | |
 
 ### Learned
 - 
