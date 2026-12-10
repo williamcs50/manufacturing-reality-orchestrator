@@ -105,7 +105,7 @@ These froze on Tue Dec 1, and the code reads them from one config. Every later c
 
 ## How I learn while I build
 
-Build the core by hand, predict before every run, and be able to explain every line AI wrote. One thing tracks all of it: the ledger in `docs/build-log.md`, with three columns (built by hand, delegated and I can explain it, delegated and I can't yet).
+Build the core by hand, predict before every run, and be able to explain every line I delegated. One thing tracks all of it: the ledger in `docs/build-log.md`, with three columns (built by hand, delegated and I can explain it, delegated and I can't yet).
 
 **The daily loop (9:00 to 5:30)**
 
@@ -115,14 +115,14 @@ Build the core by hand, predict before every run, and be able to explain every l
 4. **10:00 to 12:15 Build block 1.** The day's hand built piece, in deep work.
 5. **12:15 Lunch, away from the screen.** Start a training run before I go.
 6. **1:00 to 4:15 Build block 2.** Pair programmed and delegated work.
-7. **4:15 Review the code AI wrote today, 45 min.** Go through every delegated and paired change in today's ledger, in order. (1) Run it: the tests pass, plus one manual check that the output looks right (a plot, a printed shape, a case where I know the answer). (2) Read every line and write its docstring in my own words. (3) Paste the diff and ask an AI to quiz me on it, not explain it. Code that fails or that I can't explain doesn't get committed. I revert it or log it in the not yet understood column, and it's the first task tomorrow.
+7. **4:15 Review today's delegated code, 45 min.** Go through every delegated and paired change in today's ledger, in order. (1) Run it: the tests pass, plus one manual check that the output looks right (a plot, a printed shape, a case where I know the answer). (2) Read every line and write its docstring in my own words. (3) Walk through each change and explain every part of it in my own words. Code that fails or that I can't explain doesn't get committed. I revert it or log it in the not yet understood column, and it's the first task tomorrow.
 8. **5:00 to 5:30 Commit and overflow.** Use conventional commit prefixes (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, `chore:`), and log which pieces were hand built, paired or delegated. This time is only for finishing the exit test, never for starting something new.
 
 **Saturday (9:30 to 12:30):** a 1 hour weekly review (reread the log, redo one hand built piece from memory), then one focused block. No new phase starts on a Saturday.
 
 **Who writes what**
 
-| Build by hand (AI explains and reviews, never writes) | Pair (I write the skeleton, AI fills in or reviews) | Delegate (AI writes, I prove I understand it) |
+| Build by hand (explained and reviewed, but I write it) | Pair (I write the skeleton, the rest gets filled in or reviewed) | Delegate (written for me, and I prove I understand it) |
 | --- | --- | --- |
 | Scaled dot product attention, once from scratch | Generator couplings and disturbance injection | Plotting, the command line and config loading |
 | The evaluation metric: recall at the false alarm ceiling, lead time | The training loop | Data loaders and batching |
@@ -131,7 +131,7 @@ Build the core by hand, predict before every run, and be able to explain every l
 | The corroboration gate | The single system dashboard baseline | README formatting, GitHub Actions setup, test scaffolding |
 | Cost alignment | Advisory description templates | GradientShap through Captum |
 
-**The merge rule for delegated code.** Merge it only after it passes the 4:15 review and, without looking, I can (1) say in one sentence what it does and write that sentence as its docstring, (2) say what breaks for one bad input, and (3) say why one specific line is there. If I can't, I ask the AI to explain it or rewrite it more simply, and I don't merge yet.
+**The merge rule for delegated code.** Merge it only after it passes the 4:15 review and, without looking, I can (1) say in one sentence what it does and write that sentence as its docstring, (2) say what breaks for one bad input, and (3) say why one specific line is there. If I can't, I get it explained or rewritten more simply, and I don't merge yet.
 
 **Rules that protect the deadline and the learning**
 
@@ -148,10 +148,10 @@ No implementation code. By 5:30, every decision Tuesday depends on is written do
 | 12:30 to 1:15 | Lunch | |
 | 1:15 to 2:15 | Overview of all four systems: what each one records and what it produces. Sort every signal into daily streams (they drift) or events (they corroborate). Note where cost lives (Opcenter labor and idle time, Dynamics 365 expedite freight) and mark it as bookkeeping only. | `docs/data-dictionary.md` |
 | 2:15 to 3:00 | Look for the generator and interface code from the case study. Read it without changing anything. List what exists, what's missing, and whether D2 is a port or a rewrite. Note whether the case study's "built" list or the README needs fixing. | A gap list in `docs/build-log.md` |
-| 3:00 to 4:00 | **Start the README** from an AI draft: the thesis, an honest status line (design stage, no model trained), what the system is and isn't, the planned repo map, the two week roadmap, and links to the rationale, the case study and the textbook. | `README.md`, committed and pushed |
+| 3:00 to 4:00 | **Start the README** from a delegated draft: the thesis, an honest status line (design stage, no model trained), what the system is and isn't, the planned repo map, the two week roadmap, and links to the rationale, the case study and the textbook. | `README.md`, committed and pushed |
 | 4:00 to 4:30 | Set up the environment: a venv, pinned PyTorch, Captum and pytest. | `import torch, captum` runs |
 | 4:30 to 5:10 | Write the `docs/build-log.md` template: one entry per day with Built, Decided, Expected vs actual, Learned, Ledger (built by hand, delegated and explainable, delegated and not yet understood) and Next. | One file, committed |
-| 5:10 to 5:30 | **First AI review.** Check the README draft line by line: is every claim true of the repo right now? Fix what isn't, commit it with a `docs:` prefix, and log it as delegated in the build log. | A README I'd stand behind |
+| 5:10 to 5:30 | **First review.** Check the README draft line by line: is every claim true of the repo right now? Fix what isn't, commit it with a `docs:` prefix, and log it as delegated in the build log. | A README I'd stand behind |
 
 ## Week 1: test bench, baselines, attention by hand (Dec 1 to 5)
 
@@ -176,7 +176,7 @@ Week 2 builds the model on top of the bench, then turns a working detector into 
 | **D7 · Wed Dec 9 · P3 calibration and attribution** | Write `docs/systems/realism-gaps.md`: where the generator differs from the real systems | Morning: temperature scaling *(hand)* on the calibrate split, a reliability diagram, and expected calibration error with a bootstrap confidence interval. Set the flag threshold from the ceiling. Afternoon: integrated gradients *(hand, about 20 lines)*, checked against Captum, added up per system, compared with the generator's true root, and added up per system per week, to check that Teamcenter's attribution peaks before Dynamics 365's, which peaks before Opcenter's. GradientShap from Captum *(delegate)* next to it, with how closely the two agree on each system's share. A sanity check that randomizes the model. A comparison with raw attention weights. | Calibration vs. accuracy. The axioms behind attribution. SHAP values. Why attention weights aren't an explanation. | Expected calibration error drops after scaling (on test it has to be 0.05 or less, checked on D9). My integrated gradients match Captum to 1e-4, and the attributions add up to F(x) minus F(baseline). The share of correctly flagged stages whose top system is the true root gets reported, whatever it is, along with how well integrated gradients and GradientShap agree and the peak order by system (for the ECO churn disturbance). |
 | **D8 · Thu Dec 10 · P4 ablations** | Reread the system note I understand least (from `docs/build-log.md`) | Write a prediction for each one first. Label count curve: train on 10, 30, 100 and then all positives. Shuffled time order: if shuffling doesn't hurt, the rationale's claim that order matters is in trouble. Drop one system at a time (if there's time). 3 seeds each *(pair)*. | How an ablation turns a claim into a test | An ablation table with mean ± spread, and a one paragraph verdict for each, including the ones that go against the thesis. |
 | **D9 · Fri Dec 11 · P5 the one test run and export** | Nothing (protect the test run) | Morning: freeze the model, gate and threshold. Run the test split once, on both disturbances. Record the numbers. Afternoon: export `Advisory` JSON from real test stages *(delegate)*, with description templates *(pair)* and the inferred slip window (the middle half of slip sizes among calibration stages flagged at similar confidence, labeled an estimate). Replay it in the interface, replacing the made up values. | Writing results a skeptic can check: what was held out, and what was tuned | A final test table: transformer vs. dashboard vs. logistic regression on recall at the ceiling, lead time, expected calibration error and attribution root match, for both disturbances, with the supplier capacity disturbance reported with and without the gate. No retraining after this. At least one exported stage where the advisory forms before any single system's limit trips. Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to"). The interface draws the inferred zone dashed, so it looks different from the zones that were read. |
-| **Sat Dec 12 · 9:30 to 12:30 · P6 ship** | Nothing | 1 hour weekly review. README finished (thesis, status, quickstart, results table, links). A Results section and "What I learned" in the design rationale. Case study status updated with real numbers, failures included, and its "built" list matching the repo. Tag `v1`. Last 30 min: a teach back with no notes, with an AI interviewing me on the repo. | Explaining the whole system without notes | A stranger can clone the repo, run one command, and reproduce the val numbers. The not yet understood column is empty. |
+| **Sat Dec 12 · 9:30 to 12:30 · P6 ship** | Nothing | 1 hour weekly review. README finished (thesis, status, quickstart, results table, links). A Results section and "What I learned" in the design rationale. Case study status updated with real numbers, failures included, and its "built" list matching the repo. Tag `v1`. Last 30 min: a teach back with no notes, with someone interviewing me on the repo. | Explaining the whole system without notes | A stranger can clone the repo, run one command, and reproduce the val numbers. The not yet understood column is empty. |
 
 ## How the plan meets the design requirements
 

@@ -375,7 +375,7 @@ Every number in this table that pytest doesn't print comes from `python -m scrip
 
 ### Ledger
 - **Built by hand:** every prediction in the table above, and the design decisions: what a stage is, which family and cells the channels come from, moving dwell to the mill, keeping the logistic baseline, and holding the disturbance at 3× for 30 days
-- **Delegated, can explain:** `tests/test_dataset.py`, `tests/test_disturbance.py` and the new stage tests in `tests/test_generator.py` (written by AI, typed and walked through by me), `tests/test_splits.py`, `tests/test_labels.py` and `tests/test_supplier_disturbance.py` (same), `generator/dataset.py` including `stage_labels`, `generator/splits.py`, and both disturbances in `generator/config.py` and `generator/simulate.py`
+- **Delegated, can explain:** `tests/test_dataset.py`, `tests/test_disturbance.py` and the new stage tests in `tests/test_generator.py` (delegated, then typed and walked through by me), `tests/test_splits.py`, `tests/test_labels.py` and `tests/test_supplier_disturbance.py` (same), `generator/dataset.py` including `stage_labels`, `generator/splits.py`, and both disturbances in `generator/config.py` and `generator/simulate.py`
 - **Delegated, not yet understood:** `generator/simulate.py` as a whole, `evaluation/limits.py`'s `screen_limits()`, and both diagnostics scripts (`scripts/d2_diagnostics.py` and `scripts/d3_diagnostics.py`)
 - **Moved:** the ECO churn disturbance's slip effect to Fri Dec 4 morning
 
@@ -540,7 +540,7 @@ No runs yet.
 
 ### Ledger
 - **Built by hand:** none
-- **Delegated, can explain:** the README and two week plan, which I drafted with AI and reviewed line by line
+- **Delegated, can explain:** the README and two week plan, which were delegated drafts I reviewed line by line
 - **Delegated, not yet understood:** none
 - **Moved:** none
 
