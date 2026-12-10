@@ -415,7 +415,7 @@ Every number in this table that pytest doesn't print comes from `python -m scrip
 - A cost effect means daily cost above 2 standard deviations on at least half the days in the window. The preregistration now says exactly that
 - The cut is on and off through an `active_share` field drawn from the seed. The test uses 0.75, which keeps it above `min_day_share`, and its window starts 5 days late to give the shortage time to reach assembly
 - Each part of the generator has its own random stream, so the flow check doesn't need a made up margin
-- Little's law counting: WIP is measured at the end of the day, and time in cell is completion day minus arrival day
+- Little's law counting: work in progress is measured at the end of the day, and time in cell is completion day minus arrival day
 - Dec 3 fixes to the cost and supply model: expedite freight only counts units blocked by a missing part, suppliers have a capacity that the supply cut lowers so planning can't order around it, idle time is charged at the crew's real cost per slot, and assembly's crew output is steadier
 - Setting the variance → dwell lag to the measured value was wrong, since the measurement kept moving. It's back to the designed 5
 - The two remaining failures are marked `xfail(strict=True)` with the finding as the reason, and I stopped there instead of tuning the generator to pass
@@ -426,7 +426,7 @@ I wrote these before the first run.
 | Expected | Actual | Why |
 | --- | --- | --- |
 | 8 of 12 generator tests pass. The plumbing tests pass, but one Little's law cell and two of the emergent tests miss | 10 of 12. `test_variance_to_dwell_lag` and `test_starved_cell_cost_rises_inside_limits` failed | Off by 2. All 4 Little's law cells passed, and the two misses were the two emergent tests I expected |
-| Little's law error under 5% in the worst cell, as long as the counting rule holds | Worst was assembly at 0.8%. Cells 0, 1 and 2 were 0.4%, 0.4% and 0.0% | Right. The end of day WIP rule and completion minus arrival line up by design, so the only error left comes from the start and end of the run |
+| Little's law error under 5% in the worst cell, as long as the counting rule holds | Worst was assembly at 0.8%. Cells 0, 1 and 2 were 0.4%, 0.4% and 0.0% | Right. The end of day work in progress rule and completion minus arrival line up by design, so the only error left comes from the start and end of the run |
 | Lags of 5 (±1) for ECO → requalification and requalification → variance, and 7 to 9 for variance → assembly dwell, since parts wait at machining on the way to assembly | 6, 5 and 9 | Right on all three. The two scheduled lags landed within a day. The flow lag landed at 9, which is past the test's ±2, so my designed 5 doesn't match the line I actually built |
 | The starved cell test fails on cost. Losing about 8% of parts isn't enough to push cost 2 standard deviations above normal on most days | Failed on cost: only 9% of window days were above 2 standard deviations, and it needed 50%. Flow passed | Right. The shortage is small compared to how much assembly's cost already swings day to day |
 | The whole test file (23 `simulate` calls) takes about 2.5 s: 1.5 s of startup, about 0.5 s of generator, and some extra for building DataFrames | 2.32 s | Right, within 0.2 s |
@@ -440,7 +440,7 @@ To reproduce these numbers (pytest only prints them when a test fails), run `pyt
 ### Learned
 - I broke `test_control_limits` on purpose by switching to `ddof=0`, watched it fail (1.990 instead of 2.000), and switched it back. If I've never seen a test fail, I don't actually know it's testing anything
 - Lags I schedule land where I put them. Lags that come out of the flow don't. Both scheduled lags hit, and the flow lag came in 4 days late
-- Little's law comes out almost exact as long as WIP and time in cell are counted the same way. The counting rule mattered more than the simulation itself
+- Little's law comes out almost exact as long as work in progress and time in cell are counted the same way. The counting rule mattered more than the simulation itself
 - Giving each part of the generator its own random stream means the starved and nominal runs only differ where the cut actually hits, so the comparison is fair without a made up margin
 - Measuring before fixing paid off. The diagnostics script showed planning was quietly making up for the cut, which I wouldn't have guessed from the test output
 - A number that moves every time I change something unrelated isn't a property of the system. The lag went 9, 21, 18 while the real transit stayed around 3 days
