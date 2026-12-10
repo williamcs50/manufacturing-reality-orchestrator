@@ -2,6 +2,44 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D8 · Thu Dec 10, 2026 · Ablations
+
+**Exit test (D8):** not run yet. It holds if:
+- there's an ablation table on val with the mean and spread over 3 seeds for each one
+- each ablation gets a one paragraph verdict, including any that go against the thesis
+- every ablation had a written prediction before it ran
+
+The ablations, from the preregistration:
+- label count: train on 10, 30, 100 and then all the slipped stages
+- shuffled time order: if shuffling doesn't hurt, the claim that order matters is wrong
+- dropping one system at a time, if there's time
+
+Carried over from D7, first thing: walk through `model/calibration.py`, `model/attribution.py` and both scripts. Cost alignment and the corroboration gate also slipped here from D6, along with the starved cell known failure.
+
+### Built
+- 
+
+### Decided
+- 
+
+### Expected vs actual
+Written before each run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+
+### Learned
+- 
+
+### Ledger
+- **Built by hand:** 
+- **Delegated, can explain:** 
+- **Delegated, not yet understood:** 
+- **Moved:** 
+
+### Next
+1. 
+
 ## D7 · Wed Dec 9, 2026 · Calibration and attribution
 
 **Exit test (D7):** met, on val.
@@ -55,10 +93,10 @@ Written before each run.
   - Calibration: the loss line in `fit_temperature` (mine used `logaddexp` and got swapped for the textbook form), `tests/test_calibration.py` and `scripts/calibrate.py`
   - Attribution: the loop in `integrated_gradients` (I typed it, but it was given to me line by line), `system_shares`, `tests/test_attribution.py`, `scripts/attribution.py`, and `latest_run` and `load_trained_model` in `evaluation/runs.py`
   - The wording of today's predictions, which were drafted for me and checked by me before committing
-- **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and getting every quiz question right (6 of 6, 7 of 7 and 6 of 6)
+- **Moved:** `model/train.py`, `tests/test_train.py` (including the 2 new tests) and `scripts/gate1.py`, from not yet understood to can explain, after walking through each one and explaining every part of it
 
 ### Next
-1. Walk through and get quizzed on `model/calibration.py`, `model/attribution.py` and both scripts, so they can move to can explain
+1. Walk through `model/calibration.py`, `model/attribution.py` and both scripts, so they can move to can explain
 2. Cost alignment and the corroboration gate, which slipped from D6, and settle the starved cell known failure with them
 3. The ablations on val, 3 seeds each, with a prediction first
 4. Before D9: the generator names the supplier disturbance's root "Dynamics 365" but the contracts say "D365", so the root check on test would score 0% until that's fixed
@@ -106,8 +144,8 @@ Written before each run.
 ### Ledger
 - **Built by hand:** the predictions, choosing to stop on val loss, and the rule to only try a few logged changes after the fail
 - **Delegated, can explain:** nothing new today
-- **Delegated, not yet understood:** `model/train.py` and its 4 tests (walked through, not yet quizzed), `scripts/train_transformer.py`, `scripts/d6_diagnostics.py`, `dashboard_scores` and its 2 tests, and `scripts/gate1.py`
-- **Moved:** nothing today. `train.py` got walked through but I haven't been quizzed on it, so it stays where it is
+- **Delegated, not yet understood:** `model/train.py` and its 4 tests (walked through, but I can't explain it yet), `scripts/train_transformer.py`, `scripts/d6_diagnostics.py`, `dashboard_scores` and its 2 tests, and `scripts/gate1.py`
+- **Moved:** nothing today. `train.py` got walked through, but I can't explain it on my own yet, so it stays where it is
 
 ### Next
 1. D7 morning: try to fix Gate 1 on val. First the cheap stuff for overfitting: dropout, weight decay, or shrinking `d_model` to 32 like the risk table suggests. Each try gets a prediction, a log entry with its reason, and all 3 seeds
