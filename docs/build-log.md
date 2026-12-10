@@ -4,10 +4,20 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D8 · Thu Dec 10, 2026 · Ablations
 
-**Exit test (D8):** not run yet. It holds if:
-- there's an ablation table on val with the mean and spread over 3 seeds for each one
-- each ablation gets a one paragraph verdict, including any that go against the thesis
-- every ablation had a written prediction before it ran
+**Exit test (D8):** met. Every ablation had a prediction committed before it ran, and each one gets its verdict in the Why column below, including the ones that go against the thesis. Recall at the 5% ceiling on val, mean over seeds 0, 1 and 2, with the lowest and highest seed:
+
+| Ablation | Recall | Lowest to highest | Change |
+| --- | --- | --- | --- |
+| Baseline, all 857 slips | 40.2% | 37.4 to 41.9% | |
+| 10 slips | 23.2% | 19.4 to 27.7% | −17.0 |
+| 30 slips | 28.2% | 23.2 to 31.6% | −12.0 |
+| 100 slips | 32.0% | 28.4 to 34.2% | −8.2 |
+| Shuffled day order | 35.3% | 32.9 to 40.0% | −4.9 |
+| D365 scrambled | 40.6% | 38.7 to 41.9% | +0.4 |
+| Opcenter scrambled | 32.7% | 32.3 to 32.9% | −7.5 |
+| Teamcenter scrambled | 36.8% | 33.5 to 40.6% | −3.4 |
+
+Source: `python -m scripts.ablations`. With 155 slips in val, a single seed's recall is uncertain by about 8 points either way, so only the label count trend and the Opcenter drop are clearly bigger than the noise
 
 The ablations, from the preregistration:
 - label count: train on 10, 30, 100 and then all the slipped stages
@@ -17,9 +27,10 @@ The ablations, from the preregistration:
 Carried over from D7, first thing: walk through `model/calibration.py`, `model/attribution.py` and both scripts. Cost alignment and the corroboration gate also slipped here from D6, along with the starved cell known failure.
 
 ### Built
-- 
+- `model/ablations.py`: three transforms for the ablations. `keep_slips` keeps every stage that didn't slip and a random handful of slips, `shuffle_days` shuffles each window's days with all 6 channels of a day kept together, and `scramble_system` gives every stage one system's channels from another random stage. 11 tests, committed red first. `scripts/ablations.py` trains all 3 seeds for each one and prints the table, saving each run as `ablation-<name>` so the baseline runs stay the ones everything else reads
 
 ### Decided
+- Dropping a system scrambles its channels between stages instead of setting them to the train mean. A constant channel has a standard deviation of 0, so normalizing would divide by zero. Scrambling keeps the values and their spread real and only breaks their link to the label
 - The gate only looks for requalifications on family 0. That's the family the model's channels come from and where both disturbances hit. Every stage uses all 3 families, and across all 3 a requalification lands in almost every window, so the gate would pass nearly everything and filter nothing
 - The gate's window is the last W days up to the prediction day, with W picked on val from 5, 10, 20, 30 and 60. The rule, written before looking: take the W with the highest share of passed flags that actually slip, as long as the gate still keeps at least half of the slips the transformer caught. Without that floor, a tiny window that passes almost nothing could win just by looking precise
 - Cost alignment uses the same window as the gate, so every piece of evidence in an advisory covers the same days
@@ -30,9 +41,9 @@ Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| Label count, 3 seeds each, recall at the 5% ceiling on val against the baseline's 40.2% average. With 10 slips, recall falls to around 15 to 30%, about the dashboard's level or below, since `pos_weight` jumps to about 900 and 10 stages dominate the loss (70% sure). With 30 slips it lands at 25 to 35% (55%). With 100 slips it's within 5 points of the baseline (50%). If 10 and 30 fall apart, the preregistration makes pretraining the first thing after v1 | Not run yet | |
-| Shuffled time order, 3 seeds, with every window's days shuffled in both train and val. Recall drops less than 5 points (60% sure). That would go against the thesis, but most of the signal sits in `eco_churn`, a 20 day trailing count, and in `receipt_lateness` levels, and both survive shuffling, since the values stay and only their order is lost | Not run yet | |
-| Scrambling one system at a time, 3 seeds each, by giving every stage that system's channels from another random stage. Teamcenter costs the most, dropping recall to 25 to 32% (65%). D365 costs a few points (55%). Opcenter costs the least, under 3 points (55%), even though attribution put it on top, which would mean its attribution share was inflated by having three channels. All 21 runs take about 25 to 35 minutes | Not run yet | |
+| Label count, 3 seeds each, recall at the 5% ceiling on val against the baseline's 40.2% average. With 10 slips, recall falls to around 15 to 30%, about the dashboard's level or below, since `pos_weight` jumps to about 900 and 10 stages dominate the loss (70% sure). With 30 slips it lands at 25 to 35% (55%). With 100 slips it's within 5 points of the baseline (50%). If 10 and 30 fall apart, the preregistration makes pretraining the first thing after v1 | Two of three right. With 10 slips recall was 23.2% (19.4 to 27.7% across seeds), and with 30 it was 28.2% (23.2 to 31.6%), both inside my ranges. With 100 it was 32.0% (28.4 to 34.2%), 8.2 points under the baseline's 40.2%, so the within 5 points call was wrong. The best epoch was often 1 with few slips. Source: `python -m scripts.ablations labels` | Recall climbs steadily with more slips (23, 28, 32, then 40%) and never really falls apart, but even 100 slips leaves a big gap. The model needs most of its 857 examples. That makes pretraining worth trying after v1, even though the preregistration's falls apart trigger wasn't clearly hit. With so few slips, the model learns what it can in one epoch and then starts memorizing them |
+| Shuffled time order, 3 seeds, with every window's days shuffled in both train and val. Recall drops less than 5 points (60% sure). That would go against the thesis, but most of the signal sits in `eco_churn`, a 20 day trailing count, and in `receipt_lateness` levels, and both survive shuffling, since the values stay and only their order is lost | Right on the average, but it hides a split. Recall was 35.3% (32.9 to 40.0%), a drop of 4.9 points. Seed 0 actually went up, from 37.4 to 40.0%, while seeds 1 and 2 both fell about 9 points, to 32.9%. Source: `python -m scripts.ablations shuffle` | Order helps on two seeds out of three, by a fair amount, but not reliably. That's weaker than the thesis claims, since most of what the model uses survives shuffling. It isn't proof that order doesn't matter either. With 155 slips in val, a 5 point average change is inside the noise |
+| Scrambling one system at a time, 3 seeds each, by giving every stage that system's channels from another random stage. Teamcenter costs the most, dropping recall to 25 to 32% (65%). D365 costs a few points (55%). Opcenter costs the least, under 3 points (55%), even though attribution put it on top, which would mean its attribution share was inflated by having three channels. All 21 runs take about 25 to 35 minutes | Wrong on all three. Scrambling Opcenter cost the most: 32.7% (32.3 to 32.9%), 7.5 points down, with every seed below the baseline's lowest seed. Teamcenter cost 3.4 points, at 36.8% (33.5 to 40.6%), not the 25 to 32% I expected. D365 cost nothing, at 40.6% (38.7 to 41.9%). All 21 runs took about 40 minutes. Source: `python -m scripts.ablations` | I had the systems backwards. Opcenter is the one result here that's clearly real, since all three seeds moved together, so its top spot in yesterday's attribution wasn't just from having three channels. D365 adds nothing the model can't get elsewhere, probably because late receipts already show up downstream in Opcenter's dwell and work in progress. Teamcenter's root signal helps, but less than the downstream symptoms do |
 
 ### Learned
 - 
