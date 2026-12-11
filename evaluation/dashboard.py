@@ -5,6 +5,8 @@ import numpy as np
 
 from evaluation.harness import flag_threshold
 
+DASHBOARD_KIND = "ewma"
+
 
 @dataclass(frozen=True)
 class Dashboard:

@@ -16,6 +16,7 @@ CONFIG = GeneratorConfig()
 FAMILY = CONFIG.critical_family
 CELL_NAMES = ("receiving", "machining", "heat treat", "assembly")
 MILL, ASSEMBLY = CELL_NAMES[CONFIG.mill_cell], CELL_NAMES[CONFIG.n_cells - 1]
+ZONES_READ_FROM = [CELL_NAMES[0], MILL, ASSEMBLY]
 PLACES = {
     "eco_churn": f"{CHANNEL_SYSTEMS['eco_churn']}: engineering changes on family {FAMILY}",
     "receipt_lateness": f"{CHANNEL_SYSTEMS['receipt_lateness']}: family {FAMILY} receipts from its supplier",

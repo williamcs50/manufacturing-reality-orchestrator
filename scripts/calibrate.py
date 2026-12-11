@@ -19,13 +19,12 @@ from evaluation.harness import N_RESAMPLES, bootstrap_ci, flag_threshold
 from evaluation.runs import latest_run, load_trained_model, require_same_setup
 from generator.config import GeneratorConfig
 from generator.loader import Stages, config_fingerprint, load_split, normalize
-from model.calibration import calibrated_probabilities, expected_calibration_error, fit_temperature
+from model.calibration import N_BINS, calibrated_probabilities, expected_calibration_error, fit_temperature
 
 CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
 LEVEL = load()["evaluation"]["bootstrap_ci"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
-N_BINS = 10
 
 
 def score(run_dir: Path, stages: Stages) -> np.ndarray:

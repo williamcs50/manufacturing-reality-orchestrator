@@ -28,6 +28,7 @@ from contracts.config import load
 from evaluation.harness import first_flag_index
 from evaluation.runs import RUNS_DIR
 from export.advisories import (
+    ZONES_READ_FROM,
     cost_effect_entries,
     describe,
     forms_before_limits,
@@ -57,7 +58,6 @@ SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 SEED = 0
 COPIES = list(DISTURBANCES)
 NEIGHBORS = 30
-ZONES_READ_FROM = ["receiving", "machining", "assembly"]
 OUTPUT = Path(__file__).resolve().parent.parent / "ui" / "advisories.json"
 
 

@@ -1,6 +1,8 @@
 """Temperature scaling for the slip transformer, after undoing the shift pos_weight puts on its logits."""
 import numpy as np
 
+N_BINS = 10
+
 
 def remove_pos_weight_shift(logits: np.ndarray, pos_weight: float) -> np.ndarray:
     """Subtracts log(pos_weight), the amount the weighted loss pushed every logit up."""
@@ -41,7 +43,7 @@ def calibrated_probabilities(logits: np.ndarray, pos_weight: float, temperature:
     return 1.0 / (1.0 + np.exp(-scaled))
 
 
-def expected_calibration_error(probabilities: np.ndarray, labels: np.ndarray, n_bins: int = 10) -> float:
+def expected_calibration_error(probabilities: np.ndarray, labels: np.ndarray, n_bins: int = N_BINS) -> float:
     """The gap between predicted and actual slip rates, averaged over equal width bins and weighted by bin size."""
     p = np.asarray(probabilities, dtype=np.float64)
     y = np.asarray(labels, dtype=np.float64)

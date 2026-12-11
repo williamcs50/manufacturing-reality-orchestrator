@@ -29,7 +29,7 @@ import torch
 from captum.attr import GradientShap
 
 from contracts.config import load
-from evaluation.dashboard import Dashboard, chart, dashboard_scores, fit_dashboard
+from evaluation.dashboard import DASHBOARD_KIND, Dashboard, chart, dashboard_scores, fit_dashboard
 from evaluation.harness import N_RESAMPLES, bootstrap_ci, first_flag_index, flag_threshold, paired_recall_difference_ci
 from evaluation.logistic import LogisticBaseline, logistic_scores, summary_features
 from evaluation.runs import RUNS_DIR, latest_run, load_trained_model, require_same_setup, save_run
@@ -50,7 +50,7 @@ from generator.loader import (
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV
 from model.attribution import integrated_gradients
-from model.calibration import calibrated_probabilities, expected_calibration_error
+from model.calibration import N_BINS, calibrated_probabilities, expected_calibration_error
 from scripts.attribution import SHAP_SAMPLES, STEPS, SYSTEMS, share_matrix, weekly_peaks
 
 CONFIG = GeneratorConfig()
@@ -59,8 +59,6 @@ LEVEL = load()["evaluation"]["bootstrap_ci"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 MIN_DAY_SHARE = load()["cost_effect"]["min_day_share"]
-DASHBOARD_KIND = "ewma"
-N_BINS = 10
 ROOTS = {"eco_churn": ROOT_SYSTEM[EcoChurnDisturbance], "supplier": ROOT_SYSTEM[SupplierCapacityDisturbance]}
 DAYS_TO_SLIP = PREDICTION_POINT + SLIP_THRESHOLD + 1
 WINDOW_DAYS = load()["timing"]["input_window_days"]

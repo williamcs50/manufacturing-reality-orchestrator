@@ -13,7 +13,7 @@ from pathlib import Path
 from evaluation.final_table import final_tables
 
 REPO = Path(__file__).resolve().parent.parent
-TEST_RUN = REPO / "runs" / "20261211-121631-test-run-s0" / "run.json"
+TEST_RUN = sorted((REPO / "runs").glob("*-test-run-s0"))[-1] / "run.json"
 BUILD_LOG = REPO / "docs" / "build-log.md"
 
 
