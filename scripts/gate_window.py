@@ -19,12 +19,13 @@ from evaluation.runs import RUNS_DIR, latest_run
 from gate.corroboration import gate_passes
 from generator.config import GeneratorConfig
 from generator.context import load_context
+from generator.dataset import WINDOW_DAYS
 from generator.loader import load_split
 
 CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
-CANDIDATE_WINDOWS = [5, 10, 20, 30, 60]
+CANDIDATE_WINDOWS = [5, 10, 20, 30, WINDOW_DAYS]
 MIN_KEPT = 0.5
 
 

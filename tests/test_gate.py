@@ -43,7 +43,7 @@ def test_several_requalifications_count_the_same_as_one() -> None:
     assert gate_passes(counts, window_days=5).tolist() == [True]
 
 
-@pytest.mark.parametrize("window_days", [0, 61])
-def test_a_window_outside_the_60_days_is_refused(window_days: int) -> None:
+@pytest.mark.parametrize("window_days", [0, WINDOW_DAYS + 1])
+def test_a_window_outside_the_days_given_is_refused(window_days: int) -> None:
     with pytest.raises(ValueError, match="window"):
         gate_passes(one_requalification(0), window_days)

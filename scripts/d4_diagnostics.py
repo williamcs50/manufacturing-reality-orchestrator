@@ -15,7 +15,7 @@ import numpy as np
 
 from contracts.config import load
 from evaluation.dashboard import dashboard_flags, first_flag_day, fit_dashboard, peaks
-from evaluation.harness import bootstrap_ci, lead_times
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, lead_times
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, calibration_windows, pick_stage, plan_disturbance, prediction_day
@@ -28,7 +28,6 @@ CHANNELS = load()["channels"]["model"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
 VAL_SEEDS = split_seeds("val")[:100]
-N_RESAMPLES = 2000
 CI_LEVEL = load()["evaluation"]["bootstrap_ci"]
 CAPACITY_EFFECTS = (0.10, 0.15, 0.20, 0.25)
 SUPPLIER_CAPACITIES = (1.25, 1.35)

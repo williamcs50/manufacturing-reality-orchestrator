@@ -49,10 +49,13 @@ from export.advisories import (
     uses_causal_words,
 )
 from gate.cost_alignment import CostBaseline
+from generator.config import GeneratorConfig
 
 CHANNELS = load()["channels"]["model"]
 SYSTEMS = load()["channels"]["systems"]
 WINDOW_DAYS = load()["timing"]["input_window_days"]
+SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
+FAMILY = GeneratorConfig().critical_family
 
 
 def filled_advisory() -> Advisory:
@@ -63,7 +66,7 @@ def filled_advisory() -> Advisory:
         p_calibrated=0.64,
         attribution_by_system={"integrated_gradients": {"Teamcenter": 0.5, "D365": 0.1, "Opcenter": 0.4}},
         gate_passed=True,
-        gate_evidence=["Epsilon3 requalification on family 0, 2 working days before the prediction day"],
+        gate_evidence=[f"Epsilon3 requalification on family {FAMILY}, 2 working days before the prediction day"],
         cost_effects=[{"cell": "assembly", "high_cost_day_share": 0.8}],
         zones_read_from=["receiving", "machining", "assembly"],
         zone_inferred_affected="assembly",
@@ -103,9 +106,10 @@ def test_high_cost_day_share_counts_only_the_window_and_only_strictly_high_days(
     )
     cell_cost = np.full((1, WINDOW_DAYS, 2), 10.0)
     cell_cost[0, :-5, 0] = 50.0
-    cell_cost[0, -5:, 0] = [13.0, 13.0, 13.0, 10.0, 10.0]
-    cell_cost[0, -5:, 1] = 12.0
-    share = high_cost_day_share(cell_cost, baseline, window_days=5, sd_above=2.0)
+    limit = 10.0 + SD_ABOVE * 1.0
+    cell_cost[0, -5:, 0] = [limit + 1, limit + 1, limit + 1, 10.0, 10.0]
+    cell_cost[0, -5:, 1] = limit
+    share = high_cost_day_share(cell_cost, baseline, window_days=5, sd_above=SD_ABOVE)
     np.testing.assert_allclose(share, [[0.6, 0.0]])
 
 
@@ -141,8 +145,8 @@ def test_gate_evidence_names_each_day_with_a_requalification_newest_first() -> N
     requalifications[-3] = 2
     requalifications[-10] = 1
     assert gate_evidence(requalifications, window_days=5) == [
-        "1 Epsilon3 requalification on family 0 on the prediction day",
-        "2 Epsilon3 requalifications on family 0, 2 working days before the prediction day",
+        f"1 Epsilon3 requalification on family {FAMILY} on the prediction day",
+        f"2 Epsilon3 requalifications on family {FAMILY}, 2 working days before the prediction day",
     ]
 
 
@@ -150,7 +154,7 @@ def test_gate_evidence_says_so_when_there_were_none() -> None:
     requalifications = np.zeros(WINDOW_DAYS, dtype=int)
     requalifications[-10] = 1
     assert gate_evidence(requalifications, window_days=5) == [
-        "No Epsilon3 requalification on family 0 in the last 5 working days"
+        f"No Epsilon3 requalification on family {FAMILY} in the last 5 working days"
     ]
 
 

@@ -13,7 +13,7 @@ import json
 import numpy as np
 
 from contracts.config import load
-from evaluation.harness import bootstrap_ci, flag_threshold
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, flag_threshold
 from evaluation.runs import RUNS_DIR, latest_run
 from gate.cost_alignment import cost_effect_cells, nominal_cost_baseline
 from generator.config import GeneratorConfig
@@ -28,7 +28,6 @@ LEVEL = load()["evaluation"]["bootstrap_ci"]
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 MIN_DAY_SHARE = load()["cost_effect"]["min_day_share"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
-N_RESAMPLES = 2000
 
 
 def affected_cells(disturbed: bool, slipped: bool) -> set[int]:

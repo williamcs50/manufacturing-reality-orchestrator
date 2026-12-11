@@ -15,7 +15,7 @@ import numpy as np
 import torch
 
 from contracts.config import load
-from evaluation.harness import bootstrap_ci, flag_threshold
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, flag_threshold
 from evaluation.runs import latest_run, load_trained_model, require_same_setup
 from generator.config import GeneratorConfig
 from generator.loader import Stages, config_fingerprint, load_split, normalize
@@ -25,7 +25,6 @@ CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
 LEVEL = load()["evaluation"]["bootstrap_ci"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
-N_RESAMPLES = 2000
 N_BINS = 10
 
 

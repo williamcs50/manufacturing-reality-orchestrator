@@ -13,7 +13,7 @@ import numpy as np
 
 from contracts.config import load
 from evaluation.dashboard import dashboard_scores, fit_dashboard
-from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, flag_threshold, paired_recall_difference_ci
 from evaluation.runs import latest_run, require_same_setup
 from generator.config import GeneratorConfig
 from generator.dataset import calibration_windows
@@ -23,7 +23,6 @@ CONFIG = GeneratorConfig()
 CEILING = load()["evaluation"]["false_alarm_ceiling"]
 LEVEL = load()["evaluation"]["bootstrap_ci"]
 TRAINING_SEEDS = load()["decisions"]["training_seeds"]
-N_RESAMPLES = 2000
 DASHBOARD_KIND = "ewma"
 
 

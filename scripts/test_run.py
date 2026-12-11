@@ -30,7 +30,7 @@ from captum.attr import GradientShap
 
 from contracts.config import load
 from evaluation.dashboard import Dashboard, chart, dashboard_scores, fit_dashboard
-from evaluation.harness import bootstrap_ci, first_flag_index, flag_threshold, paired_recall_difference_ci
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, first_flag_index, flag_threshold, paired_recall_difference_ci
 from evaluation.logistic import LogisticBaseline, logistic_scores, summary_features
 from evaluation.runs import RUNS_DIR, latest_run, load_trained_model, require_same_setup, save_run
 from gate.corroboration import gate_passes
@@ -60,7 +60,6 @@ TRAINING_SEEDS = load()["decisions"]["training_seeds"]
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 MIN_DAY_SHARE = load()["cost_effect"]["min_day_share"]
 DASHBOARD_KIND = "ewma"
-N_RESAMPLES = 2000
 N_BINS = 10
 ROOTS = {"eco_churn": ROOT_SYSTEM[EcoChurnDisturbance], "supplier": ROOT_SYSTEM[SupplierCapacityDisturbance]}
 DAYS_TO_SLIP = PREDICTION_POINT + SLIP_THRESHOLD + 1

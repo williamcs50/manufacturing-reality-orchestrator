@@ -18,7 +18,7 @@ import torch
 from captum.attr import GradientShap
 
 from contracts.config import load
-from evaluation.harness import bootstrap_ci, flag_threshold
+from evaluation.harness import N_RESAMPLES, bootstrap_ci, flag_threshold
 from evaluation.runs import latest_run, load_trained_model, require_same_setup
 from generator.config import EcoChurnDisturbance, GeneratorConfig
 from generator.dataset import ROOT_SYSTEM
@@ -36,7 +36,6 @@ ROOT = ROOT_SYSTEM[EcoChurnDisturbance]
 STEPS = 50
 SHAP_SAMPLES = 50
 DAYS_PER_WEEK = 5
-N_RESAMPLES = 2000
 RANDOM_MODEL_SEED = 1234
 
 

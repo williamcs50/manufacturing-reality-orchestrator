@@ -3,6 +3,8 @@ from collections.abc import Callable
 
 import numpy as np
 
+N_RESAMPLES = 2000
+
 
 def flag_threshold(negative_scores: np.ndarray, ceiling: float) -> float:
     """The score cutoff that flags as many non-slipping stages as the ceiling allows, and never more.
