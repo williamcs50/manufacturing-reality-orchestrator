@@ -15,21 +15,25 @@ One entry per session, newest first. Full decision entries live in [architecture
 The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so I expect it to fail here too, and it gets reported either way. The supplier capacity disturbance is the generalization result and doesn't have to pass.
 
 Still missing before test can open:
-- The logistic regression baseline, which has been listed as still to come since D4
+- ~~The logistic regression baseline, which has been listed as still to come since D4~~ Done, and level with the transformer on val (see below)
 - Test copies of the supplier capacity disturbance in the loader
 - One script, the only one that sets `MRO_OPEN_TEST_SPLIT`
 - Lead time for the transformer, which needs scoring on sliding windows. If the morning runs long, this gets cut and logged
 
 ### Built
+- `evaluation/logistic.py`: the logistic regression baseline from the preregistration. `summary_features` turns each 60 day window into 4 numbers per channel, and `fit_logistic` fits it with Newton's method in plain numpy. 12 tests, committed red first. `scripts/logistic_baseline.py` fits it on train, compares it on val with the dashboard and every transformer seed, and saves it for the test run
 
 ### Decided
+- The logistic baseline's features are each channel's mean, spread, mean over the last 10 days and slope. The preregistration only said summary features, so I picked these to cover the level, the noise, a late change and a steady drift. The 10 days lives in `evaluation/logistic.py`, and the window length and channels come from the contracts
+- It's fit with Newton's method in numpy, not scikit-learn. That avoids a new dependency for one model, needs no learning rate, and gives the same answer every time, so there's one fit instead of one per seed
+- A small L2 penalty of 1.0 on standardized features, so a feature that doesn't matter keeps a weight near 0. With 10,000 train stages it barely changes anything else
 
 ### Expected vs actual
 Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
-| The logistic baseline on val, fit once on train with 4 summary features per channel (mean, spread, last 10 days and slope), at the 5% ceiling. Recall lands between the dashboard's 34.2% and the transformer's 40.2% average, at about 30 to 38% (60% sure). Shuffling the days only cost the transformer 4.9 points, so most of what it uses is levels that summary features keep too. The transformer beats it on average by a few points, but no seed's paired interval clears 0 (65%). The biggest weights are on recent engineering change churn and on recent dwell or work in progress (55%), since the ablations showed the model leans on Opcenter and Teamcenter and not D365 | | |
+| The logistic baseline on val, fit once on train with 4 summary features per channel (mean, spread, last 10 days and slope), at the 5% ceiling. Recall lands between the dashboard's 34.2% and the transformer's 40.2% average, at about 30 to 38% (60% sure). Shuffling the days only cost the transformer 4.9 points, so most of what it uses is levels that summary features keep too. The transformer beats it on average by a few points, but no seed's paired interval clears 0 (65%). The biggest weights are on recent engineering change churn and on recent dwell or work in progress (55%), since the ablations showed the model leans on Opcenter and Teamcenter and not D365 | One of three right. Recall was 40.0% (32.2 to 47.7%), above my range and level with the transformer's 40.2% average. Against the dashboard it was +5.8 points, with a paired interval of −2.2 to +13.8. Against logistic, the transformer was −2.6, +1.9 and +1.3 points on seeds 0, 1 and 2, and every paired interval crossed 0, so that call was right. The biggest weights were the spread of work in progress (+0.98), its mean (−0.90), the mean of engineering change churn (+0.73), the mean of dwell (−0.71), recent work in progress (+0.61) and the slope of engineering change churn (+0.45). So churn and work in progress were right, but through means, spreads and slopes more than recent levels. Source: `python -m scripts.logistic_baseline` | A linear model on 24 numbers per stage does as well as the transformer on val. That's the most important result of the project so far, and it goes against the thesis. Whatever the transformer finds, a few summaries of each channel already carry it. The weights describe a shape: work in progress that's low on average but spread out and high at the end means it climbed late in the window, and churn that's high and rising. That fits the shuffle ablation too, since most of the signal is a level or a trend and not a precise order of events across systems |
 
 ### Learned
 
