@@ -6,13 +6,23 @@ from pathlib import Path
 import numpy as np
 
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
-from generator.dataset import pick_stage, plan_disturbance, plan_supplier_disturbance, stage_labels, stage_window
+from generator.dataset import (
+    WINDOW_DAYS,
+    pick_stage,
+    plan_disturbance,
+    plan_supplier_disturbance,
+    prediction_day,
+    stage_labels,
+    stage_window,
+    window_ending,
+)
 from generator.simulate import simulate
 from generator.splits import split_seeds
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / "runs" / "data"
 DISTURBED_SHARE = 0.5
 DISTURBANCES = ("eco_churn", "supplier")
+HISTORY_DAYS = 2 * WINDOW_DAYS - 1
 
 
 @dataclass(frozen=True)
@@ -113,3 +123,40 @@ def fit_normalizer(windows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def normalize(windows: np.ndarray, mean: np.ndarray, sd: np.ndarray) -> np.ndarray:
     """Standardizes each channel with the given mean and standard deviation, which should come from train."""
     return ((windows - mean) / sd).astype(np.float32)
+
+
+def build_histories(seeds: range, config: GeneratorConfig, disturbance: str = "eco_churn") -> np.ndarray:
+    """Each stage's last HISTORY_DAYS days, shaped (stages, HISTORY_DAYS, 6), ending on its prediction day.
+
+    Sliding the model's 60 day window across one gives 60 windows, so a method scored on each can be checked for
+    the first day it would have flagged, over the same 60 days the dashboard watches.
+    """
+    histories = []
+    for seed in seeds:
+        run = simulate(seed, config, disturbance=plan_for(seed, config, disturbance))
+        histories.append(window_ending(run, prediction_day(pick_stage(run, config)), config, HISTORY_DAYS))
+    return np.stack(histories).astype(np.float32)
+
+
+def load_histories(name: str, config: GeneratorConfig, disturbance: str = "eco_churn") -> np.ndarray:
+    """A split's histories, built once and then read from runs/data, in the same order as the split's stages."""
+    require_copy_exists(name, disturbance)
+    seeds = split_seeds(name)
+    path = CACHE_DIR / f"{cache_name(name, disturbance)}-history-{config_fingerprint(config)}.npz"
+    if path.exists():
+        saved = np.load(path)
+        if not np.array_equal(saved["seeds"], np.array(seeds)):
+            raise ValueError(f"the cached {name} histories cover different seeds than the {name} split")
+        return saved["histories"]
+    histories = build_histories(seeds, config, disturbance)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    np.savez(path, seeds=np.array(seeds), histories=histories)
+    return histories
+
+
+def sliding_windows(histories: np.ndarray, window_days: int) -> np.ndarray:
+    """Every window_days window in each history, oldest first, shaped (stages, windows, window_days, channels).
+
+    It's a view into histories, not a copy, so it costs no extra memory until it gets normalized.
+    """
+    return np.lib.stride_tricks.sliding_window_view(histories, window_days, axis=1).transpose(0, 1, 3, 2)

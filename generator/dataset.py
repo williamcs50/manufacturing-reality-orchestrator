@@ -43,9 +43,9 @@ def stage_window(run: Run, stage: pd.Series, config: GeneratorConfig) -> np.ndar
     return window_ending(run, prediction_day(stage), config)
 
 
-def window_ending(run: Run, last_day: int, config: GeneratorConfig) -> np.ndarray:
-    """60 days by 6 channels, in contract order, ending on last_day."""
-    days = list(range(last_day - WINDOW_DAYS + 1, last_day + 1))
+def window_ending(run: Run, last_day: int, config: GeneratorConfig, n_days: int = WINDOW_DAYS) -> np.ndarray:
+    """n_days days (60 unless asked for more) by 6 channels, in contract order, ending on last_day."""
+    days = list(range(last_day - n_days + 1, last_day + 1))
     families = run.family_daily
     family = families[families["family"] == config.critical_family].set_index("day")
     cells = run.cell_daily.set_index(["cell", "day"])

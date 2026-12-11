@@ -139,3 +139,19 @@ def lead_times(flag_days: np.ndarray, slip_days: np.ndarray) -> np.ndarray:
         raise ValueError("a flag lands after its stage's slip day")
 
     return leads
+
+
+def first_flag_index(scores: np.ndarray, threshold: float) -> np.ndarray:
+    """For scores shaped (stages, days), the first day each stage's score is at or above the threshold, or NaN.
+
+    Days are indexed from 0, oldest first. A stage whose score never reaches the threshold gets NaN.
+    """
+    scores = np.asarray(scores, dtype=float)
+
+    if scores.ndim != 2:
+        raise ValueError(f"scores must be 2D, shaped (stages, days), got {scores.ndim}D")
+
+    fired = scores >= threshold
+    first = fired.argmax(axis=1).astype(float)
+    first[~fired.any(axis=1)] = np.nan
+    return first

@@ -6,7 +6,9 @@ false alarm ceiling, set on val. For each copy of test, ECO churn and supplier c
 - recall at the frozen thresholds with 95% bootstrap intervals, and the false alarm rate those thresholds give on test
 - the paired interval of the transformer's recall minus the dashboard's, which is the final claim for ECO churn, and
   minus the logistic baseline's
-- lead time, in working days from the first flag to the slip day, for the slips each method catches
+- lead time, in working days from the first flag to the slip day, for the slips each method catches. Each method is
+  scored on every day of the 60 days before the prediction day, with the transformer and logistic regression on a
+  sliding window, and its first flag is the first day its score reaches its val threshold
 - expected calibration error of the calibrated transformer, with a 95% bootstrap interval
 - attribution on the caught disturbed slips: the share whose top system is the copy's root, how often GradientShap
   picks the same top system, and the week each system peaks
@@ -28,7 +30,7 @@ from captum.attr import GradientShap
 
 from contracts.config import load
 from evaluation.dashboard import Dashboard, chart, dashboard_scores, fit_dashboard
-from evaluation.harness import bootstrap_ci, flag_threshold, paired_recall_difference_ci
+from evaluation.harness import bootstrap_ci, first_flag_index, flag_threshold, paired_recall_difference_ci
 from evaluation.logistic import LogisticBaseline, logistic_scores, summary_features
 from evaluation.runs import RUNS_DIR, latest_run, load_trained_model, require_same_setup, save_run
 from gate.corroboration import gate_passes
@@ -36,7 +38,7 @@ from gate.cost_alignment import cost_effect_cells, nominal_cost_baseline
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
 from generator.context import load_context
 from generator.dataset import CALIBRATION_SEEDS, PREDICTION_POINT, ROOT_SYSTEM, SLIP_THRESHOLD, calibration_windows
-from generator.loader import Stages, config_fingerprint, load_split, normalize
+from generator.loader import Stages, config_fingerprint, load_histories, load_split, normalize, sliding_windows
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV
 from model.attribution import integrated_gradients
@@ -54,6 +56,8 @@ N_RESAMPLES = 2000
 N_BINS = 10
 ROOTS = {"eco_churn": ROOT_SYSTEM[EcoChurnDisturbance], "supplier": ROOT_SYSTEM[SupplierCapacityDisturbance]}
 DAYS_TO_SLIP = PREDICTION_POINT + SLIP_THRESHOLD + 1
+WINDOW_DAYS = load()["timing"]["input_window_days"]
+BATCH = 8192
 
 
 def interval(values: np.ndarray, statistic: Any = np.mean) -> dict[str, float]:
@@ -67,17 +71,44 @@ def text(result: dict[str, float]) -> str:
     return f"{result['value']:.1%} ({result['low']:.1%} to {result['high']:.1%})"
 
 
-def dashboard_lead_times(dashboard: Dashboard, windows: np.ndarray, threshold: float) -> np.ndarray:
-    """Working days from the dashboard's first flag to the slip day, or NaN for a stage it never flags.
+def lead_days(daily_scores: np.ndarray, threshold: float) -> np.ndarray:
+    """Working days from each stage's first flag to its slip day, or NaN for a stage never flagged.
 
-    The dashboard flags a stage on the first day its worst channel reaches threshold times that channel's limit. The
-    window's last day is the prediction day, and the slip day is DAYS_TO_SLIP after it.
+    daily_scores is (stages, days), with the prediction day last, and the slip day is DAYS_TO_SLIP after it.
     """
-    ratio = (np.abs(chart(windows, dashboard.mean, dashboard.sd, dashboard.kind)) / dashboard.limit).max(axis=2)
-    fired = ratio >= threshold
-    first = fired.argmax(axis=1).astype(float)
-    first[~fired.any(axis=1)] = np.nan
-    return (windows.shape[1] - 1 - first) + DAYS_TO_SLIP
+    return (daily_scores.shape[1] - 1 - first_flag_index(daily_scores, threshold)) + DAYS_TO_SLIP
+
+
+def dashboard_daily_scores(dashboard: Dashboard, windows: np.ndarray) -> np.ndarray:
+    """The dashboard's score on each day, shaped (stages, days): its worst channel's chart over that channel's limit."""
+    return (np.abs(chart(windows, dashboard.mean, dashboard.sd, dashboard.kind)) / dashboard.limit).max(axis=2)
+
+
+def transformer_daily_scores(
+    model: torch.nn.Module, mean: np.ndarray, sd: np.ndarray, histories: np.ndarray
+) -> np.ndarray:
+    """The transformer's logit for every window sliding across each history, shaped (stages, windows)."""
+    windows = sliding_windows(histories, WINDOW_DAYS)
+    flat = windows.reshape(-1, WINDOW_DAYS, windows.shape[-1])
+    logits = []
+    with torch.no_grad():
+        for start in range(0, len(flat), BATCH):
+            logits.append(model(torch.from_numpy(normalize(flat[start : start + BATCH], mean, sd))).numpy())
+    return np.concatenate(logits).reshape(windows.shape[:2])
+
+
+def logistic_daily_scores(baseline: LogisticBaseline, histories: np.ndarray) -> np.ndarray:
+    """Logistic regression's logit for every window sliding across each history, shaped (stages, windows)."""
+    windows = sliding_windows(histories, WINDOW_DAYS)
+    flat = windows.reshape(-1, WINDOW_DAYS, windows.shape[-1])
+    return logistic_scores(baseline, summary_features(flat)).reshape(windows.shape[:2])
+
+
+def lead_summary(leads: np.ndarray) -> dict[str, float]:
+    """The median lead time over caught slips with its interval, and the share flagged before the prediction day."""
+    result = interval(leads, np.median)
+    result["flagged_early"] = float((leads > DAYS_TO_SLIP).mean())
+    return result
 
 
 def calibration_error(probabilities: np.ndarray, labels: np.ndarray) -> dict[str, float]:
@@ -158,8 +189,11 @@ def evaluate_copy(
     """Every result for one copy of one split, plus each seed's raw scores for the advisory export."""
     stages: Stages = load_split(split, CONFIG, copy)
     context = load_context(split, CONFIG, copy)
+    histories = load_histories(split, CONFIG, copy)
     if not np.array_equal(context.seeds, stages.seeds):
         raise ValueError(f"the {split} {copy} context and split cover different stages")
+    if not np.allclose(histories[:, -WINDOW_DAYS:], stages.windows, rtol=1e-6):
+        raise ValueError(f"the {split} {copy} histories don't end with the split's windows")
     labels = stages.labels
     slipped = labels == 1
     window_days = frozen["window_days"]
@@ -168,7 +202,12 @@ def evaluate_copy(
     logistic_flags = (
         logistic_scores(frozen["logistic"], summary_features(stages.windows)) >= frozen["logistic_threshold"]
     )
-    dashboard_leads = dashboard_lead_times(frozen["dashboard"], stages.windows, frozen["dashboard_threshold"])
+    dashboard_leads = lead_days(
+        dashboard_daily_scores(frozen["dashboard"], stages.windows), frozen["dashboard_threshold"]
+    )
+    logistic_leads = lead_days(
+        logistic_daily_scores(frozen["logistic"], histories), frozen["logistic_threshold"]
+    )
     effects = cost_effect_cells(
         context.cell_cost, context.cell_flow, cost_baseline, window_days, SD_ABOVE, MIN_DAY_SHARE
     )
@@ -181,12 +220,12 @@ def evaluate_copy(
         "dashboard": {
             "recall": interval(dashboard_flags[slipped].astype(float)),
             "false_alarms": float(dashboard_flags[~slipped].mean()),
-            "median_lead_days": float(np.median(dashboard_leads[dashboard_flags & slipped])),
+            "lead_days": lead_summary(dashboard_leads[dashboard_flags & slipped]),
         },
         "logistic": {
             "recall": interval(logistic_flags[slipped].astype(float)),
             "false_alarms": float(logistic_flags[~slipped].mean()),
-            "lead_days": DAYS_TO_SLIP,
+            "lead_days": lead_summary(logistic_leads[logistic_flags & slipped]),
         },
         "cost_effect_on_stages_that_did_not_slip": float(any_effect[~slipped].mean()),
         "seeds": {},
@@ -197,6 +236,9 @@ def evaluate_copy(
         windows = torch.from_numpy(normalize(stages.windows, method["mean"], method["sd"]))
         with torch.no_grad():
             logits = method["model"](windows).numpy()
+        daily = transformer_daily_scores(method["model"], method["mean"], method["sd"], histories)
+        if not np.allclose(daily[:, -1], logits, atol=1e-4):
+            raise ValueError(f"seed {seed}'s sliding scores don't match its scores on the prediction day")
         flags = logits >= method["threshold"]
         caught = flags & slipped
         probabilities = calibrated_probabilities(logits, method["pos_weight"], method["temperature"])
@@ -210,7 +252,7 @@ def evaluate_copy(
         result["seeds"][seed] = {
             "recall": interval(flags[slipped].astype(float)),
             "false_alarms": float(flags[~slipped].mean()),
-            "lead_days": DAYS_TO_SLIP,
+            "lead_days": lead_summary(lead_days(daily, method["threshold"])[caught]),
             "minus_dashboard": {
                 "value": float(flags[slipped].mean() - dashboard_flags[slipped].mean()),
                 "low": dashboard_low,
@@ -240,15 +282,22 @@ def evaluate_copy(
     return result, raw
 
 
+def lead_text(lead: dict[str, float]) -> str:
+    """A lead time summary from lead_summary, in working days."""
+    return (
+        f"median lead {lead['value']:g} days ({lead['low']:g} to {lead['high']:g}), "
+        f"{lead['flagged_early']:.0%} flagged before the prediction day"
+    )
+
+
 def report(copy: str, result: dict[str, Any]) -> None:
     """Prints one copy's results."""
     print(f"\n{copy}: {result['stages']} stages, {result['slipped']} slipped")
     for name in ("dashboard", "logistic"):
         method = result[name]
-        lead = method.get("median_lead_days", method.get("lead_days"))
         print(
             f"  {name:<10} recall {text(method['recall'])}, false alarms {method['false_alarms']:.1%}, "
-            f"lead {lead:g} days"
+            f"{lead_text(method['lead_days'])}"
         )
     print(f"  cost effect on stages that didn't slip: {result['cost_effect_on_stages_that_did_not_slip']:.1%}")
     for seed, seed_result in result["seeds"].items():
@@ -256,7 +305,8 @@ def report(copy: str, result: dict[str, Any]) -> None:
         attributed, gate = seed_result["attribution"], seed_result["gate"]
         calibration = seed_result["calibration_error"]
         print(
-            f"  seed {seed}: recall {text(seed_result['recall'])}, false alarms {seed_result['false_alarms']:.1%}"
+            f"  seed {seed}: recall {text(seed_result['recall'])}, false alarms {seed_result['false_alarms']:.1%}, "
+            f"{lead_text(seed_result['lead_days'])}"
         )
         print(
             f"    minus dashboard {dashboard['value']:+.1%} ({dashboard['low']:+.1%} to {dashboard['high']:+.1%}), "
@@ -293,7 +343,10 @@ def main(dry_run: bool) -> None:
 
     frozen = frozen_methods()
     cost_baseline = nominal_cost_baseline([simulate(seed, CONFIG) for seed in CALIBRATION_SEEDS], CONFIG)
-    print(f"gate window {frozen['window_days']} days, lead time for single point methods {DAYS_TO_SLIP} days")
+    print(
+        f"gate window {frozen['window_days']} days, "
+        f"a flag on the prediction day leads the slip by {DAYS_TO_SLIP} days"
+    )
 
     results, raws = {}, {}
     for copy in copies:
