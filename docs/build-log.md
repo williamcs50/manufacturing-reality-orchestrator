@@ -14,14 +14,15 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so I expect it to fail here too, and it gets reported either way. The supplier capacity disturbance is the generalization result and doesn't have to pass.
 
-Still missing before test can open:
-- ~~The logistic regression baseline, which has been listed as still to come since D4~~ Done, and level with the transformer on val (see below)
-- Test copies of the supplier capacity disturbance in the loader
-- One script, the only one that sets `MRO_OPEN_TEST_SPLIT`
-- Lead time for the transformer, which needs scoring on sliding windows. If the morning runs long, this gets cut and logged
+What test needs before it can open:
+- [x] The logistic regression baseline, which has been listed as still to come since D4. It came out level with the transformer on val
+- [x] Test copies of the supplier capacity disturbance in the loader
+- [ ] One script, the only one that sets `MRO_OPEN_TEST_SPLIT`
+- [ ] Lead time for the transformer, which needs scoring on sliding windows. If the morning runs long, this gets cut and logged
 
 ### Built
 - `evaluation/logistic.py`: the logistic regression baseline from the preregistration. `summary_features` turns each 60 day window into 4 numbers per channel, and `fit_logistic` fits it with Newton's method in plain numpy. 12 tests, committed red first. `scripts/logistic_baseline.py` fits it on train, compares it on val with the dashboard and every transformer seed, and saves it for the test run
+- Test copies of the supplier capacity disturbance. The test split now comes in two copies built from the same 2,000 seeds: the disturbed half gets ECO churn in one and the supplier capacity disturbance in the other, and the nominal half is identical in both. `plan_for` in `generator/loader.py` decides what each seed gets, and the loader and the gate's context both use it, so they always agree. The supplier copy is cached under its own name, the files already on disk keep theirs, and asking for a supplier copy of any split but test is refused. 9 tests, committed red first
 
 ### Decided
 - The logistic baseline's features are each channel's mean, spread, mean over the last 10 days and slope. The preregistration only said summary features, so I picked these to cover the level, the noise, a late change and a steady drift. The 10 days lives in `evaluation/logistic.py`, and the window length and channels come from the contracts
