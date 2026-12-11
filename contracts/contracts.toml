@@ -45,8 +45,8 @@ test = [14000, 15999]
 
 [decisions]
 sparse_routing = "eco_churn_to_model_requal_to_gate"
-# "open" until set from val on D6.
-gate_window_days = "open"
+# Picked on val on D8 and set Dec 11. It has to match runs/gate-window.json.
+gate_window_days = 5
 held_out_disturbance = "d365_supplier_capacity_loss"
 gate1_test = "paired_bootstrap_recall_difference_ci_above_zero"
 training_seeds = [0, 1, 2]
