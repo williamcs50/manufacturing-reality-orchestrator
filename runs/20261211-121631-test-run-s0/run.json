@@ -1,0 +1,536 @@
+{
+  "name": "test-run",
+  "seed": 0,
+  "contracts": {
+    "channels": {
+      "model": [
+        "receipt_lateness",
+        "receipt_variance",
+        "dwell",
+        "cycle_time",
+        "wip",
+        "eco_churn"
+      ],
+      "systems": {
+        "receipt_lateness": "D365",
+        "receipt_variance": "D365",
+        "dwell": "Opcenter",
+        "cycle_time": "Opcenter",
+        "wip": "Opcenter",
+        "eco_churn": "Teamcenter"
+      },
+      "gate_events": [
+        "requalification"
+      ],
+      "cost": [
+        "labor",
+        "idle_time",
+        "expedite_freight"
+      ]
+    },
+    "labels": {
+      "fields": [
+        "slipped",
+        "slip_size",
+        "root",
+        "onset",
+        "affected_cells"
+      ]
+    },
+    "timing": {
+      "unit_of_prediction": "sn_x_stage",
+      "time_step": "working_day",
+      "input_window_days": 60,
+      "prediction_point_days_before_planned": 21,
+      "slip_threshold_days": 5,
+      "eco_churn_trailing_days": 20
+    },
+    "model": {
+      "blocks": 2,
+      "heads": 4,
+      "d_model": 64,
+      "pooling": "cls",
+      "loss": "bce_pos_weight",
+      "calibration": "temperature_scaling",
+      "attribution": [
+        "integrated_gradients",
+        "gradient_shap"
+      ]
+    },
+    "cost_effect": {
+      "sd_above_baseline": 2.0,
+      "min_day_share": 0.5
+    },
+    "evaluation": {
+      "false_alarm_ceiling": 0.05,
+      "primary_metric": "recall_at_ceiling",
+      "bootstrap_ci": 0.95,
+      "ece_max": 0.05
+    },
+    "splits": {
+      "train": [
+        0,
+        9999
+      ],
+      "val": [
+        10000,
+        11999
+      ],
+      "calibrate": [
+        12000,
+        13999
+      ],
+      "test": [
+        14000,
+        15999
+      ]
+    },
+    "decisions": {
+      "sparse_routing": "eco_churn_to_model_requal_to_gate",
+      "gate_window_days": "open",
+      "held_out_disturbance": "d365_supplier_capacity_loss",
+      "gate1_test": "paired_bootstrap_recall_difference_ci_above_zero",
+      "training_seeds": [
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  "metrics": {
+    "data_fingerprint": "b795469d43",
+    "transformer_runs": {
+      "0": "20261209-135501-transformer-s0",
+      "1": "20261209-135628-transformer-s1",
+      "2": "20261209-135816-transformer-s2"
+    },
+    "logistic_run": "20261211-114207-logistic-s0",
+    "window_days": 5,
+    "results": {
+      "eco_churn": {
+        "stages": 2000,
+        "slipped": 172,
+        "dashboard": {
+          "recall": {
+            "value": 0.31976744186046513,
+            "low": 0.2441860465116279,
+            "high": 0.38953488372093026
+          },
+          "false_alarms": 0.058533916849015315,
+          "lead_days": {
+            "value": 41.0,
+            "low": 35.0,
+            "high": 44.0,
+            "flagged_early": 0.9454545454545454
+          }
+        },
+        "logistic": {
+          "recall": {
+            "value": 0.4186046511627907,
+            "low": 0.3430232558139535,
+            "high": 0.4941860465116279
+          },
+          "false_alarms": 0.05306345733041575,
+          "lead_days": {
+            "value": 42.0,
+            "low": 38.5,
+            "high": 43.5,
+            "flagged_early": 0.9027777777777778
+          }
+        },
+        "cost_effect_on_stages_that_did_not_slip": 0.016958424507658644,
+        "seeds": {
+          "0": {
+            "recall": {
+              "value": 0.436046511627907,
+              "low": 0.36046511627906974,
+              "high": 0.5058139534883721
+            },
+            "false_alarms": 0.056345733041575495,
+            "lead_days": {
+              "value": 41.0,
+              "low": 39.0,
+              "high": 46.0,
+              "flagged_early": 0.96
+            },
+            "minus_dashboard": {
+              "value": 0.11627906976744184,
+              "low": 0.041414027149321325,
+              "high": 0.1923076923076923,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.017441860465116255,
+              "low": -0.030125045637093808,
+              "high": 0.06470985691573924
+            },
+            "calibration_error": {
+              "value": 0.01848285913831456,
+              "low": 0.011619430261330572,
+              "high": 0.02988831363493361
+            },
+            "attribution": {
+              "stages": 68,
+              "top_is_root": {
+                "value": 0.36764705882352944,
+                "low": 0.2647058823529412,
+                "high": 0.4852941176470588
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 0.6323529411764706,
+                "Teamcenter": 0.36764705882352944
+              },
+              "same_top_as_gradient_shap": 0.9705882352941176,
+              "peak_week": {
+                "D365": 12,
+                "Opcenter": 9,
+                "Teamcenter": 12
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.42134830355644226,
+              "hit_rate_with": 0.483146071434021,
+              "caught_slips_kept": 0.5733333333333334
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.32,
+              "low": 0.2263333333333339,
+              "high": 0.4266666666666667
+            }
+          },
+          "1": {
+            "recall": {
+              "value": 0.42441860465116277,
+              "low": 0.3546511627906977,
+              "high": 0.5
+            },
+            "false_alarms": 0.045951859956236324,
+            "lead_days": {
+              "value": 47.0,
+              "low": 42.0,
+              "high": 58.0,
+              "flagged_early": 0.958904109589041
+            },
+            "minus_dashboard": {
+              "value": 0.10465116279069764,
+              "low": 0.01839121384750222,
+              "high": 0.1918662133753777,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.005813953488372048,
+              "low": -0.06471545422902887,
+              "high": 0.07548363983759253
+            },
+            "calibration_error": {
+              "value": 0.01508477214165309,
+              "low": 0.010770788899493811,
+              "high": 0.02750776558091286
+            },
+            "attribution": {
+              "stages": 61,
+              "top_is_root": {
+                "value": 0.16393442622950818,
+                "low": 0.08196721311475409,
+                "high": 0.26229508196721313
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 0.8360655737704918,
+                "Teamcenter": 0.16393442622950818
+              },
+              "same_top_as_gradient_shap": 1.0,
+              "peak_week": {
+                "D365": 9,
+                "Opcenter": 9,
+                "Teamcenter": 12
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.46496814489364624,
+              "hit_rate_with": 0.4938271641731262,
+              "caught_slips_kept": 0.547945205479452
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.3150684931506849,
+              "low": 0.2191780821917808,
+              "high": 0.410958904109589
+            }
+          },
+          "2": {
+            "recall": {
+              "value": 0.45930232558139533,
+              "low": 0.38953488372093026,
+              "high": 0.5290697674418605
+            },
+            "false_alarms": 0.05306345733041575,
+            "lead_days": {
+              "value": 45.0,
+              "low": 40.0,
+              "high": 55.0,
+              "flagged_early": 0.9367088607594937
+            },
+            "minus_dashboard": {
+              "value": 0.1395348837209302,
+              "low": 0.05353084415584426,
+              "high": 0.22675042802111564,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.04069767441860461,
+              "low": -0.0243939847373934,
+              "high": 0.10417239010989005
+            },
+            "calibration_error": {
+              "value": 0.01291518615048868,
+              "low": 0.008900149160259186,
+              "high": 0.025569925014981766
+            },
+            "attribution": {
+              "stages": 67,
+              "top_is_root": {
+                "value": 0.11940298507462686,
+                "low": 0.04477611940298507,
+                "high": 0.208955223880597
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 0.8805970149253731,
+                "Teamcenter": 0.11940298507462686
+              },
+              "same_top_as_gradient_shap": 0.9850746268656716,
+              "peak_week": {
+                "D365": 12,
+                "Opcenter": 12,
+                "Teamcenter": 12
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.4488636255264282,
+              "hit_rate_with": 0.488095223903656,
+              "caught_slips_kept": 0.5189873417721519
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.2911392405063291,
+              "low": 0.189873417721519,
+              "high": 0.3924050632911392
+            }
+          }
+        }
+      },
+      "supplier": {
+        "stages": 2000,
+        "slipped": 285,
+        "dashboard": {
+          "recall": {
+            "value": 0.0912280701754386,
+            "low": 0.05964912280701754,
+            "high": 0.12631578947368421
+          },
+          "false_alarms": 0.02507288629737609,
+          "lead_days": {
+            "value": 41.0,
+            "low": 37.5,
+            "high": 50.5,
+            "flagged_early": 1.0
+          }
+        },
+        "logistic": {
+          "recall": {
+            "value": 0.12280701754385964,
+            "low": 0.08771929824561403,
+            "high": 0.16140350877192983
+          },
+          "false_alarms": 0.0163265306122449,
+          "lead_days": {
+            "value": 36.0,
+            "low": 33.0,
+            "high": 42.0,
+            "flagged_early": 0.8857142857142857
+          }
+        },
+        "cost_effect_on_stages_that_did_not_slip": 0.018075801749271137,
+        "seeds": {
+          "0": {
+            "recall": {
+              "value": 0.17894736842105263,
+              "low": 0.1368421052631579,
+              "high": 0.22464912280701707
+            },
+            "false_alarms": 0.018075801749271137,
+            "lead_days": {
+              "value": 41.0,
+              "low": 34.0,
+              "high": 48.0,
+              "flagged_early": 0.9215686274509803
+            },
+            "minus_dashboard": {
+              "value": 0.08771929824561403,
+              "low": 0.034599093186970534,
+              "high": 0.1412356158140594,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.05614035087719299,
+              "low": 0.014491445612933617,
+              "high": 0.09854014598540145
+            },
+            "calibration_error": {
+              "value": 0.09408990093394105,
+              "low": 0.08009034140136548,
+              "high": 0.10836577532165358
+            },
+            "attribution": {
+              "stages": 44,
+              "top_is_root": {
+                "value": 0.0,
+                "low": 0.0,
+                "high": 0.0
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 0.9772727272727273,
+                "Teamcenter": 0.022727272727272728
+              },
+              "same_top_as_gradient_shap": 1.0,
+              "peak_week": {
+                "D365": 9,
+                "Opcenter": 9,
+                "Teamcenter": 9
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.6219512224197388,
+              "hit_rate_with": 0.7200000286102295,
+              "caught_slips_kept": 0.35294117647058826
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.4117647058823529,
+              "low": 0.27450980392156865,
+              "high": 0.5490196078431373
+            }
+          },
+          "1": {
+            "recall": {
+              "value": 0.22807017543859648,
+              "low": 0.17894736842105263,
+              "high": 0.2771929824561403
+            },
+            "false_alarms": 0.023323615160349854,
+            "lead_days": {
+              "value": 41.0,
+              "low": 38.0,
+              "high": 47.0,
+              "flagged_early": 0.9076923076923077
+            },
+            "minus_dashboard": {
+              "value": 0.13684210526315788,
+              "low": 0.08424139728884256,
+              "high": 0.19285714285714284,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.10526315789473684,
+              "low": 0.05554123711340209,
+              "high": 0.15432202336564754
+            },
+            "calibration_error": {
+              "value": 0.07395217564127575,
+              "low": 0.0607780317132999,
+              "high": 0.08713204211780314
+            },
+            "attribution": {
+              "stages": 53,
+              "top_is_root": {
+                "value": 0.0,
+                "low": 0.0,
+                "high": 0.0
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 1.0,
+                "Teamcenter": 0.0
+              },
+              "same_top_as_gradient_shap": 1.0,
+              "peak_week": {
+                "D365": 9,
+                "Opcenter": 9,
+                "Teamcenter": 9
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.6190476417541504,
+              "hit_rate_with": 0.7058823704719543,
+              "caught_slips_kept": 0.36923076923076925
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.46153846153846156,
+              "low": 0.3384615384615385,
+              "high": 0.5846153846153846
+            }
+          },
+          "2": {
+            "recall": {
+              "value": 0.2736842105263158,
+              "low": 0.22105263157894736,
+              "high": 0.3263157894736842
+            },
+            "false_alarms": 0.023323615160349854,
+            "lead_days": {
+              "value": 40.5,
+              "low": 37.0,
+              "high": 46.0,
+              "flagged_early": 0.9230769230769231
+            },
+            "minus_dashboard": {
+              "value": 0.1824561403508772,
+              "low": 0.1258497769968915,
+              "high": 0.2403854529616725,
+              "passes": true
+            },
+            "minus_logistic": {
+              "value": 0.15087719298245617,
+              "low": 0.10264461891278404,
+              "high": 0.2014665942422596
+            },
+            "calibration_error": {
+              "value": 0.07848637871495338,
+              "low": 0.06525281354342194,
+              "high": 0.09212915230564336
+            },
+            "attribution": {
+              "stages": 66,
+              "top_is_root": {
+                "value": 0.0,
+                "low": 0.0,
+                "high": 0.0
+              },
+              "top_system_share": {
+                "D365": 0.0,
+                "Opcenter": 1.0,
+                "Teamcenter": 0.0
+              },
+              "same_top_as_gradient_shap": 1.0,
+              "peak_week": {
+                "D365": 9,
+                "Opcenter": 12,
+                "Teamcenter": 9
+              }
+            },
+            "gate": {
+              "hit_rate_without": 0.6610169410705566,
+              "hit_rate_with": 0.7441860437393188,
+              "caught_slips_kept": 0.41025641025641024
+            },
+            "cost_effect_on_caught_slips": {
+              "value": 0.3717948717948718,
+              "low": 0.2692307692307692,
+              "high": 0.48717948717948717
+            }
+          }
+        }
+      }
+    }
+  }
+}
