@@ -25,10 +25,11 @@ Still missing before test can open:
 ### Decided
 
 ### Expected vs actual
-Written before the test run.
+Written before each run.
 
 | Expected | Actual | Why |
 | --- | --- | --- |
+| The logistic baseline on val, fit once on train with 4 summary features per channel (mean, spread, last 10 days and slope), at the 5% ceiling. Recall lands between the dashboard's 34.2% and the transformer's 40.2% average, at about 30 to 38% (60% sure). Shuffling the days only cost the transformer 4.9 points, so most of what it uses is levels that summary features keep too. The transformer beats it on average by a few points, but no seed's paired interval clears 0 (65%). The biggest weights are on recent engineering change churn and on recent dwell or work in progress (55%), since the ablations showed the model leans on Opcenter and Teamcenter and not D365 | | |
 
 ### Learned
 
