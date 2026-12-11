@@ -49,7 +49,7 @@ The gate, at its 5 day window, as the share of the transformer's flags that actu
 | Supplier capacity | 1 | 61.9% | 70.6% | 36.9% |
 | Supplier capacity | 2 | 66.1% | 74.4% | 41.0% |
 
-Cost alignment found a cost effect on 32.0, 31.5 and 29.1% of caught ECO churn slips and 41.2, 46.2 and 37.2% of caught supplier slips, against 1.7% and 1.8% of stages that didn't slip. Source: `python -m scripts.test_run`, saved to `runs/20261211-121631-test-run-s0`.
+Cost alignment found a cost effect on 32.0, 31.5 and 29.1% of caught ECO churn slips and 41.2, 46.2 and 37.2% of caught supplier slips, against 1.7% and 1.8% of stages that didn't slip. Source: `python -m scripts.test_run`, saved to `runs/20261211-121631-test-run-s0`. To check these tables, `python -m scripts.final_table` prints them from the saved run without opening test again.
 
 What test needs before it can open:
 - [x] The logistic regression baseline, which has been listed as still to come since D4. It came out level with the transformer on val
@@ -66,6 +66,7 @@ What test needs before it can open:
 - `export/advisories.py`: the pieces of an advisory and the checks on it. The slip window, the high cost day share, the cost effect entries, the inferred zone, the gate evidence, the place to look, the description, the causal word check, the missing field check, and whether the model flagged before the dashboard. 30 tests. The first 27 ran red, but I forgot to commit them before the code, so they landed one commit after it
 - Slip sizes per stage, cached by `load_slip_sizes`, so the inferred slip window has calibrate's real slip sizes to work from. 3 tests, committed red first
 - `scripts/export_advisories.py`: an advisory for every stage seed 0 flagged on test, 178 for ECO churn and 82 for supplier capacity, written to `ui/advisories.json`. It refuses to run until the test run exists, reuses the test run's own scoring code, and stops without writing anything if any advisory fails a check
+- `scripts/final_table.py` and `evaluation/final_table.py`: print the final test table from the saved test run, in the build log's own markdown. 6 tests, committed red first, including one that fails if any row in this log stops matching the saved run
 - A fix to the place to look. The first export picked it from the single biggest channel, so 55 of the 178 ECO churn advisories said to look at Teamcenter while their description said Opcenter carried the most attribution. `top_channel_in` now picks the biggest channel within the top system, with 3 tests committed red first, and the rerun had 0 disagreements
 
 ### Decided
@@ -106,6 +107,7 @@ Written before each run.
   - Lead time: `first_flag_index` in `evaluation/harness.py` and its tests
   - The test run: `scripts/test_run.py` and the guard test in `tests/test_splits.py`
   - The export: `export/advisories.py`, `top_channel_in`, their tests and `scripts/export_advisories.py`
+  - The final table: `evaluation/final_table.py`, `scripts/final_table.py` and their tests
   - The wording of today's predictions, the dated amendment, and the description template, which were drafted for me and checked by me before committing
 - **Moved:** the interface replay, out of v1 for now
 
