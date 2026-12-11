@@ -6,8 +6,11 @@ from dataclasses import fields
 import numpy as np
 
 from contracts.advisory import Advisory
+from contracts.config import load
 from gate.cost_alignment import CostBaseline
 
+CHANNELS = load()["channels"]["model"]
+CHANNEL_SYSTEMS = load()["channels"]["systems"]
 CELL_NAMES = ("receiving", "machining", "heat treat", "assembly")
 PLACES = {
     "eco_churn": "Teamcenter: engineering changes on family 0",
@@ -87,6 +90,17 @@ def gate_evidence(requalifications: np.ndarray, window_days: int) -> list[str]:
 def look_here(channel: str) -> str:
     """Where to look for a model channel, starting with the system it comes from."""
     return PLACES[channel]
+
+
+def top_channel_in(channel_attribution: np.ndarray, system: str) -> str:
+    """The channel with the most attribution among one system's channels, so the place to look matches the system.
+
+    channel_attribution is one stage's absolute attribution per model channel, in contract order.
+    """
+    own = [i for i, channel in enumerate(CHANNELS) if CHANNEL_SYSTEMS[channel] == system]
+    if not own:
+        raise ValueError(f"the model reads no channel from {system}")
+    return CHANNELS[max(own, key=lambda i: channel_attribution[i])]
 
 
 def uses_causal_words(text: str) -> bool:

@@ -37,6 +37,7 @@ from export.advisories import (
     look_here,
     missing_fields,
     slip_window,
+    top_channel_in,
     uses_causal_words,
 )
 from gate.cost_alignment import CostBaseline, nominal_cost_baseline
@@ -52,7 +53,6 @@ from scripts.attribution import SHAP_SAMPLES, STEPS, SYSTEMS, share_matrix
 from scripts.test_run import dashboard_daily_scores, frozen_methods, transformer_daily_scores
 
 CONFIG = GeneratorConfig()
-CHANNELS = load()["channels"]["model"]
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 SEED = 0
 COPIES = ["eco_churn", "supplier"]
@@ -73,13 +73,13 @@ def calibrate_reference(method: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]
 
 
 def attributions(model: torch.nn.Module, windows: torch.Tensor) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """System shares from integrated gradients and GradientShap, and each stage's top channel by the first."""
+    """System shares from integrated gradients and GradientShap, and each channel's absolute integrated gradients."""
     ig = integrated_gradients(model, windows, torch.zeros_like(windows), STEPS)
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     shap = GradientShap(model).attribute(windows, baselines=torch.zeros(1, *windows.shape[1:]), n_samples=SHAP_SAMPLES)
-    top_channel = np.abs(ig.numpy()).sum(axis=1).argmax(axis=1)
-    return share_matrix(ig.numpy()), share_matrix(shap.detach().numpy()), top_channel
+    per_channel = np.abs(ig.numpy()).sum(axis=1)
+    return share_matrix(ig.numpy()), share_matrix(shap.detach().numpy()), per_channel
 
 
 def export_copy(
@@ -103,7 +103,7 @@ def export_copy(
     flagged = flagged[np.argsort(-probabilities[flagged], kind="stable")]
 
     windows = torch.from_numpy(normalize(stages.windows[flagged], method["mean"], method["sd"]))
-    ig_shares, shap_shares, top_channel = attributions(method["model"], windows)
+    ig_shares, shap_shares, per_channel = attributions(method["model"], windows)
     model_daily = transformer_daily_scores(method["model"], method["mean"], method["sd"], histories[flagged])
     model_first = first_flag_index(model_daily, method["threshold"])
     dashboard_first = first_flag_index(
@@ -133,7 +133,7 @@ def export_copy(
                 cost_effects=cost_effect_entries(effects[i], high_share[i]),
                 zones_read_from=ZONES_READ_FROM,
                 zone_inferred_affected=inferred_zone(effects[i], high_share[i]),
-                look_here=look_here(CHANNELS[int(top_channel[i])]),
+                look_here=look_here(top_channel_in(per_channel[i], top_system)),
                 description=describe(
                     p,
                     top_system,
