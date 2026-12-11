@@ -2,6 +2,43 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## D9 · Fri Dec 11, 2026 · The one test run and export
+
+**Exit test (D9):** not yet. From the plan:
+- A final test table of the transformer against the dashboard and logistic regression, on recall at the 5% ceiling, lead time, expected calibration error and attribution root match, for both disturbances
+- The supplier capacity disturbance reported with and without the gate
+- No retraining after the test run
+- At least one exported stage where the advisory forms before any single system's limit trips
+- Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to")
+- The interface draws the inferred zone dashed, so it looks different from the zones that were read
+
+The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so I expect it to fail here too, and it gets reported either way. The supplier capacity disturbance is the generalization result and doesn't have to pass.
+
+Still missing before test can open:
+- The logistic regression baseline, which has been listed as still to come since D4
+- Test copies of the supplier capacity disturbance in the loader
+- One script, the only one that sets `MRO_OPEN_TEST_SPLIT`
+- Lead time for the transformer, which needs scoring on sliding windows. If the morning runs long, this gets cut and logged
+
+### Built
+
+### Decided
+
+### Expected vs actual
+Written before the test run.
+
+| Expected | Actual | Why |
+| --- | --- | --- |
+
+### Learned
+
+### Ledger
+- **Built by hand:**
+- **Delegated, can explain:**
+- **Delegated, not yet understood:**
+
+### Next
+
 ## D8 · Thu Dec 10, 2026 · Ablations
 
 **Exit test (D8):** met. Every ablation had a prediction committed before it ran, and each one gets its verdict in the Why column below, including the ones that go against the thesis. Recall at the 5% ceiling on val, mean over seeds 0, 1 and 2, with the lowest and highest seed:
