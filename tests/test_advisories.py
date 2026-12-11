@@ -16,6 +16,9 @@ The interface these tests expect from export/advisories.py:
   into one sentence per day in the window that had any, newest first, or one sentence saying there were none
 - look_here(channel) names the place to look for a model channel, starting with its system, and raises KeyError for
   a channel the model doesn't read
+- top_channel_in(channel_attribution, system) takes one stage's absolute attribution per model channel, in contract
+  order, and names the channel with the most attribution among that system's channels, so the place to look always
+  agrees with the top system. A system the model doesn't read raises ValueError
 - uses_causal_words(text) is True if the text uses a causal word or phrase, ignoring case
 - describe(probability, top_system, top_share, gate_passed, cost_cell) writes the advisory's sentence. cost_cell is
   None when no cell had a cost effect
@@ -42,6 +45,7 @@ from export.advisories import (
     look_here,
     missing_fields,
     slip_window,
+    top_channel_in,
     uses_causal_words,
 )
 from gate.cost_alignment import CostBaseline
@@ -153,6 +157,26 @@ def test_gate_evidence_says_so_when_there_were_none() -> None:
 def test_every_model_channel_has_a_place_to_look_that_starts_with_its_system() -> None:
     for channel in CHANNELS:
         assert look_here(channel).startswith(SYSTEMS[channel])
+
+
+def test_top_channel_in_picks_within_the_system_even_when_another_system_has_a_bigger_channel() -> None:
+    attribution = {"receipt_lateness": 0.10, "receipt_variance": 0.05, "dwell": 0.15, "cycle_time": 0.11, "wip": 0.25}
+    attribution["eco_churn"] = 0.38
+    per_channel = np.array([attribution[channel] for channel in CHANNELS])
+    assert top_channel_in(per_channel, "Opcenter") == "wip"
+    assert top_channel_in(per_channel, "D365") == "receipt_lateness"
+    assert top_channel_in(per_channel, "Teamcenter") == "eco_churn"
+
+
+def test_the_place_to_look_always_agrees_with_the_system() -> None:
+    per_channel = np.random.default_rng(0).random(len(CHANNELS))
+    for system in set(SYSTEMS.values()):
+        assert look_here(top_channel_in(per_channel, system)).startswith(system)
+
+
+def test_top_channel_in_refuses_a_system_the_model_does_not_read() -> None:
+    with pytest.raises(ValueError):
+        top_channel_in(np.ones(len(CHANNELS)), "Epsilon3")
 
 
 def test_look_here_refuses_a_channel_the_model_does_not_read() -> None:
