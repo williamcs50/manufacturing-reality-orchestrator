@@ -19,7 +19,7 @@ def split_seeds(name: str) -> range:
 
 
 def require_test_unlocked() -> None:
-    """Raises LockedSplitError unless MRO_OPEN_TEST_SPLIT is "1", which only the D9 script sets."""
+    """Raises LockedSplitError unless MRO_OPEN_TEST_SPLIT is "1", which only the two D9 scripts set."""
     if os.environ.get(OPEN_TEST_ENV) != "1":
         raise LockedSplitError(
             f"The test split is opened once, on D9. Set {OPEN_TEST_ENV}=1 only in the D9 script."

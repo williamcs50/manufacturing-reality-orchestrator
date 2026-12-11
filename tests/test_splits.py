@@ -1,6 +1,6 @@
 """D3 tests for the splits and the locked test loader, written before generator/splits.py exists.
 
-D9 added a guard that only the test run script can open the test split.
+D9 added a guard that only the two D9 scripts can open the test split.
 """
 from itertools import combinations
 from pathlib import Path
@@ -14,7 +14,7 @@ SPLITS = load()["splits"]
 REPO = Path(__file__).resolve().parent.parent
 SKIPPED_FOLDERS = {".venv", "tests", "__pycache__", ".git"}
 DEFINES_THE_FLAG = Path("generator/splits.py")
-OPENS_THE_FLAG = Path("scripts/test_run.py")
+OPENS_THE_FLAG = {Path("scripts/test_run.py"), Path("scripts/export_advisories.py")}
 
 
 def test_split_ranges_never_overlap(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -48,12 +48,13 @@ def test_unknown_split_name_is_an_error() -> None:
         split_seeds("validation")
 
 
-def test_only_the_test_run_script_opens_the_test_split() -> None:
+def test_only_the_d9_scripts_open_the_test_split() -> None:
     mentions = {
         path.relative_to(REPO)
         for path in REPO.rglob("*.py")
         if not SKIPPED_FOLDERS & set(path.relative_to(REPO).parts)
         and (OPEN_TEST_ENV in path.read_text() or "OPEN_TEST_ENV" in path.read_text())
     }
-    assert mentions == {DEFINES_THE_FLAG, OPENS_THE_FLAG}
-    assert "os.environ[OPEN_TEST_ENV] = \"1\"" in (REPO / OPENS_THE_FLAG).read_text()
+    assert mentions == {DEFINES_THE_FLAG, *OPENS_THE_FLAG}
+    for path in OPENS_THE_FLAG:
+        assert "os.environ[OPEN_TEST_ENV] = \"1\"" in (REPO / path).read_text()
