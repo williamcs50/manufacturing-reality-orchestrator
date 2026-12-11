@@ -4,7 +4,7 @@ import pandas as pd
 
 from contracts.config import load
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
-from generator.simulate import Run, simulate
+from generator.simulate import ONSET_STREAM, Run, random_stream, simulate
 from generator.splits import require_test_unlocked
 
 CHANNELS = load()["channels"]["model"]
@@ -116,8 +116,8 @@ def plan_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCap
 
 
 def disturbance_onset(seed: int, config: GeneratorConfig) -> int:
-    """A random 10 to 40 days before the picked stage's prediction day, from a fifth random stream."""
-    lead_rng = np.random.default_rng(seed).spawn(5)[4]
+    """A random number of days from config.disturbance_lead_days before the picked stage's prediction day."""
+    lead_rng = random_stream(seed, ONSET_STREAM)
     low, high = config.disturbance_lead_days
     return target_prediction_day(config) - int(lead_rng.integers(low, high + 1))
 

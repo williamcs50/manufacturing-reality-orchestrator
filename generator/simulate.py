@@ -15,6 +15,17 @@ CELL_COLUMNS = [
 ]
 EVENT_COLUMNS = ["day", "kind", "family"]
 STAGE_COLUMNS = ["sn", "stage", "start_day", "planned_end", "actual_end", "units"]
+N_STREAMS = 6
+ONSET_STREAM = 4
+DISTURBED_STREAM = N_STREAMS
+
+
+def random_stream(seed: int, index: int) -> np.random.Generator:
+    """One of a seed's child random streams. The simulation uses the first N_STREAMS of them, minus ONSET_STREAM.
+
+    Every caller that draws from a seed outside the simulation goes through here, so no two ever share a stream.
+    """
+    return np.random.default_rng(seed).spawn(index + 1)[index]
 
 
 @dataclass
@@ -60,7 +71,7 @@ def simulate(
     and everything downstream follows from the existing couplings.
     """
     root = np.random.default_rng(seed)
-    eco_rng, receipt_rng, capacity_rng, cut_rng, _, backup_rng = root.spawn(6)
+    eco_rng, receipt_rng, capacity_rng, cut_rng, _, backup_rng = root.spawn(N_STREAMS)
     quantity_rngs = receipt_rng.spawn(config.n_families)
 
     n_families = config.n_families

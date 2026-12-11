@@ -16,7 +16,7 @@ from generator.dataset import (
     stage_window,
     window_ending,
 )
-from generator.simulate import simulate
+from generator.simulate import DISTURBED_STREAM, random_stream, simulate
 from generator.splits import split_seeds
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / "runs" / "data"
@@ -38,9 +38,9 @@ class Stages:
 def is_disturbed(seed: int) -> bool:
     """Whether this seed gets a disturbance, decided from the seed alone. It's the same seeds in both copies.
 
-    It uses a seventh random stream, so the six streams the simulation uses and the onset's stream stay untouched.
+    It draws from its own random stream, so the simulation's streams and the onset's stream stay untouched.
     """
-    return bool(np.random.default_rng(seed).spawn(7)[6].random() < DISTURBED_SHARE)
+    return bool(random_stream(seed, DISTURBED_STREAM).random() < DISTURBED_SHARE)
 
 
 def plan_for(

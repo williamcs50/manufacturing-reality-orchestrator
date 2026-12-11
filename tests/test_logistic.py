@@ -53,7 +53,7 @@ def test_summary_features_on_a_hand_worked_window() -> None:
     assert recent[0] == pytest.approx(3.0)
     assert slopes[0] == pytest.approx(0.0)
 
-    assert means[1] == pytest.approx(29.5)
+    assert means[1] == pytest.approx((N_DAYS - 1) / 2)
     assert sds[1] == pytest.approx(np.sqrt((N_DAYS**2 - 1) / 12))
     assert recent[1] == pytest.approx(np.mean(np.arange(N_DAYS - RECENT_DAYS, N_DAYS)))
     assert slopes[1] == pytest.approx(1.0)
