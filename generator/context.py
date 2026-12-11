@@ -9,8 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from generator.config import GeneratorConfig
-from generator.dataset import pick_stage, plan_disturbance, prediction_day
-from generator.loader import CACHE_DIR, config_fingerprint, is_disturbed
+from generator.dataset import pick_stage, prediction_day
+from generator.loader import CACHE_DIR, cache_name, config_fingerprint, plan_for, require_copy_exists
 from generator.simulate import Run, simulate
 from generator.splits import split_seeds
 
@@ -43,12 +43,11 @@ def requalification_counts(run: Run, days: np.ndarray, config: GeneratorConfig) 
     return np.array([(landed == day).sum() for day in days])
 
 
-def build_context(seeds: range, config: GeneratorConfig) -> StageContext:
+def build_context(seeds: range, config: GeneratorConfig, disturbance: str = "eco_churn") -> StageContext:
     """Simulates each seed the way the loader does, then reads the picked stage's context over its window."""
     requalifications, cell_cost, cell_flow = [], [], []
     for seed in seeds:
-        disturbance = plan_disturbance(seed, config) if is_disturbed(seed) else None
-        run = simulate(seed, config, disturbance=disturbance)
+        run = simulate(seed, config, disturbance=plan_for(seed, config, disturbance))
         days = window_days(run, config)
         cells = run.cell_daily.set_index(["cell", "day"])
         per_cell = [cells.loc[cell].loc[days] for cell in range(config.n_cells)]
@@ -63,13 +62,14 @@ def build_context(seeds: range, config: GeneratorConfig) -> StageContext:
     )
 
 
-def load_context(name: str, config: GeneratorConfig) -> StageContext:
+def load_context(name: str, config: GeneratorConfig, disturbance: str = "eco_churn") -> StageContext:
     """A split's context, built once and then read from runs/data, named by the same fingerprint as the split."""
-    path = CACHE_DIR / f"{name}-context-{config_fingerprint(config)}.npz"
+    require_copy_exists(name, disturbance)
+    path = CACHE_DIR / f"{cache_name(name, disturbance)}-context-{config_fingerprint(config)}.npz"
     if path.exists():
         saved = np.load(path)
         return StageContext(saved["seeds"], saved["requalifications"], saved["cell_cost"], saved["cell_flow"])
-    context = build_context(split_seeds(name), config)
+    context = build_context(split_seeds(name), config, disturbance)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     np.savez(
         path,
