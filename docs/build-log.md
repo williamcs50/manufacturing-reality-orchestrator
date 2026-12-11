@@ -90,13 +90,29 @@ Written before each run.
 | The advisory export from the test run, seed 0, both copies. About 175 advisories for ECO churn (about 75 caught slips plus about 102 false alarms, from the test run's recall and false alarm rate) and about 80 for supplier capacity (about 51 plus about 31). Every advisory has every field filled and no causal wording on the first try (85% sure). 70 to 90% of the ECO churn advisories and 85 to 95% of the supplier ones form before the dashboard's first alarm, since the dashboard never alarms on most of what the model flags, especially on the supplier copy where it caught only 9% (65%). Opcenter is the top system for over 80% of advisories in both copies, so the place to look is mostly machining or assembly (75%). The inferred zone is mostly assembly, from both the fallback and cost alignment naming it most (70%). The top ranked advisory has a calibrated probability of 70 to 90% (55%). Slip windows mostly fall between about 6 and 15 days late, but I'm unsure, since I haven't looked at slip sizes on calibrate yet (50%) | Mostly right, plus a bug I didn't predict. There were 178 advisories for ECO churn and 82 for supplier capacity, and every one had every field filled and no causal wording on the first try. 130 of 178 (73%) and 73 of 82 (89%) formed before the dashboard's first alarm, both inside my ranges. Opcenter was the top system for 128 of 178 (72%) and 78 of 82 (95%), so over 80% was right only for supplier. The place to look was never machining. The first export had a bug: 55 ECO churn advisories pointed at Teamcenter while their description said Opcenter carried the most attribution. After the fix, it's Opcenter at assembly for 128 and 78, Teamcenter for 50 and 4, and 0 disagreements. The inferred zone was assembly for 172 of 178 and 80 of 82. The top ranked advisory was 71% for ECO churn, inside my range, and 62% for supplier, below it. Every slip window fell between 6 and 15 days, most often 7 to 13. Source: `python -m scripts.export_advisories` | The bug came from mixing two levels. The top system adds up its channels, but I picked the place to look from the single biggest channel, and Teamcenter's one channel, engineering change churn, often beats any one of Opcenter's three even when the three together are bigger. A planner would see the description and the place to look disagree, so the fix had to be in the export, not in how I read it. Machining never shows up because work in progress at assembly is the biggest Opcenter channel on almost every stage, which fits the logistic weights and the ablations. The slip windows are narrow and alike because calibrate's slips mostly land a week or two late, so the window says more about slips in general than about this stage. Most advisories form before the dashboard alarms, which is the point the case study makes, but a lot of that is the dashboard never alarming at all |
 
 ### Learned
+- A plain linear model on 24 summary numbers per stage tied the transformer on ECO churn, on val and on test. The transformer only pulled ahead on the disturbance it never trained on, so its real edge is generalizing, not finding a pattern a simpler model misses
+- When a result sits close to the noise, val and test can land on opposite sides of a pass line. Gate 1 failed on val and passed on test, but the point estimates agreed on both, which is the part I trust
+- A temperature fit on one mix of slips doesn't carry over to a different one. Calibration passed on ECO churn and missed on supplier capacity, where more stages slip
+- Attribution reads symptoms, not roots. On the supplier copy D365 never came out on top, because the model leans on the Opcenter symptoms both disturbances share
+- Checking that every field is filled isn't enough. The first export passed every check and still had 55 advisories whose place to look disagreed with their own description. Consistency between fields needs its own test
+- Running tests red isn't the same as committing them red. I ran the advisory tests red but committed them after the code, so the history doesn't show it. I check `git status` before writing code now
 
 ### Ledger
-- **Built by hand:**
-- **Delegated, can explain:**
+- **Built by hand:** the call to keep lead time instead of cutting it, pulling the window and channel counts from the contracts instead of typing them, catching the uncommitted advisory tests with `git status`, and pulling the interface replay when its layout came out off
+- **Delegated, can explain:** none yet. Nothing from today has had a walkthrough with my questions
 - **Delegated, not yet understood:**
+  - Logistic baseline: `evaluation/logistic.py`, its tests and `scripts/logistic_baseline.py`
+  - Test copies, histories and slip sizes in `generator/loader.py`, `window_ending`'s new length, and their tests
+  - Lead time: `first_flag_index` in `evaluation/harness.py` and its tests
+  - The test run: `scripts/test_run.py` and the guard test in `tests/test_splits.py`
+  - The export: `export/advisories.py`, `top_channel_in`, their tests and `scripts/export_advisories.py`
+  - The wording of today's predictions, the dated amendment, and the description template, which were drafted for me and checked by me before committing
+- **Moved:** the interface replay, out of v1 for now
 
 ### Next
+1. Walk through today's code, starting with `scripts/test_run.py` and `export/advisories.py`, then the D8 list still waiting
+2. Bring `architecture.md`, the README and `contracts.toml` up to date with the test results
+3. D12 (Sat): ship v1. Update the case study with the real numbers, failures included, and decide whether the interface replay comes back after v1
 
 ## D8 · Thu Dec 10, 2026 · Ablations
 
