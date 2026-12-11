@@ -62,6 +62,11 @@ def test_architecture_lists_every_frozen_contract() -> None:
     assert not missing, f"architecture.md is missing: {missing}"
 
 
+def test_the_gate_window_contract_matches_the_window_picked_on_val() -> None:
+    picked = json.loads((ROOT / "runs" / "gate-window.json").read_text())["window_days"]
+    assert load()["decisions"]["gate_window_days"] == picked
+
+
 def test_save_run_records_config_seed_and_metrics(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runs, "RUNS_DIR", tmp_path)
     record = json.loads((runs.save_run("smoke", 7, {"recall": 0.0}) / "run.json").read_text())
