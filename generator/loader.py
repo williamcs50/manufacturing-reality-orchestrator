@@ -160,3 +160,29 @@ def sliding_windows(histories: np.ndarray, window_days: int) -> np.ndarray:
     It's a view into histories, not a copy, so it costs no extra memory until it gets normalized.
     """
     return np.lib.stride_tricks.sliding_window_view(histories, window_days, axis=1).transpose(0, 1, 3, 2)
+
+
+def build_slip_sizes(seeds: range, config: GeneratorConfig, disturbance: str = "eco_churn") -> np.ndarray:
+    """Each stage's slip size in working days, from stage_labels. Negative means it finished early."""
+    sizes = []
+    for seed in seeds:
+        planned = plan_for(seed, config, disturbance)
+        run = simulate(seed, config, disturbance=planned)
+        sizes.append(stage_labels(run, pick_stage(run, config), config, planned)["slip_size"])
+    return np.array(sizes, dtype=int)
+
+
+def load_slip_sizes(name: str, config: GeneratorConfig, disturbance: str = "eco_churn") -> np.ndarray:
+    """A split's slip sizes, built once and then read from runs/data, in the same order as the split's stages."""
+    require_copy_exists(name, disturbance)
+    seeds = split_seeds(name)
+    path = CACHE_DIR / f"{cache_name(name, disturbance)}-slip-sizes-{config_fingerprint(config)}.npz"
+    if path.exists():
+        saved = np.load(path)
+        if not np.array_equal(saved["seeds"], np.array(seeds)):
+            raise ValueError(f"the cached {name} slip sizes cover different seeds than the {name} split")
+        return saved["slip_sizes"]
+    sizes = build_slip_sizes(seeds, config, disturbance)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    np.savez(path, seeds=np.array(seeds), slip_sizes=sizes)
+    return sizes
