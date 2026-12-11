@@ -4,15 +4,52 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## D9 · Fri Dec 11, 2026 · The one test run and export
 
-**Exit test (D9):** not yet. From the plan:
-- A final test table of the transformer against the dashboard and logistic regression, on recall at the 5% ceiling, lead time, expected calibration error and attribution root match, for both disturbances
-- The supplier capacity disturbance reported with and without the gate
-- No retraining after the test run
-- At least one exported stage where the advisory forms before any single system's limit trips
-- Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to")
-- The interface draws the inferred zone dashed, so it looks different from the zones that were read
+**Exit test (D9):** partly met, 5 of 6. The final claim holds: Gate 1 passed on test, on all 3 seeds.
+- [x] A final test table of the transformer against the dashboard and logistic regression, on recall at the 5% ceiling, lead time, expected calibration error and attribution root match, for both disturbances (below)
+- [x] The supplier capacity disturbance reported with and without the gate (below)
+- [x] No retraining after the test run
+- [x] At least one exported stage where the advisory forms before any single system's limit trips: 130 of 178 for ECO churn and 73 of 82 for supplier capacity
+- [x] Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to"): all 260
+- [ ] The interface draws the inferred zone dashed, so it looks different from the zones that were read. I built a replay of the case study's interface, but its layout came out off from the original, so I took it out for now
 
-The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so I expect it to fail here too, and it gets reported either way. The supplier capacity disturbance is the generalization result and doesn't have to pass.
+The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so before the run I expected it to fail here too. It passed on all 3 seeds. The supplier capacity disturbance is the generalization result and didn't have to pass.
+
+**The final test table.** Test split, 2,000 stages per copy, every threshold set on val, nothing fit on test. Recall is at the 5% false alarm ceiling with its 95% bootstrap interval. False alarms are the rate val's thresholds gave on test. Lead time is the median, over caught slips, of working days from the first flag to the slip day. Calibration error and root match are only for the transformer, since it's the only method that gives a calibrated probability and an attribution. Root match is the share of caught disturbed slips whose top system by integrated gradients is the true root. The last column is the paired interval of the transformer's recall minus the dashboard's.
+
+ECO churn, 172 slipped:
+
+| Method | Recall | False alarms | Lead time | Calibration error | Root match | Minus dashboard |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dashboard | 32.0% (24.4 to 39.0) | 5.9% | 41 days | | | |
+| Logistic regression | 41.9% (34.3 to 49.4) | 5.3% | 42 days | | | |
+| Transformer, seed 0 | 43.6% (36.0 to 50.6) | 5.6% | 41 days | 0.018 | 36.8% of 68 | +11.6 (+4.1 to +19.2), passes |
+| Transformer, seed 1 | 42.4% (35.5 to 50.0) | 4.6% | 47 days | 0.015 | 16.4% of 61 | +10.5 (+1.8 to +19.2), passes |
+| Transformer, seed 2 | 45.9% (39.0 to 52.9) | 5.3% | 45 days | 0.013 | 11.9% of 67 | +14.0 (+5.4 to +22.7), passes |
+
+Supplier capacity, 285 slipped:
+
+| Method | Recall | False alarms | Lead time | Calibration error | Root match | Minus dashboard |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dashboard | 9.1% (6.0 to 12.6) | 2.5% | 41 days | | | |
+| Logistic regression | 12.3% (8.8 to 16.1) | 1.6% | 36 days | | | |
+| Transformer, seed 0 | 17.9% (13.7 to 22.5) | 1.8% | 41 days | 0.094 | 0.0% of 44 | +8.8 (+3.5 to +14.1), passes |
+| Transformer, seed 1 | 22.8% (17.9 to 27.7) | 2.3% | 41 days | 0.074 | 0.0% of 53 | +13.7 (+8.4 to +19.3), passes |
+| Transformer, seed 2 | 27.4% (22.1 to 32.6) | 2.3% | 40.5 days | 0.078 | 0.0% of 66 | +18.2 (+12.6 to +24.0), passes |
+
+Against logistic regression, the transformer was +1.7, +0.6 and +4.1 points on ECO churn, with every paired interval crossing 0, and +5.6, +10.5 and +15.1 on supplier capacity, with every interval above 0. Calibration error passes the 0.05 bar on ECO churn and misses it on supplier capacity.
+
+The gate, at its 5 day window, as the share of the transformer's flags that actually slipped:
+
+| Copy | Seed | Without the gate | With the gate | Caught slips it keeps |
+| --- | --- | --- | --- | --- |
+| ECO churn | 0 | 42.1% | 48.3% | 57.3% |
+| ECO churn | 1 | 46.5% | 49.4% | 54.8% |
+| ECO churn | 2 | 44.9% | 48.8% | 51.9% |
+| Supplier capacity | 0 | 62.2% | 72.0% | 35.3% |
+| Supplier capacity | 1 | 61.9% | 70.6% | 36.9% |
+| Supplier capacity | 2 | 66.1% | 74.4% | 41.0% |
+
+Cost alignment found a cost effect on 32.0, 31.5 and 29.1% of caught ECO churn slips and 41.2, 46.2 and 37.2% of caught supplier slips, against 1.7% and 1.8% of stages that didn't slip. Source: `python -m scripts.test_run`, saved to `runs/20261211-121631-test-run-s0`.
 
 What test needs before it can open:
 - [x] The logistic regression baseline, which has been listed as still to come since D4. It came out level with the transformer on val
