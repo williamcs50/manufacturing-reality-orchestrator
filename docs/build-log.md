@@ -68,6 +68,7 @@ What test needs before it can open:
 - `scripts/export_advisories.py`: an advisory for every stage seed 0 flagged on test, 178 for ECO churn and 82 for supplier capacity, written to `ui/advisories.json`. It refuses to run until the test run exists, reuses the test run's own scoring code, and stops without writing anything if any advisory fails a check
 - `scripts/final_table.py` and `evaluation/final_table.py`: print the final test table from the saved test run, in the build log's own markdown. 6 tests, committed red first, including one that fails if any row in this log stops matching the saved run
 - A fix to the place to look. The first export picked it from the single biggest channel, so 55 of the 178 ECO churn advisories said to look at Teamcenter while their description said Opcenter carried the most attribution. `top_channel_in` now picks the biggest channel within the top system, with 3 tests committed red first, and the rerun had 0 disagreements
+- No more hard coded copies. Every number or name that repeated a value from the contracts or the generator config now reads it from there, in the code and the tests: the window length, the channel and cost lists, the model's size, the critical family, the split seeds, the false alarm ceiling and the cost effect settings. Values used in more than one script now live in one place, like the resample count in `evaluation/harness.py`, the calibration bins in `model/calibration.py`, the dashboard kind in `evaluation/dashboard.py`, and the random stream numbers in `generator/simulate.py`. Every value came out the same, so no data, model or result changed, and the full suite still passes
 
 ### Decided
 - The logistic baseline's features are each channel's mean, spread, mean over the last 10 days and slope. The preregistration only said summary features, so I picked these to cover the level, the noise, a late change and a steady drift. The 10 days lives in `evaluation/logistic.py`, and the window length and channels come from the contracts
@@ -99,22 +100,19 @@ Written before each run.
 - Running tests red isn't the same as committing them red. I ran the advisory tests red but committed them after the code, so the history doesn't show it. I check `git status` before writing code now
 
 ### Ledger
-- **Built by hand:** the call to keep lead time instead of cutting it, pulling the window and channel counts from the contracts instead of typing them, catching the uncommitted advisory tests with `git status`, and pulling the interface replay when its layout came out off
-- **Delegated, can explain:** none yet. Nothing from today has had a walkthrough with my questions
+- **Built by hand:** the call to keep lead time instead of cutting it, pulling the window and channel counts from the contracts instead of typing them, catching the uncommitted advisory tests with `git status`, pulling the interface replay when its layout came out off, and the rule that nothing gets hard coded, which turned up the copies fixed above
+- **Delegated, can explain:** everything from today and D8 listed under Moved, after a walkthrough of each file where I answered a question on every part
 - **Delegated, not yet understood:**
-  - Logistic baseline: `evaluation/logistic.py`, its tests and `scripts/logistic_baseline.py`
-  - Test copies, histories and slip sizes in `generator/loader.py`, `window_ending`'s new length, and their tests
-  - Lead time: `first_flag_index` in `evaluation/harness.py` and its tests
-  - The test run: `scripts/test_run.py` and the guard test in `tests/test_splits.py`
-  - The export: `export/advisories.py`, `top_channel_in`, their tests and `scripts/export_advisories.py`
-  - The final table: `evaluation/final_table.py`, `scripts/final_table.py` and their tests
+  - The refactor that removed the hard coded copies. I set the rule and checked the results, but haven't walked through every change
   - The wording of today's predictions, the dated amendment, and the description template, which were drafted for me and checked by me before committing
-- **Moved:** the interface replay, out of v1 for now
+- **Moved:** from not yet understood to can explain, after walking through each one:
+  - From today: the logistic baseline (`evaluation/logistic.py`, its tests and `scripts/logistic_baseline.py`), the test copies, histories and slip sizes in `generator/loader.py` with `window_ending`'s new length, `first_flag_index` and the lead time tests, `scripts/test_run.py` and the guard test, `export/advisories.py` with `top_channel_in`, its tests and `scripts/export_advisories.py`, and the final table module, script and tests
+  - From D8: `generator/context.py` and its tests, `tests/test_gate.py` and `scripts/gate_window.py`, `nominal_cost_baseline`, the rest of `cost_effect_cells`, `tests/test_cost_alignment.py` and `scripts/cost_alignment.py`, and `tests/test_ablations.py` and `scripts/ablations.py`. The wording of D8's predictions stays not yet understood
+  - Out of v1 for now: the interface replay
 
 ### Next
-1. Walk through today's code, starting with `scripts/test_run.py` and `export/advisories.py`, then the D8 list still waiting
-2. Bring `architecture.md`, the README and `contracts.toml` up to date with the test results
-3. D12 (Sat): ship v1. Update the case study with the real numbers, failures included, and decide whether the interface replay comes back after v1
+1. The interface: draw the inferred zone dashed, so it looks different from the zones that were read, and tick the last exit test item
+2. D12 (Sat): ship v1. Update the case study with the real numbers, failures included, and decide whether the interface replay comes back after v1
 
 ## D8 · Thu Dec 10, 2026 · Ablations
 
