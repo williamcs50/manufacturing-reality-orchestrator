@@ -21,14 +21,15 @@ from generator.config import GeneratorConfig
 from generator.dataset import WINDOW_DAYS, calibration_windows, pick_stage, plan_disturbance, prediction_day
 from generator.measure import SLIP_THRESHOLD, stage_slipped, stage_windows
 from generator.simulate import Run, simulate
+from generator.splits import split_seeds
 
 CONFIG = GeneratorConfig()
 CHANNELS = load()["channels"]["model"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
-VAL_SEEDS = range(10000, 10100)
+VAL_SEEDS = split_seeds("val")[:100]
 N_RESAMPLES = 2000
-CI_LEVEL = 0.95
+CI_LEVEL = load()["evaluation"]["bootstrap_ci"]
 CAPACITY_EFFECTS = (0.10, 0.15, 0.20, 0.25)
 SUPPLIER_CAPACITIES = (1.25, 1.35)
 

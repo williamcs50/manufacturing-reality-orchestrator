@@ -15,13 +15,13 @@ import pytest
 
 from generator.config import GeneratorConfig
 from generator.context import FLOW_CHANNELS, StageContext, build_context
-from generator.dataset import pick_stage, plan_disturbance, prediction_day
+from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, prediction_day
 from generator.loader import is_disturbed
 from generator.simulate import Run, simulate
+from generator.splits import split_seeds
 
 CONFIG = GeneratorConfig()
-SEEDS = range(10000, 10004)
-WINDOW_DAYS = 60
+SEEDS = split_seeds("val")[:4]
 
 
 def run_for(seed: int) -> Run:

@@ -12,7 +12,7 @@ CONFIG = GeneratorConfig()
 CHANNELS = load()["channels"]["model"]
 WINDOW = load()["timing"]["input_window_days"]
 ASSEMBLY = CONFIG.n_cells - 1
-FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
+FAMILY_CHANNELS = {name for name in CHANNELS if load()["channels"]["systems"][name] != "Opcenter"}
 
 
 @pytest.fixture(scope="module")

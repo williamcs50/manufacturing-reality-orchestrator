@@ -20,10 +20,12 @@ from evaluation.limits import control_limits
 from gate.cost_alignment import CostBaseline, cost_effect_cells, nominal_cost_baseline
 from generator.config import GeneratorConfig
 from generator.context import COST_CHANNELS, FLOW_CHANNELS
+from generator.dataset import WINDOW_DAYS
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
-N_CELLS, WINDOW_DAYS = 4, 60
+N_CELLS = CONFIG.n_cells
+N_FLOW = len(FLOW_CHANNELS)
 
 
 def flat_baseline(crossing_share: float = 0.0) -> CostBaseline:
@@ -31,15 +33,15 @@ def flat_baseline(crossing_share: float = 0.0) -> CostBaseline:
     return CostBaseline(
         cost_mean=np.full(N_CELLS, 100.0),
         cost_sd=np.full(N_CELLS, 10.0),
-        flow_lower=np.zeros((N_CELLS, 3)),
-        flow_upper=np.full((N_CELLS, 3), 10.0),
+        flow_lower=np.zeros((N_CELLS, N_FLOW)),
+        flow_upper=np.full((N_CELLS, N_FLOW), 10.0),
         crossing_share=np.full(N_CELLS, crossing_share),
     )
 
 
 def calm_stage() -> tuple[np.ndarray, np.ndarray]:
     """One stage with nominal cost and flow well inside its limits on every day and cell."""
-    return np.full((1, WINDOW_DAYS, N_CELLS), 100.0), np.full((1, WINDOW_DAYS, N_CELLS, 3), 5.0)
+    return np.full((1, WINDOW_DAYS, N_CELLS), 100.0), np.full((1, WINDOW_DAYS, N_CELLS, N_FLOW), 5.0)
 
 
 def effects(cost: np.ndarray, flow: np.ndarray, baseline: CostBaseline | None = None) -> list[list[bool]]:

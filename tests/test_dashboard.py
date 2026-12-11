@@ -8,10 +8,11 @@ from generator.config import GeneratorConfig
 from generator.dataset import calibration_windows as nominal_calibration_windows
 from generator.dataset import pick_stage, plan_disturbance, stage_window
 from generator.simulate import simulate
+from generator.splits import split_seeds
 
 CONFIG = GeneratorConfig()
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
-VAL_SEEDS = range(10000, 10050)
+VAL_SEEDS = split_seeds("val")[:50]
 KINDS = ["ewma", "cusum"]
 
 

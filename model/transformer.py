@@ -2,7 +2,10 @@
 import torch
 import torch.nn as nn
 
+from contracts.config import load
 from model.attention import MultiHeadAttention
+
+CONTRACTS = load()
 
 
 class Block(nn.Module):
@@ -33,11 +36,11 @@ class SlipTransformer(nn.Module):
 
     def __init__(
         self,
-        n_channels: int = 6,
-        window_days: int = 60,
-        d_model: int = 64,
-        n_heads: int = 4,
-        n_blocks: int = 2,
+        n_channels: int = len(CONTRACTS["channels"]["model"]),
+        window_days: int = CONTRACTS["timing"]["input_window_days"],
+        d_model: int = CONTRACTS["model"]["d_model"],
+        n_heads: int = CONTRACTS["model"]["heads"],
+        n_blocks: int = CONTRACTS["model"]["blocks"],
         dropout: float = 0.0,
     ) -> None:
         super().__init__()

@@ -15,11 +15,13 @@ import numpy as np
 import pytest
 
 from contracts.config import load
+from generator.dataset import CHANNELS, WINDOW_DAYS
 from generator.loader import Stages
 from model.ablations import keep_slips, scramble_system, shuffle_days
 
 CHANNEL_SYSTEMS = [load()["channels"]["systems"][name] for name in load()["channels"]["model"]]
-N_STAGES, WINDOW_DAYS, N_CHANNELS = 40, 60, 6
+N_STAGES = 40
+N_CHANNELS = len(CHANNELS)
 
 
 def fake_stages() -> Stages:

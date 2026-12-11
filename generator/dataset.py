@@ -8,12 +8,13 @@ from generator.simulate import Run, simulate
 from generator.splits import require_test_unlocked
 
 CHANNELS = load()["channels"]["model"]
+SYSTEMS = load()["channels"]["systems"]
 WINDOW_DAYS = load()["timing"]["input_window_days"]
 PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
-FAMILY_CHANNELS = {"receipt_lateness", "receipt_variance", "eco_churn"}
+FAMILY_CHANNELS = {name for name in CHANNELS if SYSTEMS[name] != "Opcenter"}
 MILL_CHANNELS = {"dwell", "cycle_time"}
-ROOT_SYSTEM = {EcoChurnDisturbance: "Teamcenter", SupplierCapacityDisturbance: "D365"}
+ROOT_SYSTEM = {EcoChurnDisturbance: SYSTEMS["eco_churn"], SupplierCapacityDisturbance: SYSTEMS["receipt_lateness"]}
 CALIBRATION_SEEDS = range(6000, 6100)
 CALIBRATION_STRIDE_DAYS = 20
 

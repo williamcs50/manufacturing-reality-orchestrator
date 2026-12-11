@@ -18,7 +18,9 @@ EVENTS = {"eco_release", "requalification"}
 MAX_LAG = 30
 CHECK_SEEDS = range(10)
 SLIP_SEEDS = range(200, 250)
-SUPPLY_CUT = SupplyCut(family=0, fraction=0.30, start_day=120, n_days=20, active_share=0.75)
+SUPPLY_CUT = SupplyCut(
+    family=DEFAULT_CONFIG.critical_family, fraction=0.30, start_day=120, n_days=20, active_share=0.75
+)
 SHORTAGE_TRANSIT_DAYS = 3
 
 

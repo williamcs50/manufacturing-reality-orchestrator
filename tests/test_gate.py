@@ -9,8 +9,7 @@ import numpy as np
 import pytest
 
 from gate.corroboration import gate_passes
-
-WINDOW_DAYS = 60
+from generator.dataset import WINDOW_DAYS
 
 
 def one_requalification(days_before: int) -> np.ndarray:
@@ -21,7 +20,7 @@ def one_requalification(days_before: int) -> np.ndarray:
 
 
 def test_a_requalification_on_the_prediction_day_passes_every_window() -> None:
-    for window_days in (1, 5, 20, 60):
+    for window_days in (1, 5, 20, WINDOW_DAYS):
         assert gate_passes(one_requalification(0), window_days).tolist() == [True]
 
 
@@ -31,7 +30,7 @@ def test_the_window_covers_exactly_the_last_window_days_days() -> None:
 
 
 def test_no_requalification_never_passes() -> None:
-    assert gate_passes(np.zeros((3, WINDOW_DAYS), dtype=int), window_days=60).tolist() == [False, False, False]
+    assert gate_passes(np.zeros((3, WINDOW_DAYS), dtype=int), window_days=WINDOW_DAYS).tolist() == [False, False, False]
 
 
 def test_each_stage_gets_its_own_answer() -> None:

@@ -38,7 +38,15 @@ from gate.cost_alignment import cost_effect_cells, nominal_cost_baseline
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
 from generator.context import load_context
 from generator.dataset import CALIBRATION_SEEDS, PREDICTION_POINT, ROOT_SYSTEM, SLIP_THRESHOLD, calibration_windows
-from generator.loader import Stages, config_fingerprint, load_histories, load_split, normalize, sliding_windows
+from generator.loader import (
+    DISTURBANCES,
+    Stages,
+    config_fingerprint,
+    load_histories,
+    load_split,
+    normalize,
+    sliding_windows,
+)
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV
 from model.attribution import integrated_gradients
@@ -339,7 +347,7 @@ def main(dry_run: bool) -> None:
         if sorted(RUNS_DIR.glob("*-test-run-s0")):
             raise RuntimeError("the test split has already been opened. It only gets opened once")
         os.environ[OPEN_TEST_ENV] = "1"
-        split, copies = "test", ["eco_churn", "supplier"]
+        split, copies = "test", list(DISTURBANCES)
 
     frozen = frozen_methods()
     cost_baseline = nominal_cost_baseline([simulate(seed, CONFIG) for seed in CALIBRATION_SEEDS], CONFIG)

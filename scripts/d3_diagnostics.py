@@ -13,14 +13,15 @@ from generator.config import GeneratorConfig, SupplierCapacityDisturbance
 from generator.dataset import calibration_windows, disturbance_onset, plan_disturbance
 from generator.measure import requalifications, stage_slipped, stage_windows
 from generator.simulate import Run, simulate
+from generator.splits import split_seeds
 
 CONFIG = GeneratorConfig()
 CHANNELS = load()["channels"]["model"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
-VAL_SEEDS = range(10000, 10100)
+VAL_SEEDS = split_seeds("val")[:100]
 SUPPLIER_SEEDS = range(7000, 7050)
-SEED_SETS = [range(4000, 4050), range(7000, 7050), range(10000, 10100)]
+SEED_SETS = [range(4000, 4050), range(7000, 7050), VAL_SEEDS]
 GRID = [(2.0, 60), (2.5, 60), (3.0, 30), (3.0, 45), (4.0, 30), (4.0, 45), (5.0, 30), (5.0, 45)]
 
 

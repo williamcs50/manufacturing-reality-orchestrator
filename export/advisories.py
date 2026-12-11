@@ -8,17 +8,21 @@ import numpy as np
 from contracts.advisory import Advisory
 from contracts.config import load
 from gate.cost_alignment import CostBaseline
+from generator.config import GeneratorConfig
 
 CHANNELS = load()["channels"]["model"]
 CHANNEL_SYSTEMS = load()["channels"]["systems"]
+CONFIG = GeneratorConfig()
+FAMILY = CONFIG.critical_family
 CELL_NAMES = ("receiving", "machining", "heat treat", "assembly")
+MILL, ASSEMBLY = CELL_NAMES[CONFIG.mill_cell], CELL_NAMES[CONFIG.n_cells - 1]
 PLACES = {
-    "eco_churn": "Teamcenter: engineering changes on family 0",
-    "receipt_lateness": "D365: family 0 receipts from its supplier",
-    "receipt_variance": "D365: family 0 receipts from its supplier",
-    "dwell": "Opcenter at machining: dwell and cycle time",
-    "cycle_time": "Opcenter at machining: dwell and cycle time",
-    "wip": "Opcenter at assembly: work in progress",
+    "eco_churn": f"{CHANNEL_SYSTEMS['eco_churn']}: engineering changes on family {FAMILY}",
+    "receipt_lateness": f"{CHANNEL_SYSTEMS['receipt_lateness']}: family {FAMILY} receipts from its supplier",
+    "receipt_variance": f"{CHANNEL_SYSTEMS['receipt_variance']}: family {FAMILY} receipts from its supplier",
+    "dwell": f"{CHANNEL_SYSTEMS['dwell']} at {MILL}: dwell and cycle time",
+    "cycle_time": f"{CHANNEL_SYSTEMS['cycle_time']} at {MILL}: dwell and cycle time",
+    "wip": f"{CHANNEL_SYSTEMS['wip']} at {ASSEMBLY}: work in progress",
 }
 CAUSAL_WORDS = re.compile(r"\b(caus\w*|because|due to|led to|leads? to|drove|drives?|driven)\b", re.IGNORECASE)
 
@@ -75,7 +79,7 @@ def inferred_zone(effects: np.ndarray, high_day_share: np.ndarray) -> str:
 
 
 def gate_evidence(requalifications: np.ndarray, window_days: int) -> list[str]:
-    """One sentence per day in the gate's window with a requalification on family 0, newest first, or a none."""
+    """One sentence per day in the gate's window with a critical family requalification, newest first, or a none."""
     sentences = []
     for days_back in range(window_days):
         count = int(requalifications[-1 - days_back])
@@ -83,8 +87,8 @@ def gate_evidence(requalifications: np.ndarray, window_days: int) -> list[str]:
             continue
         noun = "requalification" if count == 1 else "requalifications"
         when = " on the prediction day" if days_back == 0 else f", {days_back} working days before the prediction day"
-        sentences.append(f"{count} Epsilon3 {noun} on family 0{when}")
-    return sentences or [f"No Epsilon3 requalification on family 0 in the last {window_days} working days"]
+        sentences.append(f"{count} Epsilon3 {noun} on family {FAMILY}{when}")
+    return sentences or [f"No Epsilon3 requalification on family {FAMILY} in the last {window_days} working days"]
 
 
 def look_here(channel: str) -> str:
@@ -119,9 +123,9 @@ def describe(
     if cost_cell is not None:
         sentences.append(f"Cost ran high at {cost_cell} while its own flow stayed inside its limits.")
     if gate_passed:
-        sentences.append("A requalification on family 0 landed in the same window.")
+        sentences.append(f"A requalification on family {FAMILY} landed in the same window.")
     else:
-        sentences.append("No requalification on family 0 landed in the same window.")
+        sentences.append(f"No requalification on family {FAMILY} landed in the same window.")
     return " ".join(sentences)
 
 

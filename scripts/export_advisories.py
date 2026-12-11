@@ -44,7 +44,7 @@ from gate.cost_alignment import CostBaseline, nominal_cost_baseline
 from generator.config import GeneratorConfig
 from generator.context import load_context
 from generator.dataset import CALIBRATION_SEEDS, pick_stage
-from generator.loader import load_histories, load_slip_sizes, load_split, normalize
+from generator.loader import DISTURBANCES, load_histories, load_slip_sizes, load_split, normalize
 from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV
 from model.attribution import integrated_gradients
@@ -55,7 +55,7 @@ from scripts.test_run import dashboard_daily_scores, frozen_methods, transformer
 CONFIG = GeneratorConfig()
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 SEED = 0
-COPIES = ["eco_churn", "supplier"]
+COPIES = list(DISTURBANCES)
 NEIGHBORS = 30
 ZONES_READ_FROM = ["receiving", "machining", "assembly"]
 OUTPUT = Path(__file__).resolve().parent.parent / "ui" / "advisories.json"

@@ -8,15 +8,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from contracts.config import load
 from generator.config import GeneratorConfig
-from generator.dataset import pick_stage, prediction_day
+from generator.dataset import WINDOW_DAYS, pick_stage, prediction_day
 from generator.loader import CACHE_DIR, cache_name, config_fingerprint, plan_for, require_copy_exists
 from generator.simulate import Run, simulate
 from generator.splits import split_seeds
 
-FLOW_CHANNELS = ["dwell", "cycle_time", "wip"]
-COST_CHANNELS = ["labor", "idle_time", "expedite_freight"]
-WINDOW_DAYS = 60
+FLOW_CHANNELS = [name for name in load()["channels"]["model"] if load()["channels"]["systems"][name] == "Opcenter"]
+COST_CHANNELS = load()["channels"]["cost"]
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class StageContext:
 
 
 def window_days(run: Run, config: GeneratorConfig) -> np.ndarray:
-    """The 60 days of the picked stage's window, ending on its prediction day."""
+    """The days of the picked stage's window, ending on its prediction day."""
     last = prediction_day(pick_stage(run, config))
     return np.arange(last - WINDOW_DAYS + 1, last + 1)
 

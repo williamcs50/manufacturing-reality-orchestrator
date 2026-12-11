@@ -15,10 +15,12 @@ import torch.nn as nn
 from captum.attr import IntegratedGradients
 
 from contracts.config import load
+from generator.dataset import CHANNELS, WINDOW_DAYS
 from model.attribution import integrated_gradients, system_shares
 from model.transformer import SlipTransformer
 
-BATCH, WINDOW_DAYS, N_CHANNELS = 4, 60, 6
+BATCH = 4
+N_CHANNELS = len(CHANNELS)
 CHANNEL_SYSTEMS = [load()["channels"]["systems"][name] for name in load()["channels"]["model"]]
 
 
