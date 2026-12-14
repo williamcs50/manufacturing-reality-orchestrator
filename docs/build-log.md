@@ -2,6 +2,37 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
 
+## Mon Dec 14, 2026 · Walkthroughs
+
+The plan's ship day says the not yet understood column should be empty, so today I'm working through every delegated file still in it, oldest and most central first.
+
+### Ledger
+- **Built by hand:** nothing new
+- **Delegated, can explain:** everything listed under Moved
+- **Delegated, not yet understood:**
+  - D9: the refactor that removed the hard coded copies
+  - The wording of the D7, D8 and D9 predictions, D9's dated amendment, and the description template
+- **Moved:** from not yet understood to can explain, after walking through each one and answering a question on each part
+  - `generator/simulate.py`, in six parts. It's been waiting since D2
+  - The option 2 change
+  - `evaluation/dashboard.py`, including `dashboard_scores`, and `tests/test_dashboard.py`
+  - `bootstrap_ci`, `recall_at_threshold` and `lead_times`, and `tests/test_harness.py`, including the paired interval tests and the no slips guard
+  - The fully hidden row check and the projection lines in `model/attention.py`, and the attention tests with `matched_pair`
+  - The transformer tests. They now read the window length and channel count from the contracts instead of repeating 60 and 6
+  - The original `generator/loader.py` and its tests, which now read the channel count from the contracts too
+  - `scripts/train_transformer.py`. Dropout and weight decay each have one named home now, next to the model and the optimizer, instead of being set to 0 in three places
+  - `scripts/d6_diagnostics.py`
+  - `calibration_windows` and its test. Walking through it showed the calibration seeds sit inside train, not outside every split as D3 said. No result changes, since nothing scored shares a seed with them, so I fixed the docstring and added a dated correction under the D3 entry in architecture.md
+  - `generator/measure.py`. The 3 day shortage transit is now worked out from the number of cells, and the generator tests import its lag and event constants instead of repeating them
+  - The fingerprint check and its 6 tests. One gap I found: the fingerprint only covers the generator settings, not the contracts, so a changed window length would still read the old cached data. The transformer would fail on shape, but the dashboard and logistic baseline would run on the old windows. The contracts are frozen, so I'm leaving it as a known gap instead of changing the fingerprint after the test run
+  - The D1 items: `tests/test_contracts.py`, `.github/workflows/ci.yml` and the rest of `evaluation/runs.py`
+  - The D3 items: `screen_limits`, `scripts/d2_diagnostics.py` and `scripts/d3_diagnostics.py`. The D2 script measured the variance to dwell lag on 10 runs and printed 15, while its test uses 50 runs and gets about 4, so the script now uses the same 50 runs and prints 3. The seed sets the D2 and D3 tests and scripts share now live in `generator/measure.py`, and the supplier capacity disturbance's recipe lives in one function instead of being copied into the D3 script
+  - `scripts/d4_diagnostics.py`. The two dashboard kinds and the number of days from the prediction day to the slip day each have one home now, and the dashboard numbers came out the same as the D4 entry
+
+### Next
+1. Keep walking through the list above, starting with the D9 refactor
+2. The interface: draw the inferred zone dashed, and tick the last D9 exit test item
+
 ## D9 · Fri Dec 11, 2026 · The one test run and export
 
 **Exit test (D9):** partly met, 5 of 6. The final claim holds: Gate 1 passed on test, on all 3 seeds.
