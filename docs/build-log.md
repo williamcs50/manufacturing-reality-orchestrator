@@ -10,11 +10,10 @@ The plan's ship day says the not yet understood column should be empty, so today
 - **Built by hand:** nothing new
 - **Delegated, can explain:** everything listed under Moved
 - **Delegated, not yet understood:**
-  - D9: the refactor that removed the hard coded copies
   - The wording of the D7, D8 and D9 predictions, D9's dated amendment, and the description template
 - **Moved:** from not yet understood to can explain, after walking through each one and answering a question on each part
   - `generator/simulate.py`, in six parts. It's been waiting since D2
-  - The option 2 change
+  - The D4 generator change that lets a requalification cut its supplier's capacity, with the cut fading over the following weeks, so a burst of engineering changes can actually leave assembly short of parts. The D4 entry calls it option 2
   - `evaluation/dashboard.py`, including `dashboard_scores`, and `tests/test_dashboard.py`
   - `bootstrap_ci`, `recall_at_threshold` and `lead_times`, and `tests/test_harness.py`, including the paired interval tests and the no slips guard
   - The fully hidden row check and the projection lines in `model/attention.py`, and the attention tests with `matched_pair`
@@ -28,9 +27,10 @@ The plan's ship day says the not yet understood column should be empty, so today
   - The D1 items: `tests/test_contracts.py`, `.github/workflows/ci.yml` and the rest of `evaluation/runs.py`
   - The D3 items: `screen_limits`, `scripts/d2_diagnostics.py` and `scripts/d3_diagnostics.py`. The D2 script measured the variance to dwell lag on 10 runs and printed 15, while its test uses 50 runs and gets about 4, so the script now uses the same 50 runs and prints 3. The seed sets the D2 and D3 tests and scripts share now live in `generator/measure.py`, and the supplier capacity disturbance's recipe lives in one function instead of being copied into the D3 script
   - `scripts/d4_diagnostics.py`. The two dashboard kinds and the number of days from the prediction day to the slip day each have one home now, and the dashboard numbers came out the same as the D4 entry
+  - The D9 refactor, in four parts: lists derived from the contracts, one owner for each shared value, named random streams, and tests that build their inputs from the rule they test
 
 ### Next
-1. Keep walking through the list above, starting with the D9 refactor
+1. Keep walking through the list above, starting with the wording of the D7 predictions
 2. The interface: draw the inferred zone dashed, and tick the last D9 exit test item
 
 ## D9 · Fri Dec 11, 2026 · The one test run and export
