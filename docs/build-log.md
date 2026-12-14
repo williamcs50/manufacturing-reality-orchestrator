@@ -1,6 +1,6 @@
 # Build Log
 
-One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md).
+One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md). Each day's ledger shows where things stood that day. Everything still open was walked through on Dec 14.
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
@@ -35,7 +35,10 @@ The plan's ship day says the not yet understood column should be empty, so today
 ### Polished
 - `README.md`: the setup steps are numbered from what you need to reproducing everything, with a table of each command, what it does and how long its first run takes. Terms a new reader meets, like the seeds, the paired interval and recall, are explained where they first show up
 - `docs/architecture.md`: entries that a later entry changed now say so, the promised realism gaps file is marked as not written yet, and the test result is called the final claim, since Gate 1 is the val check and it failed
-- The build log: the D7, D8 and D9 predictions reworded so a new reader can follow them
+- The build log: the D7, D8 and D9 predictions reworded so a new reader can follow them, "baseline" only means the dashboard or logistic regression now, never the original transformer, and the intro says each day's ledger shows where things stood that day
+
+### Closed
+- D3 and D4 both asked me to check the 16% nominal slip rate on seeds 7000 to 7049. With option 2 in place, `python -m scripts.d3_diagnostics` gives 12% on those seeds, against 6% on seeds 4000 to 4049, 3% on the first 100 val seeds, and about 4% on the full val split. 50 seeds is too few to explain it, and those seeds are only used by the supplier capacity disturbance's D3 tests, so no reported result depends on them
 
 ### Next
 1. The interface: draw the inferred zone dashed, and tick the last D9 exit test item
@@ -158,7 +161,7 @@ Written before each run.
 
 | Ablation | Recall | Lowest to highest | Change |
 | --- | --- | --- | --- |
-| Baseline, all 857 slips | 40.2% | 37.4 to 41.9% | |
+| Full model, all 857 slips | 40.2% | 37.4 to 41.9% | |
 | 10 slips | 23.2% | 19.4 to 27.7% | −17.0 |
 | 30 slips | 28.2% | 23.2 to 31.6% | −12.0 |
 | 100 slips | 32.0% | 28.4 to 34.2% | −8.2 |
@@ -167,7 +170,7 @@ Written before each run.
 | Opcenter scrambled | 32.7% | 32.3 to 32.9% | −7.5 |
 | Teamcenter scrambled | 36.8% | 33.5 to 40.6% | −3.4 |
 
-Source: `python -m scripts.ablations`. With 155 slips in val, a single seed's recall is uncertain by about 8 points either way, so only the label count trend and the Opcenter drop are clearly bigger than the noise
+Source: `python -m scripts.ablations`. With 155 slips in val, a single seed's recall is uncertain by about 8 points either way, so only the label count trend and the Opcenter drop are clearly bigger than the noise.
 
 The ablations, from the preregistration:
 - label count: train on 10, 30, 100 and then all the slipped stages
@@ -177,7 +180,7 @@ The ablations, from the preregistration:
 Carried over from D7, first thing: walk through `model/calibration.py`, `model/attribution.py` and both scripts. Cost alignment and the corroboration gate also slipped here from D6, along with the starved cell known failure.
 
 ### Built
-- `model/ablations.py`: three transforms for the ablations. `keep_slips` keeps every stage that didn't slip and a random handful of slips, `shuffle_days` shuffles each window's days with all 6 channels of a day kept together, and `scramble_system` gives every stage one system's channels from another random stage. 11 tests, committed red first. `scripts/ablations.py` trains all 3 seeds for each one and prints the table, saving each run as `ablation-<name>` so the baseline runs stay the ones everything else reads
+- `model/ablations.py`: three transforms for the ablations. `keep_slips` keeps every stage that didn't slip and a random handful of slips, `shuffle_days` shuffles each window's days with all 6 channels of a day kept together, and `scramble_system` gives every stage one system's channels from another random stage. 11 tests, committed red first. `scripts/ablations.py` trains all 3 seeds for each one and prints the table, saving each run as `ablation-<name>` so the original runs stay the ones everything else reads
 - `generator/context.py`: what the gate and cost alignment read about each stage beyond the model's window. That's family 0's requalifications and every cell's daily cost and Opcenter channels over the same 60 days, cached next to the split. 4 tests, committed red first
 - `gate_passes` in `gate/corroboration.py`, 7 tests committed red first, and `scripts/gate_window.py`, which picks the window on val by the rule written down beforehand
 - `gate/cost_alignment.py`: the nominal cost baseline and `cost_effect_cells`, 11 tests committed red first, and `scripts/cost_alignment.py`, which reports the evidence on val
@@ -229,7 +232,7 @@ Written before each run.
 ## D7 · Wed Dec 9, 2026 · Calibration and attribution
 
 **Exit test (D7):** met, on val.
-- Calibration error dropped from 0.21 to 0.31 down to 0.014 to 0.027. The 0.05 bar on test gets checked on D9
+- Calibration error dropped from between 0.21 and 0.31 to between 0.014 and 0.027. The 0.05 bar on test gets checked on D9
 - My integrated gradients matched Captum to 1e-4, and the attributions added up to the logit change within 0.022
 - The root share got reported, and it isn't great. Teamcenter was on top for 34.0, 16.1 and 9.3% of the caught ECO churn slips, and Opcenter for the rest. The two methods agreed on 98 to 100%, and every system peaked in the last week or two, so there was no clear order
 
@@ -245,7 +248,7 @@ Since Gate 1 failed on D6, the morning went to walking through `train.py` and `g
 
 ### Decided
 - I stopped after one fix. Fix A moved recall by about as much as the seeds already differ from each other, so the obvious lever wasn't the problem. More tries would mean fishing on val, and a pass after five tries wouldn't mean much. Gate 1 gets reported as failed, which the preregistration says happens either way
-- The baseline is the model I carry forward, with dropout and weight decay back at 0. Its recall on val was a bit higher (40.2% against 38.7% on average), it's simpler, and every earlier number refers to it. The dropout code stays, off by default and tested
+- The original model is the one I carry forward, with dropout and weight decay back at 0. Its recall on val was a bit higher (40.2% against 38.7% on average), it's simpler, and every earlier number refers to it. The dropout code stays, off by default and tested
 - First fix for Gate 1 is dropout and weight decay, because neither one touches the frozen contracts. Shrinking `d_model` to 32 would mean changing a contract, so it only comes up if this doesn't work. Both default to 0 in the code, so the defaults still train exactly like the first runs, and the training script is the one place they're switched on
 - When I try a fix for Gate 1, I retrain all 3 seeds before running it. Gate 1 reads each seed's newest run, so retraining only one seed would mix two different setups
 
@@ -262,8 +265,8 @@ Written before each run.
 
 ### Learned
 - Regularizing moved val loss and did nothing for recall, the same gap between loss and ranking that D6 showed. When the change from a fix is about as big as the difference between seeds, I can't tell it apart from noise
-- Almost all of the miscalibration came from `pos_weight`, not from the model. Taking off `log(pos_weight)` alone brought the error from 0.21 to 0.31 down to 0.015 to 0.042, before T did anything
-- T under 1 means the model is underconfident, so fitting T spreads its scores out. I had the direction backwards in my head, since early stopping quits before a model gets overconfident
+- Almost all of the miscalibration came from `pos_weight`, not from the model. Taking off `log(pos_weight)` alone brought the error from between 0.21 and 0.31 to between 0.015 and 0.042, before T did anything
+- T under 1 means the model is underconfident, so fitting T spreads its scores out. I expected a little overconfidence, but early stopping quits before a model gets there
 - Calibrating never changes which stages rank highest, so recall at the ceiling stayed exactly the same. Calibration is about whether a 30% really means 30%, not about catching more slips
 - Expected calibration error weights each bin by how many stages land in it. About 75% of stages sit in the lowest bin, so that bin mostly decides the number, and the middle bins can be off by 10 points or more without moving it much
 - Adding attributions up by system rewards systems with more channels. Opcenter has three, so it came out on top for most stages even though `eco_churn` was the biggest single input. How the shares get added up decides the answer about as much as the model does
@@ -305,7 +308,7 @@ Carried over from D5, first thing: the full data training run, which was the sec
 - `scripts/gate1.py`: sets both methods' thresholds on val stages that didn't slip, then prints recall, false alarms and the paired interval for each seed
 
 ### Decided
-- The dashboard gets a score per stage so its threshold can be set on val negatives with the same `flag_threshold` as the transformer, which is what the preregistration says. Before, its limits came from separate calibration seeds
+- The dashboard gets a score per stage so its threshold can be set on val negatives with the same `flag_threshold` as the transformer, which is what the preregistration says. Its limits still come from the calibration seeds. Only its cutoff now comes from val
 - Training keeps the epoch with the lowest val loss, not the best recall. Picking epochs by recall on val would use up val faster
 - Gate 1 reads each seed's most recent training run and refuses to run if its saved scores are for different stages than the val split
 - Gate 1 failed, so the preregistration's rule kicks in: changes are allowed on val, each one gets logged with its date and reason, and test still only opens once. I'll limit myself to a few logged attempts, since every change I check on val makes val a little less honest
@@ -404,7 +407,7 @@ Written before each run.
 Carried over from D3, first thing: make each requalification lower supplier output for a while, check the 16% nominal slip rate on seeds 7000 to 7049, and pick the ECO churn disturbance's size.
 
 ### Built
-- Option 2 in the generator: each requalification cuts its supplier's capacity by 15% per unit of disruption, with suppliers at 35% headroom
+- Option 2 in the generator, the D3 plan to make requalifications slow supply down: each requalification now cuts its supplier's capacity by 15% per unit of disruption, with suppliers at 35% headroom
 - `scripts/d4_diagnostics.py`: a grid over the capacity cut and supplier headroom, recalibrating the screen for each pair
 - `evaluation/harness.py`: `flag_threshold`, `recall_at_threshold`, `bootstrap_ci` and `paired_recall_difference_ci`, with 6 tests in `tests/test_harness.py` written first
 - `evaluation/dashboard.py`: `chart`, `fit_dashboard`, `dashboard_flags` and `first_flag_day`, for both the moving average and the cumulative sum, with 11 tests in `tests/test_dashboard.py` written first
@@ -610,7 +613,7 @@ To reproduce these numbers (pytest only prints them when a test fails), run `pyt
 
 ## D1 · Tue Dec 1, 2026 · Contracts and repo skeleton
 
-**Exit test (D1):** met. The contract tests pass locally and on GitHub Actions (`60d8c26`, green in 41 s). A dummy batch has shape (B, 60, 6), an `Advisory` survives a round trip through JSON, and `architecture.md` lists every frozen contract.
+**Exit test (D1):** met. The contract tests pass locally and on GitHub Actions (`60d8c26`, green in 41 s). A dummy batch has shape (batch, 60, 6), an `Advisory` survives a round trip through JSON, and `architecture.md` lists every frozen contract.
 
 ### Built
 - The repo skeleton: `generator/`, `model/`, `evaluation/`, `gate/`, `ui/`, `tests/`, `runs/` and `contracts/`
