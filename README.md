@@ -121,6 +121,8 @@ pytest -q
 
 This takes a minute or two. Everything should pass, plus 1 known failure marked `xfail`. That one is on purpose: it records a check the generator still fails, and the build log explains why.
 
+If you see `ModuleNotFoundError`, the virtual environment isn't active, so a different Python is running the tests. Run `source .venv/bin/activate` and try again. If you use conda and it still fails, `python -m pytest -q` makes sure the environment's own pytest runs.
+
 **5. Look at the results (optional)**
 
 The test run is already saved in `runs/`, so you can print the final tables right away, in a few seconds:
