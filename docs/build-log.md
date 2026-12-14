@@ -30,6 +30,7 @@ The plan's ship day says the not yet understood column should be empty, so today
   - The wording of the D7 predictions. I read all 5 rows and reworded them so a new reader can follow: what each number counts, what fix A and T are, and that the temperature result was underconfidence, not a direction I had backwards
   - The wording of the D8 predictions. Same approach for all 5 rows: "the baseline" became "the full model" so it can't be mistaken for the dashboard, the gate, its window rule and cost alignment are explained where they first appear, and "I had the systems backwards" became "I had the order wrong", since the order wasn't reversed
   - The wording of the D9 predictions. All 3 rows now say what the thesis, Gate 1, the two test copies, the root match, an advisory, the place to look and a slip window are where they first appear
+  - D9's dated amendment, which lets the advisory export open test without measuring anything new, and the description template, which says what moved together and never what caused the slip, since attribution shows what the model read and not the root
 
 ### Next
 1. The interface: draw the inferred zone dashed, and tick the last D9 exit test item
