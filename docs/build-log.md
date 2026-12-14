@@ -4,7 +4,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
-The plan's ship day says the not yet understood column should be empty, so today I'm working through every delegated file still in it, oldest and most central first.
+The plan's ship day says the not yet understood column should be empty, so today I'm working through every delegated file still in it, oldest and most central first, then polishing the README, architecture.md and this log so a new reader can follow them.
 
 ### Ledger
 - **Built by hand:** nothing new

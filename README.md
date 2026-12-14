@@ -38,7 +38,7 @@ All the data is synthetic. It comes from a process model of the four systems, wi
 
 ## Where things stand
 
-**The final claim passes on test.** On the test split, opened once, with every threshold set on validation beforehand, each method flagging about 5% of the stages that didn't slip, for the engineering change disturbance (2,000 stages, 172 of them slipped):
+**The final claim passes on test.** On the test split, opened once, with every threshold set on validation beforehand, each method flagging about 5% of the stages that didn't slip, for the engineering change disturbance (2,000 stages, 172 of them slipped). I trained the transformer 3 times with different random seeds, to show the result isn't one lucky run:
 
 | Method | Slips caught | Transformer minus dashboard |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ All the data is synthetic. It comes from a process model of the four systems, wi
 | Transformer, seed 1 | 42.4% | +10.5 points (+1.8 to +19.2) |
 | Transformer, seed 2 | 45.9% | +14.0 points (+5.4 to +22.7) |
 
-Every paired interval is above 0, so the transformer beats the dashboard under the [preregistration](docs/preregistration.md). I want to say this carefully, though. On the validation split the same test didn't pass: the transformer was ahead on every seed there too, by 3 to 8 points, but every interval dipped below 0. Both splits agree it's ahead of the dashboard, and the line it crossed on test is close to the noise.
+Every paired interval, the 95% range for each seed's lead over the dashboard from resampling the same stages for both, is above 0, so the transformer beats the dashboard under the [preregistration](docs/preregistration.md). I want to say this carefully, though. On the validation split the same test didn't pass: the transformer was ahead on every seed there too, by 3 to 8 points, but every interval dipped below 0. Both splits agree it's ahead of the dashboard, and the line it crossed on test is close to the noise.
 
 **A plain logistic regression ties it.** Logistic regression on 4 summary numbers per channel caught 41.9% on test, and the transformer's lead over it (+1.7, +0.6 and +4.1 points) isn't clear of 0 on any seed. The signal spread across systems is real, but on the disturbance it trained on, attention isn't what finds it.
 
@@ -69,14 +69,20 @@ Every paired interval is above 0, so the transformer beats the dashboard under t
 ## Floor commitments
 
 1. Catch disturbances that span systems and stay under every single system's threshold, which dashboards miss on the same data.
-2. Train, validation, calibration and test data are generated separately and never overlap. Test gets opened once, and labels never reach the model.
+2. Train, validation, calibration and test data are generated separately and never overlap. Test gets opened once, and labels never reach the model. The dashboard's normal ranges come from 100 undisturbed runs on train seeds, which never touch validation, calibration or test.
 3. Attribution shows importance, not cause, and the output says so.
 4. The system advises. It never acts.
 5. The advisory is clear and honest, and never sounds more certain than it is.
 
 ## Setup
 
-You'll need Python 3.13.
+Everything runs on a regular laptop CPU. You don't need a GPU.
+
+**What you need**
+
+- Python 3.13 (check with `python3 --version`)
+- git
+- About 1 GB of free disk space, mostly for PyTorch
 
 **1. Clone the repo**
 
@@ -92,11 +98,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-On Windows, activate it with `.venv\Scripts\activate` instead.
+On Windows, activate it with `.venv\Scripts\activate` instead. You'll need to activate it again every time you open a new terminal.
 
 **3. Install the dependencies**
 
 ```bash
+pip install -r requirements.txt
+```
+
+On Linux, the default PyTorch download includes GPU libraries you won't use. To skip them, install the CPU build first (the first line reads the pinned version from `requirements.txt`), then the rest:
+
+```bash
+pip install "$(grep -i '^torch==' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
 
@@ -106,27 +119,42 @@ pip install -r requirements.txt
 pytest -q
 ```
 
-This takes a minute or two. You should see everything pass, plus 1 known failure (`xfail`) that's explained in the build log.
+This takes a minute or two. Everything should pass, plus 1 known failure marked `xfail`. That one is on purpose: it records a check the generator still fails, and the build log explains why.
 
-**5. Reproduce the results so far (optional)**
+**5. Look at the results (optional)**
+
+The test run is already saved in `runs/`, so you can print the final tables right away, in a few seconds:
 
 ```bash
-python -m scripts.train_transformer 0 1 2
-python -m scripts.gate1
-python -m scripts.calibrate
-python -m scripts.attribution
-python -m scripts.ablations
-python -m scripts.gate_window
-python -m scripts.cost_alignment
-python -m scripts.logistic_baseline
 python -m scripts.final_table
 ```
 
-The first command simulates the training and validation data, then trains one model per seed. Building the data takes about 15 minutes the first time, and it's cached in `runs/data/` after that, so later runs only take a few minutes. A regular laptop CPU is enough, no GPU needed. The second prints the Gate 1 table above. The third builds the calibration split (a few more minutes the first time), fits a temperature for each seed and prints calibration error before and after. The fourth prints the attribution results. The fifth trains 21 more models for the ablations, which takes about 40 minutes. The next two pick the gate's window and report cost alignment, after building each validation stage's requalifications and cell costs, which takes a few minutes the first time. Then the logistic baseline gets fit and compared on validation. The last one prints the final test tables from the saved test run. Everything is seeded, so you should get the same numbers.
+**6. Reproduce everything from scratch (optional)**
 
-The test split itself only gets opened once, by `python -m scripts.test_run`, and that run is already saved in `runs/`, so the script refuses to run again. To reproduce it from scratch, delete that run's folder first, then run `python -m scripts.test_run` and `python -m scripts.export_advisories`. Building both copies of the test split takes about 25 minutes the first time.
+Run these in order. Everything is seeded, so you should get the same numbers I did. The first run of a script that needs new data builds it and caches it in `runs/data/`, so it's slower the first time only.
 
-To look at the data itself, `python -m scripts.d6_diagnostics` prints each split's slip rate and how every channel differs between stages that slipped and stages that didn't.
+| Command | What it does | First run |
+| --- | --- | --- |
+| `python -m scripts.train_transformer 0 1 2` | Builds the train and validation data, then trains one model per seed | about 15 minutes |
+| `python -m scripts.gate1` | Prints the Gate 1 table on validation, the one that didn't pass | seconds |
+| `python -m scripts.calibrate` | Builds the calibration split, fits a temperature per seed, and prints calibration error before and after | a few minutes |
+| `python -m scripts.attribution` | Prints which systems each model's flags leaned on | about 2 minutes |
+| `python -m scripts.ablations` | Trains 21 more models with parts of the data removed or scrambled | about 40 minutes |
+| `python -m scripts.gate_window` | Picks the corroboration gate's window on validation | a few minutes |
+| `python -m scripts.cost_alignment` | Reports cost alignment on validation | a few minutes |
+| `python -m scripts.logistic_baseline` | Fits the logistic regression baseline and compares it on validation | a few minutes |
+| `python -m scripts.final_table` | Prints the final test tables from the saved test run | seconds |
+
+The test split only gets opened once, by `python -m scripts.test_run`. That run is already saved, so the script refuses to run again. To redo it, delete its folder in `runs/` (the one ending in `test-run-s0`), then run `python -m scripts.test_run` and `python -m scripts.export_advisories`. Building both copies of the test split takes about 25 minutes the first time.
+
+**Looking at the data**
+
+These print the numbers behind each day's decisions, so you don't have to take the build log's word for them:
+
+- `python -m scripts.d2_diagnostics`: the generator's timing, flow and nominal slip rate
+- `python -m scripts.d3_diagnostics`: how big the disturbance is and whether it stays under every limit
+- `python -m scripts.d4_diagnostics dashboard`: how the two dashboard charts compare on validation
+- `python -m scripts.d6_diagnostics`: each split's slip rate, and how every channel differs between stages that slipped and stages that didn't
 
 ## Repository layout
 
@@ -157,7 +185,7 @@ Every module reads one config, [`contracts/contracts.toml`](contracts/contracts.
 - **Model inputs:** six daily channels over a 60 working day window. That's Dynamics 365 receipt lateness and variance, Opcenter dwell, cycle time and work in progress, and Teamcenter engineering change churn
 - **Kept from the model:** Epsilon3 requalifications only go to the gate, daily cost per cell only goes to cost alignment, and the labels are only used for evaluation
 - **The question:** 21 working days before a stage's planned completion, will it finish more than 5 working days late?
-- **The bar:** recall at a 5% false alarm ceiling, with 95% bootstrap confidence intervals
+- **The bar:** recall (the share of slips caught) at a 5% false alarm ceiling, with 95% bootstrap confidence intervals
 - **Splits:** separate seed ranges for train, val, calibrate and test, and test gets opened once
 
 The full table, plus every decision with its date and reason, is in [docs/architecture.md](docs/architecture.md). `pytest` checks that the contracts hold.
