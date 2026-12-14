@@ -9,9 +9,11 @@ import pytest
 import torch
 import torch.nn as nn
 
+from generator.dataset import CHANNELS, WINDOW_DAYS
 from model.transformer import SlipTransformer
 
-BATCH, WINDOW_DAYS, N_CHANNELS = 4, 60, 6
+BATCH = 4
+N_CHANNELS = len(CHANNELS)
 
 
 def make_model() -> SlipTransformer:
@@ -21,7 +23,7 @@ def make_model() -> SlipTransformer:
 
 
 def random_windows(batch: int = BATCH) -> torch.Tensor:
-    """Seeded random windows of shape (batch, 60, 6), standing in for normalized stages."""
+    """Seeded random windows of shape (batch, WINDOW_DAYS, N_CHANNELS), standing in for normalized stages."""
     torch.manual_seed(1)
     return torch.randn(batch, WINDOW_DAYS, N_CHANNELS)
 
@@ -53,8 +55,8 @@ def test_every_parameter_gets_a_gradient() -> None:
 
 
 def test_a_wrong_channel_count_raises() -> None:
-    with pytest.raises(ValueError, match="6 channels"):
-        make_model()(torch.randn(BATCH, WINDOW_DAYS, 5))
+    with pytest.raises(ValueError, match=f"{N_CHANNELS} channels"):
+        make_model()(torch.randn(BATCH, WINDOW_DAYS, N_CHANNELS - 1))
 
 
 def test_overfits_32_samples() -> None:

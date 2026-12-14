@@ -8,6 +8,7 @@ from generator.config import GeneratorConfig
 from generator.dataset import (
     CALIBRATION_SEEDS,
     CALIBRATION_STRIDE_DAYS,
+    MILL_CHANNELS,
     calibration_windows,
     pick_stage,
     prediction_day,
@@ -44,7 +45,7 @@ def expected_row(run: Run, day: int) -> list[float]:
     for channel in CHANNELS:
         if channel in FAMILY_CHANNELS:
             row.append(family_row[channel])
-        elif channel in ("dwell", "cycle_time"):
+        elif channel in MILL_CHANNELS:
             row.append(cells.loc[CONFIG.mill_cell, channel])
         else:
             row.append(cells.loc[ASSEMBLY, channel])

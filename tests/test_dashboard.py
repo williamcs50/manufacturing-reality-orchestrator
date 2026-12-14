@@ -3,7 +3,15 @@ import numpy as np
 import pytest
 
 from contracts.config import load
-from evaluation.dashboard import Dashboard, chart, dashboard_flags, dashboard_scores, first_flag_day, fit_dashboard
+from evaluation.dashboard import (
+    DASHBOARD_KINDS,
+    Dashboard,
+    chart,
+    dashboard_flags,
+    dashboard_scores,
+    first_flag_day,
+    fit_dashboard,
+)
 from generator.config import GeneratorConfig
 from generator.dataset import calibration_windows as nominal_calibration_windows
 from generator.dataset import pick_stage, plan_disturbance, stage_window
@@ -13,7 +21,7 @@ from generator.splits import split_seeds
 CONFIG = GeneratorConfig()
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 VAL_SEEDS = split_seeds("val")[:50]
-KINDS = ["ewma", "cusum"]
+KINDS = DASHBOARD_KINDS
 
 
 @pytest.fixture(scope="module")

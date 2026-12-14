@@ -6,12 +6,13 @@ from contracts.config import load
 from model.attention import MultiHeadAttention
 
 CONTRACTS = load()
+DROPOUT = 0.0
 
 
 class Block(nn.Module):
     """One pre-norm transformer block: attention with a residual, then a feed-forward layer with a residual."""
 
-    def __init__(self, d_model: int, n_heads: int, dropout: float = 0.0) -> None:
+    def __init__(self, d_model: int, n_heads: int, dropout: float = DROPOUT) -> None:
         super().__init__()
         self.norm1 = nn.LayerNorm(d_model)
         self.attention = MultiHeadAttention(d_model, n_heads)
@@ -32,7 +33,7 @@ class Block(nn.Module):
 
 
 class SlipTransformer(nn.Module):
-    """Reads one stage's (60, 6) window and returns one logit for whether it slips."""
+    """Reads one stage's (window_days, n_channels) window and returns one logit for whether it slips."""
 
     def __init__(
         self,
@@ -41,7 +42,7 @@ class SlipTransformer(nn.Module):
         d_model: int = CONTRACTS["model"]["d_model"],
         n_heads: int = CONTRACTS["model"]["heads"],
         n_blocks: int = CONTRACTS["model"]["blocks"],
-        dropout: float = 0.0,
+        dropout: float = DROPOUT,
     ) -> None:
         super().__init__()
         self.n_channels = n_channels
@@ -53,7 +54,7 @@ class SlipTransformer(nn.Module):
         self.head = nn.Linear(d_model, 1)
 
     def forward(self, windows: torch.Tensor) -> torch.Tensor:
-        """(batch, 60, 6) in, one logit per stage out, shape (batch,)."""
+        """(batch, window_days, n_channels) in, one logit per stage out, shape (batch,)."""
         if windows.shape[-1] != self.n_channels:
             raise ValueError(f"expected {self.n_channels} channels in the last dimension, got {windows.shape[-1]}")
 

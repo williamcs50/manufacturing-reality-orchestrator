@@ -27,7 +27,10 @@ HISTORY_DAYS = 2 * WINDOW_DAYS - 1
 
 @dataclass(frozen=True)
 class Stages:
-    """One split's stages, one row per seed: windows (n, 60, 6), labels (n,) as 0 or 1, and which were disturbed."""
+    """One split's stages, one row per seed.
+
+    windows are (n, WINDOW_DAYS, channels), labels are (n,) as 0 or 1, and disturbed says which seeds were disturbed.
+    """
 
     seeds: np.ndarray
     windows: np.ndarray
@@ -126,10 +129,10 @@ def normalize(windows: np.ndarray, mean: np.ndarray, sd: np.ndarray) -> np.ndarr
 
 
 def build_histories(seeds: range, config: GeneratorConfig, disturbance: str = "eco_churn") -> np.ndarray:
-    """Each stage's last HISTORY_DAYS days, shaped (stages, HISTORY_DAYS, 6), ending on its prediction day.
+    """Each stage's last HISTORY_DAYS days, shaped (stages, HISTORY_DAYS, channels), ending on its prediction day.
 
-    Sliding the model's 60 day window across one gives 60 windows, so a method scored on each can be checked for
-    the first day it would have flagged, over the same 60 days the dashboard watches.
+    Sliding the model's WINDOW_DAYS window across one gives WINDOW_DAYS windows, so a method scored on each can be
+    checked for the first day it would have flagged, over the same days the dashboard watches.
     """
     histories = []
     for seed in seeds:

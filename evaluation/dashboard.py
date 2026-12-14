@@ -5,6 +5,7 @@ import numpy as np
 
 from evaluation.harness import flag_threshold
 
+DASHBOARD_KINDS = ("ewma", "cusum")
 DASHBOARD_KIND = "ewma"
 
 

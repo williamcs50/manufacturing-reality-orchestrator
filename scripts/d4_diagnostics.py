@@ -14,12 +14,19 @@ from dataclasses import replace
 import numpy as np
 
 from contracts.config import load
-from evaluation.dashboard import dashboard_flags, first_flag_day, fit_dashboard, peaks
+from evaluation.dashboard import DASHBOARD_KINDS, dashboard_flags, first_flag_day, fit_dashboard, peaks
 from evaluation.harness import N_RESAMPLES, bootstrap_ci, lead_times
 from evaluation.limits import screen_limits
 from generator.config import GeneratorConfig
-from generator.dataset import WINDOW_DAYS, calibration_windows, pick_stage, plan_disturbance, prediction_day
-from generator.measure import SLIP_THRESHOLD, stage_slipped, stage_windows
+from generator.dataset import (
+    DAYS_TO_SLIP,
+    WINDOW_DAYS,
+    calibration_windows,
+    pick_stage,
+    plan_disturbance,
+    prediction_day,
+)
+from generator.measure import stage_slipped, stage_windows
 from generator.simulate import Run, simulate
 from generator.splits import split_seeds
 
@@ -56,9 +63,10 @@ def print_setting(effect: float, capacity: float) -> None:
 
 
 def stage_days(run: Run) -> tuple[int, int]:
-    """The picked stage's first window day and its slip day (planned completion + slip threshold + 1)."""
+    """The picked stage's first window day and its slip day, DAYS_TO_SLIP after its prediction day."""
     stage = pick_stage(run, CONFIG)
-    return prediction_day(stage) - WINDOW_DAYS + 1, int(stage["planned_end"]) + SLIP_THRESHOLD + 1
+    day = prediction_day(stage)
+    return day - WINDOW_DAYS + 1, day + DAYS_TO_SLIP
 
 
 def print_dashboard() -> None:
@@ -79,7 +87,7 @@ def print_dashboard() -> None:
     pooled = np.concatenate([nominal, disturbed])
 
     print(f"val seeds {VAL_SEEDS.start} to {VAL_SEEDS.stop - 1}, {slipped.sum()} of {slipped.size} stages slipped")
-    for kind in ("ewma", "cusum"):
+    for kind in DASHBOARD_KINDS:
         dashboard = fit_dashboard(calibration, kind, FALSE_ALARM_CEILING)
         caught = dashboard_flags(dashboard, pooled)[slipped].astype(float)
         low, high = bootstrap_ci(caught, np.mean, N_RESAMPLES, CI_LEVEL, seed=0)

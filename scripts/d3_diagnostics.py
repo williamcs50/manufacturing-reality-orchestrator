@@ -9,9 +9,15 @@ import numpy as np
 
 from contracts.config import load
 from evaluation.limits import screen_limits
-from generator.config import GeneratorConfig, SupplierCapacityDisturbance
-from generator.dataset import calibration_windows, disturbance_onset, plan_disturbance
-from generator.measure import requalifications, stage_slipped, stage_windows
+from generator.config import GeneratorConfig
+from generator.dataset import build_supplier_disturbance, calibration_windows, plan_disturbance
+from generator.measure import (
+    DISTURBANCE_SEEDS,
+    SUPPLIER_SEEDS,
+    requalifications,
+    stage_slipped,
+    stage_windows,
+)
 from generator.simulate import Run, simulate
 from generator.splits import split_seeds
 
@@ -20,8 +26,7 @@ CHANNELS = load()["channels"]["model"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
 VAL_SEEDS = split_seeds("val")[:100]
-SUPPLIER_SEEDS = range(7000, 7050)
-SEED_SETS = [range(4000, 4050), range(7000, 7050), VAL_SEEDS]
+SEED_SETS = [DISTURBANCE_SEEDS, SUPPLIER_SEEDS, VAL_SEEDS]
 GRID = [(2.0, 60), (2.5, 60), (3.0, 30), (3.0, 45), (4.0, 30), (4.0, 45), (5.0, 30), (5.0, 45)]
 
 
@@ -47,16 +52,11 @@ def print_size(label: str, runs: list[Run], lower: np.ndarray, upper: np.ndarray
 
 
 def print_supplier_disturbance() -> None:
-    """Slip rates with and without the supplier capacity disturbance, built directly so the D9 flag stays unset."""
+    """Slip rates with and without the supplier capacity disturbance, from its unlocked recipe so the D9 flag stays
+    unset."""
     nominal_slips, disturbed_slips, extra = [], [], 0
     for seed in SUPPLIER_SEEDS:
-        d = SupplierCapacityDisturbance(
-            family=CONFIG.critical_family,
-            onset_day=disturbance_onset(seed, CONFIG),
-            n_days=CONFIG.supplier_loss_days,
-            capacity_floor=CONFIG.supplier_capacity_floor,
-            requal_rate=CONFIG.backup_requal_rate,
-        )
+        d = build_supplier_disturbance(seed, CONFIG)
         nominal, disturbed = simulate(seed, CONFIG), simulate(seed, CONFIG, disturbance=d)
         nominal_slips.append(stage_slipped(nominal))
         disturbed_slips.append(stage_slipped(disturbed))

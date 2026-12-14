@@ -4,6 +4,7 @@ import pytest
 import torch
 import torch.nn as nn
 
+from generator.dataset import CHANNELS, WINDOW_DAYS
 from generator.loader import Stages, fit_normalizer, normalize
 from model.train import constant_loss, mean_loss, slip_pos_weight, train_model
 
@@ -11,7 +12,7 @@ from model.train import constant_loss, mean_loss, slip_pos_weight, train_model
 def learnable_stages(n: int, seed: int) -> Stages:
     """Random windows where a stage slips when channel 0 runs high over its last 20 days, so there's a real signal."""
     rng = np.random.default_rng(seed)
-    windows = rng.normal(size=(n, 60, 6)).astype(np.float32)
+    windows = rng.normal(size=(n, WINDOW_DAYS, len(CHANNELS))).astype(np.float32)
     labels = (windows[:, -20:, 0].mean(axis=1) > 0.2).astype(np.float32)
     return Stages(np.arange(n), windows, labels, np.zeros(n, dtype=bool))
 

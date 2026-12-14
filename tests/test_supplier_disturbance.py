@@ -6,11 +6,11 @@ import pytest
 from generator.config import GeneratorConfig, SupplierCapacityDisturbance
 from generator.dataset import pick_stage, plan_supplier_disturbance, stage_labels
 from generator.simulate import Run, simulate
-from generator.measure import requalifications, stage_slipped
+from generator.measure import SUPPLIER_SEEDS, requalifications, stage_slipped
 from generator.splits import OPEN_TEST_ENV, LockedSplitError
 
 CONFIG = GeneratorConfig()
-SEEDS = range(7000, 7050)
+SEEDS = SUPPLIER_SEEDS
 TABLES = ["family_daily", "cell_daily", "events"]
 
 

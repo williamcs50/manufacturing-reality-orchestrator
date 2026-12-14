@@ -12,6 +12,7 @@ SYSTEMS = load()["channels"]["systems"]
 WINDOW_DAYS = load()["timing"]["input_window_days"]
 PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
+DAYS_TO_SLIP = PREDICTION_POINT + SLIP_THRESHOLD + 1
 FAMILY_CHANNELS = {name for name in CHANNELS if SYSTEMS[name] != "Opcenter"}
 MILL_CHANNELS = {"dwell", "cycle_time"}
 ROOT_SYSTEM = {EcoChurnDisturbance: SYSTEMS["eco_churn"], SupplierCapacityDisturbance: SYSTEMS["receipt_lateness"]}
@@ -20,7 +21,7 @@ CALIBRATION_STRIDE_DAYS = 20
 
 
 def prediction_day(stage: pd.Series) -> int:
-    """The day the model makes its prediction: 21 working days before the stage's planned end."""
+    """The day the model makes its prediction: PREDICTION_POINT working days before the stage's planned end."""
     return int(stage["planned_end"]) - PREDICTION_POINT
 
 
@@ -65,8 +66,9 @@ def window_ending(run: Run, last_day: int, config: GeneratorConfig, n_days: int 
 def calibration_windows(config: GeneratorConfig, seeds: range = CALIBRATION_SEEDS) -> np.ndarray:
     """Nominal windows for fitting limits: one ending every 20 days of each undisturbed run, run by run.
 
-    The seeds belong to no split, so limits fit here never see train, val, calibrate or test. With the default
-    100 seeds that's 1,100 windows of normal behavior.
+    The default seeds sit inside train, but they share nothing with val, calibrate or test, where every method is
+    compared, so limits fit here never see a stage that gets scored. Every run here is undisturbed, even for seeds
+    that train disturbs. With the default 100 seeds that's 1,100 windows of normal behavior.
     """
     windows = []
     for seed in seeds:
@@ -104,8 +106,14 @@ def plan_disturbance(seed: int, config: GeneratorConfig) -> EcoChurnDisturbance:
 
 def plan_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCapacityDisturbance:
     """The held out supplier capacity disturbance for one seed. It only exists in test copies, so it
-    refuses unless the D9 flag is set. Its onset follows the same rule as the ECO churn disturbance."""
+    refuses unless the D9 flag is set."""
     require_test_unlocked()
+    return build_supplier_disturbance(seed, config)
+
+
+def build_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCapacityDisturbance:
+    """The supplier capacity disturbance's recipe for one seed, without the D9 lock. Only the D3 checks call it
+    directly, on seeds outside every split. Its onset follows the same rule as the ECO churn disturbance."""
     return SupplierCapacityDisturbance(
         family=config.critical_family,
         onset_day=disturbance_onset(seed, config),

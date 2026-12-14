@@ -18,8 +18,6 @@ from generator.loader import config_fingerprint, load_split, normalize
 from model.train import train_model
 
 CONFIG = GeneratorConfig()
-DROPOUT = 0.0
-WEIGHT_DECAY = 0.0
 
 
 def main(seeds: list[int]) -> None:
@@ -33,7 +31,7 @@ def main(seeds: list[int]) -> None:
 
     for seed in seeds:
         started = time.time()
-        result = train_model(train, val, seed, dropout=DROPOUT, weight_decay=WEIGHT_DECAY)
+        result = train_model(train, val, seed)
         for epoch, (train_loss, val_loss) in enumerate(result.history, start=1):
             print(f"  seed {seed} epoch {epoch}: train loss {train_loss:.4f} | val loss {val_loss:.4f}")
         verdict = "beats it" if result.val_loss < result.constant_val_loss else "does not beat it"

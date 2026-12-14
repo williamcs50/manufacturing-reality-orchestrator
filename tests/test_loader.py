@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from generator.config import GeneratorConfig
-from generator.dataset import WINDOW_DAYS, pick_stage, plan_disturbance, stage_labels, stage_window
+from generator.dataset import CHANNELS, WINDOW_DAYS, pick_stage, plan_disturbance, stage_labels, stage_window
 from generator.loader import (
     Stages,
     build_stages,
@@ -19,6 +19,7 @@ from generator.simulate import simulate
 from generator.splits import OPEN_TEST_ENV, LockedSplitError
 
 CONFIG = GeneratorConfig()
+N_CHANNELS = len(CHANNELS)
 SEEDS = range(20000, 20020)
 SHARE_SEEDS = range(20000, 20200)
 
@@ -30,7 +31,7 @@ def stages() -> Stages:
 
 
 def test_windows_and_labels_have_the_contract_shape(stages: Stages) -> None:
-    assert stages.windows.shape == (len(SEEDS), WINDOW_DAYS, 6)
+    assert stages.windows.shape == (len(SEEDS), WINDOW_DAYS, N_CHANNELS)
     assert stages.windows.dtype == np.float32
     assert stages.labels.shape == (len(SEEDS),)
     assert set(np.unique(stages.labels)) <= {0.0, 1.0}
@@ -74,15 +75,16 @@ def test_test_split_refuses_without_the_flag(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_normalizing_uses_the_numbers_it_was_given(stages: Stages) -> None:
     mean, sd = fit_normalizer(stages.windows)
-    assert mean.shape == sd.shape == (6,)
+    assert mean.shape == sd.shape == (N_CHANNELS,)
     scaled = normalize(stages.windows, mean, sd)
-    flat = scaled.reshape(-1, 6)
+    flat = scaled.reshape(-1, N_CHANNELS)
     np.testing.assert_allclose(flat.mean(axis=0), 0.0, atol=1e-4)
     np.testing.assert_allclose(flat.std(axis=0, ddof=1), 1.0, atol=1e-4)
     shifted = normalize(stages.windows + 1.0, mean, sd)
-    np.testing.assert_allclose(shifted.reshape(-1, 6).mean(axis=0), 1.0 / sd, atol=1e-4)
+    np.testing.assert_allclose(shifted.reshape(-1, N_CHANNELS).mean(axis=0), 1.0 / sd, atol=1e-4)
 
 
 def test_the_fingerprint_is_stable_and_changes_with_the_generator_settings() -> None:
     assert config_fingerprint(CONFIG) == config_fingerprint(GeneratorConfig())
-    assert config_fingerprint(CONFIG) != config_fingerprint(replace(CONFIG, supplier_capacity=1.25))
+    changed = replace(CONFIG, supplier_capacity=2 * CONFIG.supplier_capacity)
+    assert config_fingerprint(CONFIG) != config_fingerprint(changed)

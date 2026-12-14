@@ -8,7 +8,9 @@ import torch
 import torch.nn as nn
 
 from generator.loader import Stages, fit_normalizer, normalize
-from model.transformer import SlipTransformer
+from model.transformer import DROPOUT, SlipTransformer
+
+WEIGHT_DECAY = 0.0
 
 
 @dataclass
@@ -65,13 +67,14 @@ def train_model(
     batch_size: int = 64,
     learning_rate: float = 1e-3,
     patience: int = 5,
-    dropout: float = 0.0,
-    weight_decay: float = 0.0,
+    dropout: float = DROPOUT,
+    weight_decay: float = WEIGHT_DECAY,
 ) -> TrainResult:
     """Trains on train, checks val loss after every epoch, and returns the epoch with the lowest val loss.
 
     It stops early once val loss hasn't improved for `patience` epochs. The normalizer and pos_weight come from
-    train only. dropout and weight_decay default to 0, which trains exactly like the first runs did.
+    train only. dropout and weight_decay default to DROPOUT and WEIGHT_DECAY, both 0, which trains exactly like
+    the first runs did.
     """
     settings = {
         "epochs": epochs,

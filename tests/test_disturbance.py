@@ -8,14 +8,14 @@ from evaluation.limits import screen_limits
 from generator.config import EcoChurnDisturbance, GeneratorConfig
 from generator.dataset import calibration_windows as nominal_calibration_windows
 from generator.dataset import pick_stage, plan_disturbance, prediction_day
-from generator.measure import stage_slipped, stage_windows
+from generator.measure import DISTURBANCE_SEEDS, stage_slipped, stage_windows
 from generator.simulate import Run, simulate
 
 CONFIG = GeneratorConfig()
 CHANNELS = load()["channels"]["model"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
-SEEDS = range(4000, 4050)
+SEEDS = DISTURBANCE_SEEDS
 UNDER_LIMIT_SHARE = 0.8
 TABLES = ["family_daily", "cell_daily", "events"]
 

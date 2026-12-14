@@ -37,7 +37,7 @@ from gate.corroboration import gate_passes
 from gate.cost_alignment import cost_effect_cells, nominal_cost_baseline
 from generator.config import EcoChurnDisturbance, GeneratorConfig, SupplierCapacityDisturbance
 from generator.context import load_context
-from generator.dataset import CALIBRATION_SEEDS, PREDICTION_POINT, ROOT_SYSTEM, SLIP_THRESHOLD, calibration_windows
+from generator.dataset import CALIBRATION_SEEDS, DAYS_TO_SLIP, ROOT_SYSTEM, calibration_windows
 from generator.loader import (
     DISTURBANCES,
     Stages,
@@ -60,7 +60,6 @@ TRAINING_SEEDS = load()["decisions"]["training_seeds"]
 SD_ABOVE = load()["cost_effect"]["sd_above_baseline"]
 MIN_DAY_SHARE = load()["cost_effect"]["min_day_share"]
 ROOTS = {"eco_churn": ROOT_SYSTEM[EcoChurnDisturbance], "supplier": ROOT_SYSTEM[SupplierCapacityDisturbance]}
-DAYS_TO_SLIP = PREDICTION_POINT + SLIP_THRESHOLD + 1
 WINDOW_DAYS = load()["timing"]["input_window_days"]
 BATCH = 8192
 

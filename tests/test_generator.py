@@ -5,9 +5,14 @@ import pytest
 
 from contracts.config import load
 from evaluation.limits import control_limits
+from generator.context import FLOW_CHANNELS
 from generator.config import GeneratorConfig
 from generator.measure import (
     CHECK_SEEDS,
+    EVENTS,
+    LAG_SEEDS,
+    MAX_LAG,
+    SHORTAGE_TRANSIT_DAYS,
     SLIP_SEEDS,
     SUPPLY_CUT,
     all_stages,
@@ -21,21 +26,17 @@ from generator.simulate import Run, simulate
 CONFIG = GeneratorConfig()
 TEST_SEEDS = CHECK_SEEDS
 ASSEMBLY = CONFIG.n_cells - 1
-MAX_LAG = 30
 LAG_TOLERANCE = 2
 LITTLE_TOLERANCE = 0.10
-FLOW = ["dwell", "cycle_time", "wip"]
+FLOW = FLOW_CHANNELS
 COST = load()["channels"]["cost"]
 TABLES = ["family_daily", "cell_daily", "events", "stages"]
 CUT = SUPPLY_CUT
-EVENTS = {"eco_release", "requalification"}
 
 PREDICTION_POINT = load()["timing"]["prediction_point_days_before_planned"]
 SLIP_THRESHOLD = load()["timing"]["slip_threshold_days"]
 MIN_PLANNED_DAYS = 35
 NOMINAL_SLIP_RANGE = (0.03, 0.08)
-LAG_SEEDS = range(3000, 3050)
-SHORTAGE_TRANSIT_DAYS = 3
 
 
 @pytest.fixture(scope="module")

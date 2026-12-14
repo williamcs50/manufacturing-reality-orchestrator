@@ -18,10 +18,14 @@ EVENTS = {"eco_release", "requalification"}
 MAX_LAG = 30
 CHECK_SEEDS = range(10)
 SLIP_SEEDS = range(200, 250)
+LAG_SEEDS = range(3000, 3050)
+DISTURBANCE_SEEDS = range(4000, 4050)
+SUPPLIER_SEEDS = range(7000, 7050)
 SUPPLY_CUT = SupplyCut(
     family=DEFAULT_CONFIG.critical_family, fraction=0.30, start_day=120, n_days=20, active_share=0.75
 )
-SHORTAGE_TRANSIT_DAYS = 3
+SHORTAGE_TRANSIT_DAYS = DEFAULT_CONFIG.n_cells - 1
+SETTLE_DAYS = 30
 
 
 def series(run: Run, name: str, family: int, config: GeneratorConfig = DEFAULT_CONFIG) -> np.ndarray:
@@ -74,7 +78,8 @@ def assembly_days(runs: list[Run], config: GeneratorConfig = DEFAULT_CONFIG) -> 
 def in_cut_window(rows: pd.DataFrame, cut: SupplyCut = SUPPLY_CUT) -> pd.DataFrame:
     """The days assembly is expected to feel the cut: the cut window, shifted by the transit lag.
 
-    The cut is on for only about active_share of these days.
+    The lag is one day per cell before assembly, since a part moves through at most one cell a day. The cut is on
+    for only about active_share of these days.
     """
     start = cut.start_day + SHORTAGE_TRANSIT_DAYS
     return rows[(rows["day"] >= start) & (rows["day"] < start + cut.n_days)]
@@ -88,14 +93,14 @@ def slipped(stages: pd.DataFrame, config: GeneratorConfig = DEFAULT_CONFIG) -> p
 
 
 def all_stages(runs: list[Run], config: GeneratorConfig = DEFAULT_CONFIG) -> pd.DataFrame:
-    """Every stage that started after the warmup and was planned to end well before the run did."""
+    """Every stage that started after the warmup and was planned to end at least SETTLE_DAYS before the run did."""
     stages = pd.concat([r.stages for r in runs])
-    settled = (stages["start_day"] >= 0) & (stages["planned_end"] <= config.n_days - 30)
+    settled = (stages["start_day"] >= 0) & (stages["planned_end"] <= config.n_days - SETTLE_DAYS)
     return stages[settled]
 
 
 def stage_windows(runs: list[Run], config: GeneratorConfig = DEFAULT_CONFIG) -> np.ndarray:
-    """Every run's picked stage window, stacked: shape (runs, 60, 6)."""
+    """Every run's picked stage window, stacked: shape (runs, WINDOW_DAYS, channels)."""
     return np.stack([stage_window(run, pick_stage(run, config), config) for run in runs])
 
 
