@@ -8,7 +8,7 @@ import torch
 import evaluation.runs as runs
 from contracts.advisory import Advisory
 from contracts.config import load
-from generator.dataset import ROOT_SYSTEM
+from generator.dataset import CALIBRATION_SEEDS, ROOT_SYSTEM
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,6 +41,13 @@ def test_split_seed_ranges_never_overlap() -> None:
     ranges = sorted(load()["splits"].values())
     for (_, end), (start, _) in zip(ranges, ranges[1:]):
         assert end < start
+
+
+def test_calibration_seeds_never_touch_a_scored_split() -> None:
+    calibration = set(CALIBRATION_SEEDS)
+    for name, (low, high) in load()["splits"].items():
+        if name != "train":
+            assert not calibration & set(range(low, high + 1)), f"calibration seeds overlap {name}"
 
 
 def test_advisory_round_trips_through_json() -> None:
