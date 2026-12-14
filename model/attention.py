@@ -27,6 +27,7 @@ class MultiHeadAttention(nn.Module):
     """Project query, key and value, split them into heads, attend in each head, then merge and project back."""
 
     def __init__(self, d_model: int, n_heads: int) -> None:
+        """Four d_model by d_model projections: query, key, value and the output after the heads merge."""
         super().__init__()
 
         if d_model % n_heads != 0:

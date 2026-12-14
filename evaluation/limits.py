@@ -2,8 +2,10 @@
 import numpy as np
 import pandas as pd
 
+CONTROL_LIMIT_SD = 3.0
 
-def control_limits(frame: pd.DataFrame, columns: list[str], k: float = 3.0) -> pd.DataFrame:
+
+def control_limits(frame: pd.DataFrame, columns: list[str], k: float = CONTROL_LIMIT_SD) -> pd.DataFrame:
     """Mean ± k sample standard deviations (ddof=1) per column, one row per column."""
     mean = frame[columns].mean()
     sd = frame[columns].std(ddof=1)

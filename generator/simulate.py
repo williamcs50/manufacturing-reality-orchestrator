@@ -18,6 +18,8 @@ STAGE_COLUMNS = ["sn", "stage", "start_day", "planned_end", "actual_end", "units
 N_STREAMS = 6
 ONSET_STREAM = 4
 DISTURBED_STREAM = N_STREAMS
+CYCLE_NOISE_SD = 0.1
+LABOR_NOISE_SD = 0.05
 
 
 def random_stream(seed: int, index: int) -> np.random.Generator:
@@ -187,8 +189,8 @@ def simulate(
         assembly_mean = mean_capacity[assembly_cell]
         steady_draw = capacity_rng.normal(assembly_mean, config.assembly_capacity_sd * assembly_mean)
         capacity.append(max(0, round(steady_draw)))
-        cycle_hours = [hours * np.exp(capacity_rng.normal(0.0, 0.1)) for hours in config.cycle_hours]
-        labor_cost = [rate * (1 + capacity_rng.normal(0.0, 0.05)) for rate in config.labor_per_day]
+        cycle_hours = [hours * np.exp(capacity_rng.normal(0.0, CYCLE_NOISE_SD)) for hours in config.cycle_hours]
+        labor_cost = [rate * (1 + capacity_rng.normal(0.0, LABOR_NOISE_SD)) for rate in config.labor_per_day]
 
         waits: list[list[int]] = [[] for _ in range(n_cells)]
         headed_to: list[list[tuple[int, int]]] = [[] for _ in range(n_cells)]

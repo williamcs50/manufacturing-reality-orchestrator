@@ -3,9 +3,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+INTEGRATED_GRADIENT_STEPS = 50
+
 
 def integrated_gradients(
-    model: nn.Module, windows: torch.Tensor, baseline: torch.Tensor, steps: int = 50
+    model: nn.Module, windows: torch.Tensor, baseline: torch.Tensor, steps: int = INTEGRATED_GRADIENT_STEPS
 ) -> torch.Tensor:
     """How much each day and channel moved the logit away from the baseline's, averaged over a straight path."""
     if baseline.shape != windows.shape:

@@ -6,7 +6,7 @@ import torch.nn as nn
 
 from generator.dataset import CHANNELS, WINDOW_DAYS
 from generator.loader import Stages, fit_normalizer, normalize
-from model.train import constant_loss, mean_loss, slip_pos_weight, train_model
+from model.train import BATCH_SIZE, LEARNING_RATE, constant_loss, mean_loss, slip_pos_weight, train_model
 
 
 def learnable_stages(n: int, seed: int) -> Stages:
@@ -70,5 +70,10 @@ def test_training_records_its_settings() -> None:
         learnable_stages(200, seed=0), learnable_stages(100, seed=1), seed=0, epochs=1, patience=3, dropout=0.1
     )
     assert result.settings == {
-        "epochs": 1, "batch_size": 64, "learning_rate": 1e-3, "patience": 3, "dropout": 0.1, "weight_decay": 0.0
+        "epochs": 1,
+        "batch_size": BATCH_SIZE,
+        "learning_rate": LEARNING_RATE,
+        "patience": 3,
+        "dropout": 0.1,
+        "weight_decay": 0.0,
     }

@@ -28,11 +28,12 @@ class LinearScore(nn.Module):
     """A weighted sum of every day and channel. Its integrated gradients are exactly (x minus baseline) times w."""
 
     def __init__(self, weights: torch.Tensor) -> None:
+        """Keeps the weights, shaped like one window."""
         super().__init__()
         self.weights = weights
 
     def forward(self, windows: torch.Tensor) -> torch.Tensor:
-        """(batch, 60, 6) in, (batch,) out."""
+        """(batch, days, channels) in, (batch,) out."""
         return (windows * self.weights).sum(dim=(1, 2))
 
 

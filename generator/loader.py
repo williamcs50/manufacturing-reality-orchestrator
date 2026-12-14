@@ -23,6 +23,7 @@ CACHE_DIR = Path(__file__).resolve().parent.parent / "runs" / "data"
 DISTURBED_SHARE = 0.5
 DISTURBANCES = ("eco_churn", "supplier")
 HISTORY_DAYS = 2 * WINDOW_DAYS - 1
+FINGERPRINT_LENGTH = 10
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ def build_stages(seeds: range, config: GeneratorConfig, disturbance: str = "eco_
 def config_fingerprint(config: GeneratorConfig) -> str:
     """A short fingerprint of the generator settings. It names the cached files and gets saved with each training
     run, so nothing gets compared against data built with different settings."""
-    return hashlib.sha1(repr(config).encode()).hexdigest()[:10]
+    return hashlib.sha1(repr(config).encode()).hexdigest()[:FINGERPRINT_LENGTH]
 
 
 def load_split(name: str, config: GeneratorConfig, disturbance: str = "eco_churn") -> Stages:

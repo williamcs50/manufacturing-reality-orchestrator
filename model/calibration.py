@@ -2,6 +2,8 @@
 import numpy as np
 
 N_BINS = 10
+TEMPERATURE_RANGE = (0.1, 10.0)
+TEMPERATURE_GRID_POINTS = 500
 
 
 def remove_pos_weight_shift(logits: np.ndarray, pos_weight: float) -> np.ndarray:
@@ -22,7 +24,7 @@ def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
     if z.shape != y.shape:
         raise ValueError(f"logits {z.shape} and labels {y.shape} differ in shape")
 
-    temperatures = np.exp(np.linspace(np.log(0.1), np.log(10.0), 500))
+    temperatures = np.exp(np.linspace(*np.log(TEMPERATURE_RANGE), TEMPERATURE_GRID_POINTS))
 
     losses = np.empty_like(temperatures)
 

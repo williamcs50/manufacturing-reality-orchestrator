@@ -25,6 +25,7 @@ PLACES = {
     "cycle_time": f"{CHANNEL_SYSTEMS['cycle_time']} at {MILL}: dwell and cycle time",
     "wip": f"{CHANNEL_SYSTEMS['wip']} at {ASSEMBLY}: work in progress",
 }
+MIDDLE_HALF = [25, 75]
 CAUSAL_WORDS = re.compile(r"\b(caus\w*|because|due to|led to|leads? to|drove|drives?|driven)\b", re.IGNORECASE)
 
 
@@ -45,7 +46,7 @@ def slip_window(
         raise ValueError(f"k is {k}, but only {len(calibrate_probabilities)} slipped calibrate stages were given")
 
     closest = np.argsort(np.abs(calibrate_probabilities - probability), kind="stable")[:k]
-    low, high = np.percentile(calibrate_slip_sizes[closest], [25, 75])
+    low, high = np.percentile(calibrate_slip_sizes[closest], MIDDLE_HALF)
     return int(np.floor(low)), int(np.ceil(high))
 
 

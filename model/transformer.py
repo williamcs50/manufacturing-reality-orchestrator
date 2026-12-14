@@ -7,21 +7,24 @@ from model.attention import MultiHeadAttention
 
 CONTRACTS = load()
 DROPOUT = 0.0
+FEED_FORWARD_MULTIPLIER = 4
+POSITION_INIT_SD = 0.02
 
 
 class Block(nn.Module):
     """One pre-norm transformer block: attention with a residual, then a feed-forward layer with a residual."""
 
     def __init__(self, d_model: int, n_heads: int, dropout: float = DROPOUT) -> None:
+        """Two layer norms, the attention, and a feed-forward layer FEED_FORWARD_MULTIPLIER times as wide as d_model."""
         super().__init__()
         self.norm1 = nn.LayerNorm(d_model)
         self.attention = MultiHeadAttention(d_model, n_heads)
         self.norm2 = nn.LayerNorm(d_model)
         self.dropout = nn.Dropout(dropout)
         self.feed_forward = nn.Sequential(
-            nn.Linear(d_model, 4 * d_model),
+            nn.Linear(d_model, FEED_FORWARD_MULTIPLIER * d_model),
             nn.GELU(),
-            nn.Linear(4 * d_model, d_model)
+            nn.Linear(FEED_FORWARD_MULTIPLIER * d_model, d_model)
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -44,11 +47,12 @@ class SlipTransformer(nn.Module):
         n_blocks: int = CONTRACTS["model"]["blocks"],
         dropout: float = DROPOUT,
     ) -> None:
+        """Every size defaults to the contracts. Positions start small and random, one per day plus the CLS token."""
         super().__init__()
         self.n_channels = n_channels
         self.embed = nn.Linear(n_channels, d_model)
         self.cls = nn.Parameter(torch.zeros(1, 1, d_model))
-        self.positions = nn.Parameter(torch.randn(1, window_days + 1, d_model) * 0.02)
+        self.positions = nn.Parameter(torch.randn(1, window_days + 1, d_model) * POSITION_INIT_SD)
         self.blocks = nn.ModuleList([Block(d_model, n_heads, dropout) for _ in range(n_blocks)])
         self.norm = nn.LayerNorm(d_model)
         self.head = nn.Linear(d_model, 1)

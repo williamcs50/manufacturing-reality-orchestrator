@@ -12,6 +12,8 @@ from generator.loader import Stages, load_split
 
 CONFIG = GeneratorConfig()
 SPLITS = ("train", "val")
+LABEL_WIDTH = 36
+COLUMN_WIDTH = 14
 
 
 def print_split(name: str, stages: Stages) -> None:
@@ -33,11 +35,12 @@ def print_split(name: str, stages: Stages) -> None:
         "didn't slip": ~slipped,
         "slipped": slipped,
     }
-    header = "  channel average over the window".ljust(36) + "".join(group.rjust(14) for group in groups)
+    header = "  channel average over the window".ljust(LABEL_WIDTH)
+    header += "".join(group.rjust(COLUMN_WIDTH) for group in groups)
     print(header)
     for c, channel in enumerate(CHANNELS):
-        row = f"    {channel}".ljust(36)
-        row += "".join(f"{window_means[mask, c].mean():14.3f}" for mask in groups.values())
+        row = f"    {channel}".ljust(LABEL_WIDTH)
+        row += "".join(f"{window_means[mask, c].mean():{COLUMN_WIDTH}.3f}" for mask in groups.values())
         print(row)
 
 

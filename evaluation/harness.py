@@ -4,6 +4,7 @@ from collections.abc import Callable
 import numpy as np
 
 N_RESAMPLES = 2000
+ROUNDING_GUARD = 1e-9
 
 
 def flag_threshold(negative_scores: np.ndarray, ceiling: float) -> float:
@@ -25,7 +26,7 @@ def flag_threshold(negative_scores: np.ndarray, ceiling: float) -> float:
     if not 0 <= ceiling <= 1:
         raise ValueError("ceiling must be between 0 and 1")
 
-    k = int(np.floor(ceiling * negative_scores.size + 1e-9))
+    k = int(np.floor(ceiling * negative_scores.size + ROUNDING_GUARD))
 
     if k == 0:
         return float(np.nextafter(negative_scores.max(), np.inf))

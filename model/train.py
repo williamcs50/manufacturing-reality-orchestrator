@@ -11,6 +11,10 @@ from generator.loader import Stages, fit_normalizer, normalize
 from model.transformer import DROPOUT, SlipTransformer
 
 WEIGHT_DECAY = 0.0
+EPOCHS = 20
+BATCH_SIZE = 64
+LEARNING_RATE = 1e-3
+PATIENCE = 5
 
 
 @dataclass
@@ -63,10 +67,10 @@ def train_model(
     train: Stages,
     val: Stages,
     seed: int,
-    epochs: int = 20,
-    batch_size: int = 64,
-    learning_rate: float = 1e-3,
-    patience: int = 5,
+    epochs: int = EPOCHS,
+    batch_size: int = BATCH_SIZE,
+    learning_rate: float = LEARNING_RATE,
+    patience: int = PATIENCE,
     dropout: float = DROPOUT,
     weight_decay: float = WEIGHT_DECAY,
 ) -> TrainResult:

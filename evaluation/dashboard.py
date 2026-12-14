@@ -7,6 +7,8 @@ from evaluation.harness import flag_threshold
 
 DASHBOARD_KINDS = ("ewma", "cusum")
 DASHBOARD_KIND = "ewma"
+MOVING_AVERAGE_WEIGHT = 0.2
+CUMULATIVE_SUM_SLACK = 0.5
 
 
 @dataclass(frozen=True)
@@ -20,7 +22,12 @@ class Dashboard:
 
 
 def chart(
-    windows: np.ndarray, mean: np.ndarray, sd: np.ndarray, kind: str, weight: float = 0.2, slack: float = 0.5
+    windows: np.ndarray,
+    mean: np.ndarray,
+    sd: np.ndarray,
+    kind: str,
+    weight: float = MOVING_AVERAGE_WEIGHT,
+    slack: float = CUMULATIVE_SUM_SLACK,
 ) -> np.ndarray:
     """Each channel's chart value on each day, shaped like windows (windows, days, channels).
 
