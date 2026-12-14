@@ -97,7 +97,7 @@ The generator is one line: receiving, machining, heat treat and assembly, with 3
 
 ## Where the generator is unrealistic
 
-These feed `docs/systems/realism-gaps.md` on D7.
+These were meant for `docs/systems/realism-gaps.md` on D7, which isn't written yet.
 
 - **Everything:** nothing happens inside a day. Real systems record events by the minute.
 - **Dynamics 365:** `receipt_variance` measures spread in quantities over 10 days. A real system would more likely track spread in delivery dates over a longer window.
