@@ -42,12 +42,11 @@ Seed 0's inferred zones were in `affected_cells` for 90.7% of 75 caught ECO chur
 
 ### Ledger
 - **Built by hand:** nothing new
-- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, `print_supplier_visibility` in `scripts/d3_diagnostics.py`, how `ui/index.html` turns an advisory into what's on screen, and `tests/test_interface.py`, after walking through each one
-- **Delegated, not yet understood:** `scripts/test_report.py`, its 2 tests, and `named_cells_affected` in `scripts/cost_alignment.py`
+- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, `print_supplier_visibility` in `scripts/d3_diagnostics.py`, how `ui/index.html` turns an advisory into what's on screen, `tests/test_interface.py`, and `scripts/test_report.py` with its 2 tests and `named_cells_affected`, after walking through each one
+- **Delegated, not yet understood:** nothing
 
 ### Next
-1. Walk through `scripts/test_report.py`
-2. Tick the plan's definition of done and tag v1
+1. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
