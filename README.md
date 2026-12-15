@@ -56,7 +56,7 @@ Every paired interval, the 95% range for each seed's lead over the dashboard fro
 
 **Calibration passes on one disturbance and not the other.** After temperature scaling, expected calibration error on test is 0.013 to 0.018 for the engineering change disturbance, under the 0.05 bar, and 0.074 to 0.094 for the supplier one, over it. More of the supplier stages slip, and a temperature fit on one mix doesn't carry over.
 
-**Attribution points at the symptoms, not the root.** For the engineering change slips the transformer catches on test, Teamcenter (the true root) comes out on top for only 12 to 37% of them, and Opcenter for the rest. For the supplier slips, Dynamics 365 (that root) never comes out on top. Scrambling each system's channels on validation says the same thing: losing Opcenter costs 7.5 points of recall, losing Teamcenter 3.4, and losing Dynamics 365 nothing. The model leans on the downstream symptoms both disturbances share.
+**Attribution points at the symptoms, not the root.** For the engineering change slips the transformer catches on test, Teamcenter (the true root) comes out on top for only 12 to 37% of them, and Opcenter for the rest. For the supplier slips, Dynamics 365 (that root) never comes out on top, partly because the generator barely shows that disturbance there (see the [realism gaps](docs/systems/realism-gaps.md)). Scrambling each system's channels on validation says the same thing: losing Opcenter costs 7.5 points of recall, losing Teamcenter 3.4, and losing Dynamics 365 nothing. The model leans on the downstream symptoms both disturbances share.
 
 **The gate barely helps, and cost alignment works.** The gate's 5 day window, picked on validation by a rule set in advance, raises the share of flags that actually slip from about 44% to 49% on the engineering change disturbance, but drops about half the caught slips. Cost alignment finds cost running high at a cell whose own flow looks healthy on 29 to 46% of caught slips, against under 2% of stages that didn't slip.
 
@@ -186,6 +186,7 @@ docs/
   architecture.md        frozen contracts and the dated decision log
   build-log.md           one entry per day: built, decided, expected vs actual, learned
   data-dictionary.md     every signal, which system it comes from, and who's allowed to read it
+  systems/               where the generator differs from real systems
   preregistration.md     how results will be judged, frozen Dec 4 before any model exists
 ```
 
@@ -222,6 +223,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [Architecture and decision log](docs/architecture.md)
 - [Build log](docs/build-log.md)
 - [Data dictionary](docs/data-dictionary.md)
+- [Realism gaps](docs/systems/realism-gaps.md)
 - [Preregistration](docs/preregistration.md)
 - [Case study](https://williamopyrchal.com/mro_case_study_page)
 - [Manufacturing Systems walkthrough](https://williamopyrchal.com/manufacturing_systems_walkthrough), the domain background this project builds on

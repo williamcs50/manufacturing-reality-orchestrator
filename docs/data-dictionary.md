@@ -1,6 +1,6 @@
 # Data Dictionary
 
-Every signal the generator produces, which system it comes from, and who's allowed to read it. The contract names match [`contracts/contracts.toml`](../contracts/contracts.toml). Each signal has two definitions: what the real system records, and what the generator actually computes today. Where those differ, the gap is listed at the end. Any change gets logged in [architecture.md](architecture.md).
+Every signal the generator produces, which system it comes from, and who's allowed to read it. The contract names match [`contracts/contracts.toml`](../contracts/contracts.toml). Each signal has two definitions: what the real system records, and what the generator actually computes today. The gaps between them are listed in [systems/realism-gaps.md](systems/realism-gaps.md). Any change gets logged in [architecture.md](architecture.md).
 
 ## Roles
 
@@ -97,11 +97,4 @@ The generator is one line: receiving, machining, heat treat and assembly, with 3
 
 ## Where the generator is unrealistic
 
-These were meant for `docs/systems/realism-gaps.md` on D7, which isn't written yet.
-
-- **Everything:** nothing happens inside a day. Real systems record events by the minute.
-- **Dynamics 365:** `receipt_variance` measures spread in quantities over 10 days. A real system would more likely track spread in delivery dates over a longer window.
-- **Opcenter:** longer cycle time at a slowed cell doesn't lower that cell's capacity.
-- **Opcenter:** the cycle time slowdown uses each supplier's disruption on the day a part is processed, not the disruption the part carried when it arrived.
-- **Epsilon3:** requalifications only come from engineering changes. Real ones also come from failed inspections, new suppliers and process changes.
-- **Opcenter:** each cell is one queue with random capacity. There are no setups, shifts, batches, rework or scrap.
+The known gaps, and which ones affect the results, are in [systems/realism-gaps.md](systems/realism-gaps.md).

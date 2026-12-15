@@ -36,7 +36,7 @@ There are two versions of the test data, each with 2,000 stages. In one, the tro
 
 **Confidence.** The bar was a calibration error of 0.05 or less. Engineering changes passed, at 0.013 to 0.018. The supplier version missed, at 0.074 to 0.094.
 
-**Explanations.** For the engineering change slips it caught, the transformer pointed at Teamcenter, where the trouble starts, 36.8, 16.4 and 11.9% of the time. It pointed at Opcenter for the rest. For the supplier slips it never pointed at Dynamics 365, the true source. I also expected attribution to peak in the order the trouble spreads: Teamcenter, then Dynamics 365, then Opcenter. That didn't show up on any seed.
+**Explanations.** For the engineering change slips it caught, the transformer pointed at Teamcenter, where the trouble starts, 36.8, 16.4 and 11.9% of the time. It pointed at Opcenter for the rest. For the supplier slips it never pointed at Dynamics 365, the true source, but that's partly my generator's doing. Losing capacity barely shows up in the Dynamics 365 data it produces (see [realism gaps](systems/realism-gaps.md)). I also expected attribution to peak in the order the trouble spreads: Teamcenter, then Dynamics 365, then Opcenter. That didn't show up on any seed.
 
 **The gate.** Only passing flags backed by a requalification raised the share that really slipped from about 44% to 49% on engineering changes, and from about 63% to 72% on the supplier version. The price was steep. It dropped a little under half of the caught slips in the first and about 6 in 10 in the second.
 
@@ -70,8 +70,8 @@ The full tables are in the [build log](build-log.md). `python -m scripts.final_t
 
 ## What these results can't tell you
 
-- **The data is synthetic.** I wrote the generator, so the models may be learning its habits.
-- **The two disturbances aren't fully different.** They start in different systems, but both reach the floor through late and uneven receipts. The supplier result shows the model handles a new cause, not a whole new kind of trouble.
+- **The data is synthetic.** I wrote the generator, so the models may be learning its habits. The gaps I know about are in [realism gaps](systems/realism-gaps.md).
+- **The two disturbances aren't fully different.** They start in different systems, but both reach the floor through supplier requalifications and missing parts. The supplier result shows the model handles a new cause, not a whole new kind of trouble.
 - **It still misses most slips.** Even the best seed caught fewer than half.
 
 ## What comes next
