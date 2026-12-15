@@ -16,16 +16,15 @@ I checked the repo against the two week plan and the design rationale. The resea
 
 ### Ledger
 - **Built by hand:** nothing new
-- **Delegated, can explain:** nothing new
-- **Delegated, not yet understood:** `scripts/reproduce_val.py` and its 5 tests
+- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, after walking through both
+- **Delegated, not yet understood:** nothing
 
 ### Next
-1. Walk through `scripts/reproduce_val.py` and its tests
-2. Decide where the Results and What I learned sections go, since the design rationale is frozen
-3. Write the realism gaps note, or log it as cut
-4. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
-5. Update the case study with the real numbers, failures included
-6. Tick the plan's definition of done and tag v1
+1. Decide where the Results and What I learned sections go, since the design rationale is frozen
+2. Write the realism gaps note, or log it as cut
+3. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
+4. Update the case study with the real numbers, failures included
+5. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
