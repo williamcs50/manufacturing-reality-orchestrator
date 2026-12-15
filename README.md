@@ -147,7 +147,7 @@ One command reproduces every validation number except the ablations:
 python -m scripts.reproduce_val
 ```
 
-Everything is seeded, so you should get the same numbers I did. It takes about 6 minutes once the data is cached. The first time, it also simulates the data and saves it in `runs/data/`, which adds about 20 minutes. Add `ablations` to the end to run those too, which takes about 40 minutes more.
+Everything is seeded, so you should get the same numbers I did. The first time takes about 20 minutes, since it also simulates the data and saves it in `runs/data/`. After that it takes about 6. Add `ablations` to the end to run those too, which takes about 40 minutes more.
 
 You can also run any step on its own. They're listed in an order that works, and all of them need the first one:
 

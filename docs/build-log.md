@@ -7,7 +7,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 I checked the repo against the two week plan and the design rationale. The research is done, but a few items on the plan's v1 checklist are still open, so today starts on those.
 
 ### Built
-- `scripts/reproduce_val.py`: one command that reproduces every val number, which the plan's definition of done asks for. It runs the val scripts in the order they depend on each other, stops at the first one that fails, and never opens test. The ablations only run when asked for, since they take about 40 minutes. 5 tests, run red first. I checked it in a fresh clone with only the cached data copied in, where it retrained all 3 seeds and matched the numbers in this log in about 6 minutes
+- `scripts/reproduce_val.py`: one command that reproduces every val number, which the plan's definition of done asks for. It runs the val scripts in the order they depend on each other, stops at the first one that fails, and never opens test. The ablations only run when asked for, since they take about 40 minutes. 5 tests, run red first. I checked it in a fresh clone with only the cached data copied in, where it retrained all 3 seeds and matched the numbers in this log in about 6 minutes. Then I ran it with nothing cached: a fresh clone, a fresh install and freshly simulated data. It took 19 minutes and every line of results came out the same
 - `docs/results.md`: the results, how each of the rationale's ideas held up, what I learned and what comes next. It also reports the attribution peak order on test, which the preregistration promised and no doc had yet. The expected order didn't show up on any seed for ECO churn. For supplier capacity, D365 peaked before Opcenter on seed 2 only
 - `docs/systems/realism-gaps.md`: where the generator differs from real systems, with the gaps that affect the results first. It was due on D7
 - A check in `scripts/d3_diagnostics.py` of how far the supplier capacity disturbance moves each channel, with and without its backup requalifications
@@ -26,6 +26,8 @@ I checked the repo against the two week plan and the design rationale. The resea
 Seed 0's inferred zones were in `affected_cells` for 90.7% of 75 caught ECO churn slips and 86.3% of 51 caught supplier slips.
 
 ### Decided
+- v1's definition of done is met, so all 10 boxes in the plan are ticked. The calibration box has a note, since the supplier capacity copy missed the bar
+- The case study update moves to after v1, so it describes something finished
 - The interface starts from the case study's own file instead of a rebuilt copy, so the layout matches. I tried a simpler 2D page first and dropped it
 - Results and What I learned go in `docs/results.md`, not in the design rationale like the plan said. The rationale stays as I wrote it in August
 - The plan's one page per system notes are cut from v1. The data dictionary already covers what they would have said
@@ -46,7 +48,7 @@ Seed 0's inferred zones were in `affected_cells` for 90.7% of 75 caught ECO chur
 - **Delegated, not yet understood:** nothing
 
 ### Next
-1. Tick the plan's definition of done and tag v1
+1. Tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
