@@ -8,6 +8,10 @@ I checked the repo against the two week plan and the design rationale. The resea
 
 ### Built
 - `scripts/reproduce_val.py`: one command that reproduces every val number, which the plan's definition of done asks for. It runs the val scripts in the order they depend on each other, stops at the first one that fails, and never opens test. The ablations only run when asked for, since they take about 40 minutes. 5 tests, run red first. I checked it in a fresh clone with only the cached data copied in, where it retrained all 3 seeds and matched the numbers in this log in about 6 minutes
+- `docs/results.md`: the results, how each of the rationale's ideas held up, what I learned and what comes next. It also reports the attribution peak order on test, which the preregistration promised and no doc had yet. The expected order didn't show up on any seed for ECO churn. For supplier capacity, D365 peaked before Opcenter on seed 2 only
+
+### Decided
+- Results and What I learned go in `docs/results.md`, not in the design rationale like the plan said. The rationale stays as I wrote it in August
 
 ### Fixed
 - `docs/data-dictionary.md` still described suppliers the way they worked before D4. It now says they can make 1.35 times their normal rate, not 1.15, and that a disruption cuts their capacity
@@ -20,11 +24,10 @@ I checked the repo against the two week plan and the design rationale. The resea
 - **Delegated, not yet understood:** nothing
 
 ### Next
-1. Decide where the Results and What I learned sections go, since the design rationale is frozen
-2. Write the realism gaps note, or log it as cut
-3. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
-4. Update the case study with the real numbers, failures included
-5. Tick the plan's definition of done and tag v1
+1. Write the realism gaps note, or log it as cut
+2. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
+3. Update the case study with the real numbers, failures included
+4. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 

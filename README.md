@@ -2,7 +2,7 @@
 
 An advisory system that reads four manufacturing planning systems together: Teamcenter (product lifecycle management), Dynamics 365 (enterprise resource and material planning), Opcenter (manufacturing execution) and Epsilon3 (procedures). It flags build stages that are starting to look like stages that later slipped, before any single system crosses a limit.
 
-> **The one test run is done.** The transformer beat the dashboard on the test split on all 3 seeds, after missing on validation, and a plain logistic regression tied it on the disturbance it trained on (see [where things stand](#where-things-stand)). Wiring the real advisories into the interface is still to come. Day by day progress is in the [build log](docs/build-log.md).
+> **The one test run is done.** The transformer beat the dashboard on the test split on all 3 seeds, after missing on validation, and a plain logistic regression tied it on the disturbance it trained on (see [where things stand](#where-things-stand)). Wiring the real advisories into the interface is still to come. The full write up is in [results and what I learned](docs/results.md), and day by day progress is in the [build log](docs/build-log.md).
 
 ## The problem
 
@@ -182,6 +182,7 @@ runs/          one folder per run, including the one test run, plus the gate's c
 docs/
   design-rationale.md    what I decided, what I rejected, and why
   two-week-plan.md       the day by day build plan and the requirement map
+  results.md             what held up on test, what didn't, and what I learned
   architecture.md        frozen contracts and the dated decision log
   build-log.md           one entry per day: built, decided, expected vs actual, learned
   data-dictionary.md     every signal, which system it comes from, and who's allowed to read it
@@ -215,6 +216,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 
 ## Links
 
+- [Results and what I learned](docs/results.md)
 - [Design rationale](docs/design-rationale.md)
 - [Two week build plan](docs/two-week-plan.md)
 - [Architecture and decision log](docs/architecture.md)
