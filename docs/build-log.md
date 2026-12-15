@@ -4,7 +4,7 @@ One entry per session, newest first. Full decision entries live in [architecture
 
 ## Tue Dec 15, 2026 · Closing out v1
 
-I checked the repo against the two week plan and the design rationale. The research is done, but a few items on the plan's v1 checklist are still open, so today starts on those.
+I checked the repo against the two week plan and the design rationale. The research was done, but a few items on the plan's v1 checklist were still open, so today went to finishing them. **v1 is tagged** at `d787584`, with every box in the definition of done ticked and the tests passing on GitHub Actions.
 
 ### Built
 - `scripts/reproduce_val.py`: one command that reproduces every val number, which the plan's definition of done asks for. It runs the val scripts in the order they depend on each other, stops at the first one that fails, and never opens test. The ablations only run when asked for, since they take about 40 minutes. 5 tests, run red first. I checked it in a fresh clone with only the cached data copied in, where it retrained all 3 seeds and matched the numbers in this log in about 6 minutes. Then I ran it with nothing cached: a fresh clone, a fresh install and freshly simulated data. It took 19 minutes and every line of results came out the same
@@ -48,7 +48,7 @@ Seed 0's inferred zones were in `affected_cells` for 90.7% of 75 caught ECO chur
 - **Delegated, not yet understood:** nothing
 
 ### Next
-1. Tag v1
+1. Update the case study with the real numbers, failures included, now that v1 is finished
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
