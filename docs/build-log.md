@@ -11,13 +11,16 @@ I checked the repo against the two week plan and the design rationale. The resea
 - `docs/results.md`: the results, how each of the rationale's ideas held up, what I learned and what comes next. It also reports the attribution peak order on test, which the preregistration promised and no doc had yet. The expected order didn't show up on any seed for ECO churn. For supplier capacity, D365 peaked before Opcenter on seed 2 only
 - `docs/systems/realism-gaps.md`: where the generator differs from real systems, with the gaps that affect the results first. It was due on D7
 - A check in `scripts/d3_diagnostics.py` of how far the supplier capacity disturbance moves each channel, with and without its backup requalifications
+- `ui/index.html`: the case study's interface, now replaying the 260 real advisories instead of scripted values. The inferred zone is dashed and the zones the model read are solid. 12 checks in `tests/test_interface.py`, run red first against the scripted page. I also stepped through every advisory and every tour step in a browser with no errors
 
 ### Decided
+- The interface starts from the case study's own file instead of a rebuilt copy, so the layout matches. I tried a simpler 2D page first and dropped it
 - Results and What I learned go in `docs/results.md`, not in the design rationale like the plan said. The rationale stays as I wrote it in August
 - The plan's one page per system notes are cut from v1. The data dictionary already covers what they would have said
 
 ### Found
 - The supplier capacity disturbance barely shows up in D365, the system it starts in. Losing capacity alone raised slips from 12% to 20% on 50 seeds, but moved receipt lateness by 0.00 and receipt variance by −0.02 standard deviations. So attribution never naming D365 on test is partly built into the generator, not only a failure of the model. No number changes, only how I read that one
+- On 1 of the 260 advisories, two cells tie on high cost days, and the export names one in the description and the other as the inferred zone. I left it, since both cells did have a cost effect
 
 ### Fixed
 - `docs/data-dictionary.md` still described suppliers the way they worked before D4. It now says they can make 1.35 times their normal rate, not 1.15, and that a disruption cuts their capacity
@@ -26,14 +29,13 @@ I checked the repo against the two week plan and the design rationale. The resea
 
 ### Ledger
 - **Built by hand:** nothing new
-- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, after walking through both
-- **Delegated, not yet understood:** `print_supplier_visibility` in `scripts/d3_diagnostics.py`
+- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, and `print_supplier_visibility` in `scripts/d3_diagnostics.py`, after walking through each one
+- **Delegated, not yet understood:** how `ui/index.html` turns an advisory into what's on screen, and `tests/test_interface.py`
 
 ### Next
-1. Walk through `print_supplier_visibility`
-2. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
-3. Update the case study with the real numbers, failures included
-4. Tick the plan's definition of done and tag v1
+1. Walk through the interface wiring and its tests
+2. Update the case study with the real numbers, failures included
+3. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
@@ -79,13 +81,13 @@ The plan's ship day says the not yet understood column should be empty, so today
 
 ## D9 · Fri Dec 11, 2026 · The one test run and export
 
-**Exit test (D9):** partly met, 5 of 6. The final claim holds: it passed on test, on all 3 seeds, by the same rule Gate 1 failed on val.
+**Exit test (D9):** met, with the last item finished on Dec 15. The final claim holds: it passed on test, on all 3 seeds, by the same rule Gate 1 failed on val.
 - [x] A final test table of the transformer against the dashboard and logistic regression, on recall at the 5% ceiling, lead time, expected calibration error and attribution root match, for both disturbances (below)
 - [x] The supplier capacity disturbance reported with and without the gate (below)
 - [x] No retraining after the test run
 - [x] At least one exported stage where the advisory forms before any single system's limit trips: 130 of 178 for ECO churn and 73 of 82 for supplier capacity
 - [x] Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to"): all 260
-- [ ] The interface draws the inferred zone dashed, so it looks different from the zones that were read. I built a replay of the case study's interface, but its layout came out off from the original, so I took it out for now
+- [x] The interface draws the inferred zone dashed, so it looks different from the zones that were read. I built a replay of the case study's interface, but its layout came out off from the original, so I took it out. Done on Dec 15
 
 The final claim from the preregistration is Gate 1's paired test on test, on all 3 seeds, for the ECO churn disturbance. Gate 1 failed on val, so before the run I expected it to fail here too. It passed on all 3 seeds. The supplier capacity disturbance is the generalization result and didn't have to pass.
 

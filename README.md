@@ -2,7 +2,7 @@
 
 An advisory system that reads four manufacturing planning systems together: Teamcenter (product lifecycle management), Dynamics 365 (enterprise resource and material planning), Opcenter (manufacturing execution) and Epsilon3 (procedures). It flags build stages that are starting to look like stages that later slipped, before any single system crosses a limit.
 
-> **The one test run is done.** The transformer beat the dashboard on the test split on all 3 seeds, after missing on validation, and a plain logistic regression tied it on the disturbance it trained on (see [where things stand](#where-things-stand)). Wiring the real advisories into the interface is still to come. The full write up is in [results and what I learned](docs/results.md), and day by day progress is in the [build log](docs/build-log.md).
+> **The one test run is done.** The transformer beat the dashboard on the test split on all 3 seeds, after missing on validation, and a plain logistic regression tied it on the disturbance it trained on (see [where things stand](#where-things-stand)). The interface replays the real advisories (see [setup](#setup), step 5). The full write up is in [results and what I learned](docs/results.md), and day by day progress is in the [build log](docs/build-log.md).
 
 ## The problem
 
@@ -26,7 +26,7 @@ The signal is all of these together, in order, spaced out in time. A dashboard t
 | Integrated gradients and GradientShap | Computed from the trained model | Show which inputs the prediction leaned on. This is importance, not cause | Built, checked on test |
 | Corroboration gate | Deterministic | Only passes a flag if an Epsilon3 requalification, which the model never sees, lands in the same window | Built, checked on test |
 | Cost alignment | Deterministic | Matches a predicted slip with cost rising at a cell whose own flow looks healthy | Built, checked on test |
-| Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor | Advisories exported from the test run and checked, interface still to come |
+| Advisory queue and interface | Deterministic | A ranked list of hypotheses, shown on a 3D model of the floor | Built, replays the advisories exported from the test run |
 
 The system only advises. It never acts, and the existing planning tools keep full control of the schedule.
 
@@ -131,6 +131,14 @@ The test run is already saved in `runs/`, so you can print the final tables righ
 python -m scripts.final_table
 ```
 
+To see the advisories in the interface, start a small local server and open [localhost:8000](http://localhost:8000):
+
+```bash
+python -m http.server 8000 --directory ui
+```
+
+It replays all 260 real advisories from the test run on a 3D floor. Solid blue zones are the ones the model read, and the dashed orange zone is the one it infers is affected. You'll need an internet connection, since the 3D library loads from the web. Press Ctrl+C to stop the server.
+
 **6. Reproduce everything from scratch (optional)**
 
 One command reproduces every validation number except the ablations:
@@ -175,7 +183,7 @@ model/         attention, the transformer and its training loop, calibration, at
 gate/          the corroboration gate and cost alignment
 evaluation/    run records, control limits, the evaluation harness, the dashboard and logistic baselines, and the final table
 export/        building and checking advisories
-ui/            the advisories exported from the test run. The Three.js interface comes after v1
+ui/            the interface, and the advisories exported from the test run that it replays
 tests/         one test file per module, from the contracts up to the gate and cost alignment
 scripts/       one command for every validation number, training, Gate 1, calibration, attribution, ablations, the gate, cost alignment, the logistic baseline, the one test run, the advisory export, the final table, and diagnostics
 runs/          one folder per run, including the one test run, plus the gate's chosen window. Weights, scores and data stay local
@@ -213,7 +221,7 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [x] Attribution checked against the generator's ground truth (it mostly points at Opcenter, not the root)
 - [x] Ablations on validation
 - [x] The single test run: the final claim passes on test, and advisories exported and checked
-- [ ] Real advisories in the interface
+- [x] Real advisories in the interface
 
 ## Links
 
