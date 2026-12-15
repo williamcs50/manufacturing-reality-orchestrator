@@ -133,7 +133,15 @@ python -m scripts.final_table
 
 **6. Reproduce everything from scratch (optional)**
 
-Run these in order. Everything is seeded, so you should get the same numbers I did. The first run of a script that needs new data builds it and caches it in `runs/data/`, so it's slower the first time only.
+One command reproduces every validation number except the ablations:
+
+```bash
+python -m scripts.reproduce_val
+```
+
+Everything is seeded, so you should get the same numbers I did. It takes about 6 minutes once the data is cached. The first time, it also simulates the data and saves it in `runs/data/`, which adds about 20 minutes. Add `ablations` to the end to run those too, which takes about 40 minutes more.
+
+You can also run any step on its own. They're listed in an order that works, and all of them need the first one:
 
 | Command | What it does | First run |
 | --- | --- | --- |
@@ -144,7 +152,7 @@ Run these in order. Everything is seeded, so you should get the same numbers I d
 | `python -m scripts.ablations` | Trains 21 more models with parts of the data removed or scrambled | about 40 minutes |
 | `python -m scripts.gate_window` | Picks the corroboration gate's window on validation | a few minutes |
 | `python -m scripts.cost_alignment` | Reports cost alignment on validation | a few minutes |
-| `python -m scripts.logistic_baseline` | Fits the logistic regression baseline and compares it on validation | a few minutes |
+| `python -m scripts.logistic_baseline` | Fits the logistic regression baseline and compares it on validation | seconds |
 | `python -m scripts.final_table` | Prints the final test tables from the saved test run | seconds |
 
 The test split only gets opened once, by `python -m scripts.test_run`. That run is already saved, so the script refuses to run again. To redo it, delete its folder in `runs/` (the one ending in `test-run-s0`), then run `python -m scripts.test_run` and `python -m scripts.export_advisories`. Building both copies of the test split takes about 25 minutes the first time.
@@ -169,7 +177,7 @@ evaluation/    run records, control limits, the evaluation harness, the dashboar
 export/        building and checking advisories
 ui/            the advisories exported from the test run. The Three.js interface comes after v1
 tests/         one test file per module, from the contracts up to the gate and cost alignment
-scripts/       training, Gate 1, calibration, attribution, ablations, the gate, cost alignment, the logistic baseline, the one test run, the advisory export, the final table, and diagnostics
+scripts/       one command for every validation number, training, Gate 1, calibration, attribution, ablations, the gate, cost alignment, the logistic baseline, the one test run, the advisory export, the final table, and diagnostics
 runs/          one folder per run, including the one test run, plus the gate's chosen window. Weights, scores and data stay local
 docs/
   design-rationale.md    what I decided, what I rejected, and why

@@ -2,6 +2,30 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md). Each day's ledger shows where things stood that day. Everything still open was walked through on Dec 14.
 
+## Tue Dec 15, 2026 · Closing out v1
+
+I checked the repo against the two week plan and the design rationale. The research is done, but a few items on the plan's v1 checklist are still open, so today starts on those.
+
+### Built
+- `scripts/reproduce_val.py`: one command that reproduces every val number, which the plan's definition of done asks for. It runs the val scripts in the order they depend on each other, stops at the first one that fails, and never opens test. The ablations only run when asked for, since they take about 40 minutes. 5 tests, run red first. I checked it in a fresh clone with only the cached data copied in, where it retrained all 3 seeds and matched the numbers in this log in about 6 minutes
+
+### Fixed
+- `docs/data-dictionary.md` still described suppliers the way they worked before D4. It now says they can make 1.35 times their normal rate, not 1.15, and that a disruption cuts their capacity
+- The README said the logistic baseline takes a few minutes. It takes seconds once the data is cached
+
+### Ledger
+- **Built by hand:** nothing new
+- **Delegated, can explain:** nothing new
+- **Delegated, not yet understood:** `scripts/reproduce_val.py` and its 5 tests
+
+### Next
+1. Walk through `scripts/reproduce_val.py` and its tests
+2. Decide where the Results and What I learned sections go, since the design rationale is frozen
+3. Write the realism gaps note, or log it as cut
+4. The interface: replay the real advisories or ship static plots of them, draw the inferred zone dashed, and tick the last D9 exit test item
+5. Update the case study with the real numbers, failures included
+6. Tick the plan's definition of done and tag v1
+
 ## Mon Dec 14, 2026 · Walkthroughs
 
 The plan's ship day says the not yet understood column should be empty, so today I'm working through every delegated file still in it, oldest and most central first, then polishing the README, architecture.md and this log so a new reader can follow them.
