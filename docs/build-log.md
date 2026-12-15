@@ -29,13 +29,12 @@ I checked the repo against the two week plan and the design rationale. The resea
 
 ### Ledger
 - **Built by hand:** nothing new
-- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, and `print_supplier_visibility` in `scripts/d3_diagnostics.py`, after walking through each one
-- **Delegated, not yet understood:** how `ui/index.html` turns an advisory into what's on screen, and `tests/test_interface.py`
+- **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, `print_supplier_visibility` in `scripts/d3_diagnostics.py`, how `ui/index.html` turns an advisory into what's on screen, and `tests/test_interface.py`, after walking through each one
+- **Delegated, not yet understood:** nothing
 
 ### Next
-1. Walk through the interface wiring and its tests
-2. Update the case study with the real numbers, failures included
-3. Tick the plan's definition of done and tag v1
+1. Update the case study with the real numbers, failures included
+2. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
 
