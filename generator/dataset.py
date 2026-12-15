@@ -113,7 +113,7 @@ def plan_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCap
 
 def build_supplier_disturbance(seed: int, config: GeneratorConfig) -> SupplierCapacityDisturbance:
     """The supplier capacity disturbance's recipe for one seed, without the D9 lock. Only the D3 checks call it
-    directly, on seeds outside every split. Its onset follows the same rule as the ECO churn disturbance."""
+    directly, on seeds outside val, calibrate and test. Its onset follows the same rule as the ECO churn disturbance."""
     return SupplierCapacityDisturbance(
         family=config.critical_family,
         onset_day=disturbance_onset(seed, config),

@@ -1,5 +1,5 @@
 """Prints the numbers behind D3: the disturbance size grid, screen crossings by channel, the supplier
-capacity disturbance's effect, and the nominal slip rate by seed set.
+capacity disturbance's effect and how far it moves each channel, and the nominal slip rate by seed set.
 
 Run from the repo root: python -m scripts.d3_diagnostics
 """
@@ -27,6 +27,7 @@ FALSE_ALARM_CEILING = load()["evaluation"]["false_alarm_ceiling"]
 
 VAL_SEEDS = split_seeds("val")[:100]
 SEED_SETS = [DISTURBANCE_SEEDS, SUPPLIER_SEEDS, VAL_SEEDS]
+RECENT_DAYS = 20
 GRID = [(2.0, 60), (2.5, 60), (3.0, 30), (3.0, 45), (4.0, 30), (4.0, 45), (5.0, 30), (5.0, 45)]
 
 
@@ -69,6 +70,26 @@ def print_supplier_disturbance() -> None:
     )
 
 
+def print_supplier_visibility() -> None:
+    """How far the supplier capacity disturbance moves each channel, with and without its backup requalifications.
+
+    Each shift is against the same seed's nominal run, over the window's last RECENT_DAYS days, in nominal standard
+    deviations. Without the requalifications, only the lost capacity itself is left.
+    """
+    nominal = stage_windows([simulate(seed, CONFIG) for seed in SUPPLIER_SEEDS])
+    sd = nominal.std(axis=(0, 1))
+    planned = [build_supplier_disturbance(seed, CONFIG) for seed in SUPPLIER_SEEDS]
+    for label, disturbances in [
+        ("with backup requalifications", planned),
+        ("capacity loss only", [replace(disturbance, requal_rate=0.0) for disturbance in planned]),
+    ]:
+        runs = [simulate(seed, CONFIG, disturbance=d) for seed, d in zip(SUPPLIER_SEEDS, disturbances)]
+        shift = (stage_windows(runs) - nominal)[:, -RECENT_DAYS:].mean(axis=(0, 1)) / sd
+        by_channel = ", ".join(f"{channel} {value:+.2f}" for channel, value in zip(CHANNELS, shift))
+        slip = np.mean([stage_slipped(run) for run in runs])
+        print(f"supplier capacity disturbance, {label}: slip {slip:.0%} | channel shift in sd: {by_channel}")
+
+
 def print_nominal_slip_by_seed_set() -> None:
     """The picked stage's nominal slip rate on each seed set the tests and tuning use."""
     for seeds in SEED_SETS:
@@ -84,4 +105,5 @@ if __name__ == "__main__":
         config = replace(CONFIG, disturbance_rate_multiplier=multiplier, disturbance_days=days)
         print_size(f"{multiplier:.1f}x for {days} days", disturbed_runs(config), lower, upper)
     print_supplier_disturbance()
+    print_supplier_visibility()
     print_nominal_slip_by_seed_set()
