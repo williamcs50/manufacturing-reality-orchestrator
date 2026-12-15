@@ -37,6 +37,15 @@ def affected_cells(disturbed: bool, slipped: bool) -> set[int]:
     return set(CONFIG.slowed_cells) | ({CONFIG.n_cells - 1} if slipped else set())
 
 
+def named_cells_affected(effects: np.ndarray, disturbed: np.ndarray) -> list[bool]:
+    """For each cell named on a slipped stage, stage by stage, whether it's in that stage's affected_cells."""
+    return [
+        bool(cell in affected_cells(bool(disturbed[row]), True))
+        for row in range(len(effects))
+        for cell in np.flatnonzero(effects[row])
+    ]
+
+
 def main() -> None:
     """Finds cost effects on every val stage once, then reports them against each seed's caught slips."""
     window_days = json.loads((RUNS_DIR / "gate-window.json").read_text())["window_days"]
@@ -62,17 +71,13 @@ def main() -> None:
         caught = (scores >= flag_threshold(scores[~labels], CEILING)) & labels
         share = any_effect[caught]
         low, high = bootstrap_ci(share, np.mean, N_RESAMPLES, LEVEL, seed=0)
-        named = [
-            (cell, cell in affected_cells(bool(val.disturbed[row]), True))
-            for row in np.flatnonzero(caught)
-            for cell in np.flatnonzero(effects[row])
-        ]
-        per_cell = {cell: sum(1 for named_cell, _ in named if named_cell == cell) for cell in range(CONFIG.n_cells)}
+        hits = named_cells_affected(effects[caught], val.disturbed[caught])
+        per_cell = dict(enumerate(effects[caught].sum(axis=0)))
         print(f"seed {seed}: {int(caught.sum())} caught slips")
         print(f"  with a cost effect: {share.mean():.1%} ({low:.1%} to {high:.1%})")
         print(f"  cells named: {', '.join(f'cell {cell} {count}' for cell, count in per_cell.items())}")
-        if named:
-            print(f"  named cells in affected_cells: {np.mean([hit for _, hit in named]):.1%} of {len(named)}")
+        if hits:
+            print(f"  named cells in affected_cells: {np.mean(hits):.1%} of {len(hits)}")
 
 
 if __name__ == "__main__":

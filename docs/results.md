@@ -34,15 +34,15 @@ There are two versions of the test data, each with 2,000 stages. In one, the tro
 
 **Warning time.** From first flag to slip, the median was 41 to 47 working days for the transformer, 41 for the dashboard and 42 for logistic regression on engineering changes. None of them is clearly earlier.
 
-**Confidence.** The bar was a calibration error of 0.05 or less. Engineering changes passed, at 0.013 to 0.018. The supplier version missed, at 0.074 to 0.094.
+**Confidence.** The bar was a calibration error that drops after scaling and lands at 0.05 or less. Engineering changes passed on every seed: 0.233, 0.292 and 0.196 fell to 0.018, 0.015 and 0.013, and every 95% interval stayed at 0.030 or under. The supplier version dropped too, but missed the bar at 0.094, 0.074 and 0.078. It missed in one direction, with confidence that was too low. On seed 0, stages given 30 to 40% really slipped 64% of the time.
 
 **Explanations.** For the engineering change slips it caught, the transformer pointed at Teamcenter, where the trouble starts, 36.8, 16.4 and 11.9% of the time. It pointed at Opcenter for the rest. For the supplier slips it never pointed at Dynamics 365, the true source, but that's partly my generator's doing. Losing capacity barely shows up in the Dynamics 365 data it produces (see [realism gaps](systems/realism-gaps.md)). I also expected attribution to peak in the order the trouble spreads: Teamcenter, then Dynamics 365, then Opcenter. That didn't show up on any seed.
 
 **The gate.** Only passing flags backed by a requalification raised the share that really slipped from about 44% to 49% on engineering changes, and from about 63% to 72% on the supplier version. The price was steep. It dropped a little under half of the caught slips in the first and about 6 in 10 in the second.
 
-**Cost alignment.** It found cost running high at a cell that looked healthy on 29 to 46% of caught slips, against under 2% of the stages that didn't slip.
+**Cost alignment.** It found cost running high at a cell that looked healthy on 29 to 46% of caught slips, against under 2% of the stages that didn't slip. 83 to 96% of the cells it named were ones the disturbance had really hit. The inferred zone in seed 0's advisories was right for 91% of the engineering change slips and 86% of the supplier ones.
 
-The full tables are in the [build log](build-log.md). `python -m scripts.final_table` prints them from the saved run.
+The full tables are in the [build log](build-log.md). `python -m scripts.final_table` prints them from the saved run, and `python -m scripts.test_report` prints the rest: calibration tables, how often the gate passes, and how often the named cells are right.
 
 ## How the rationale's ideas held up
 

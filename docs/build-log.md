@@ -12,6 +12,18 @@ I checked the repo against the two week plan and the design rationale. The resea
 - `docs/systems/realism-gaps.md`: where the generator differs from real systems, with the gaps that affect the results first. It was due on D7
 - A check in `scripts/d3_diagnostics.py` of how far the supplier capacity disturbance moves each channel, with and without its backup requalifications
 - `ui/index.html`: the case study's interface, now replaying the 260 real advisories instead of scripted values. The inferred zone is dashed and the zones the model read are solid. 12 checks in `tests/test_interface.py`, run red first against the scripted page. I also stepped through every advisory and every tour step in a browser with no errors
+- `scripts/test_report.py`: the test results the preregistration promised that no doc had yet. I found them by checking every reporting promise in it, one by one. It reads the saved scores and never opens test. 2 tests, run red first
+
+| Copy | Seed | Calibration error before | After, with its 95% interval | Gate passes | Named cells in `affected_cells` | Same top system as GradientShap |
+| --- | --- | --- | --- | --- | --- | --- |
+| ECO churn | 0 | 0.233 | 0.018 (0.012 to 0.030) | 50.0% of 178 flags | 96.0% of 25 | 97.1% |
+| ECO churn | 1 | 0.292 | 0.015 (0.011 to 0.028) | 51.6% of 157 | 83.3% of 24 | 100% |
+| ECO churn | 2 | 0.196 | 0.013 (0.009 to 0.026) | 47.7% of 176 | 91.7% of 24 | 98.5% |
+| Supplier capacity | 0 | 0.109 | 0.094 (0.080 to 0.108) | 30.5% of 82 | 95.8% of 24 | 100% |
+| Supplier capacity | 1 | 0.191 | 0.074 (0.061 to 0.087) | 32.4% of 105 | 87.9% of 33 | 100% |
+| Supplier capacity | 2 | 0.098 | 0.078 (0.065 to 0.092) | 36.4% of 118 | 93.9% of 33 | 100% |
+
+Seed 0's inferred zones were in `affected_cells` for 90.7% of 75 caught ECO churn slips and 86.3% of 51 caught supplier slips.
 
 ### Decided
 - The interface starts from the case study's own file instead of a rebuilt copy, so the layout matches. I tried a simpler 2D page first and dropped it
@@ -20,6 +32,7 @@ I checked the repo against the two week plan and the design rationale. The resea
 
 ### Found
 - The supplier capacity disturbance barely shows up in D365, the system it starts in. Losing capacity alone raised slips from 12% to 20% on 50 seeds, but moved receipt lateness by 0.00 and receipt variance by −0.02 standard deviations. So attribution never naming D365 on test is partly built into the generator, not only a failure of the model. No number changes, only how I read that one
+- On the supplier capacity copy, the confidence is too low, not only off. On seed 0, stages given 30 to 40% slipped 64.1% of the time
 - On 1 of the 260 advisories, two cells tie on high cost days, and the export names one in the description and the other as the inferred zone. I left it, since both cells did have a cost effect
 
 ### Fixed
@@ -30,10 +43,10 @@ I checked the repo against the two week plan and the design rationale. The resea
 ### Ledger
 - **Built by hand:** nothing new
 - **Delegated, can explain:** `scripts/reproduce_val.py` and its 5 tests, `print_supplier_visibility` in `scripts/d3_diagnostics.py`, how `ui/index.html` turns an advisory into what's on screen, and `tests/test_interface.py`, after walking through each one
-- **Delegated, not yet understood:** nothing
+- **Delegated, not yet understood:** `scripts/test_report.py`, its 2 tests, and `named_cells_affected` in `scripts/cost_alignment.py`
 
 ### Next
-1. Update the case study with the real numbers, failures included
+1. Walk through `scripts/test_report.py`
 2. Tick the plan's definition of done and tag v1
 
 ## Mon Dec 14, 2026 · Walkthroughs
