@@ -4,7 +4,7 @@ Nov 30, 2026 · William Opyrchal · last updated Dec 15, 2026
 
 ## Where I stand and what two weeks buys
 
-The case study page describes an interface and a four system generator as if they were built, so my first job was either getting that code into the repo or confirming I had to write it. D1 settled it: there's no generator code, and the interface is a prototype with scripted values. D2 built the nominal generator from scratch. It ran over into Thu Dec 3, and its first run passed 10 of 12 exit tests.
+The original concept describes an interface and a four system generator as if they were built, so my first job was either getting that code into the repo or confirming I had to write it. D1 settled it: there's no generator code, and the interface is a prototype with scripted values. D2 built the nominal generator from scratch. It ran over into Thu Dec 3, and its first run passed 10 of 12 exit tests.
 
 The window runs from Mon Nov 30 (a planning day, starting at 11:30) through Sat Dec 12. That's nine weekdays from 9:00 to 5:30, plus two Saturday mornings from 9:30 to 12:30. After lunches, it comes to about 81 hours.
 
@@ -17,7 +17,7 @@ The win condition is one sentence I can back up with numbers: on the same held o
 | One transformer that gives both the forward prediction and its attribution | Hyperparameter search: 3 seeds, no sweeps | A threshold tuned against a real human cost function |
 | A deterministic corroboration gate, kept separate from the model | Interface: replay real exported outputs in the existing Three.js view, not live inference | A real, non synthetic data feed |
 | Calibrated confidence (temperature scaling) | Systems study: 45 minutes a day, one system at a time | A more detailed process model |
-| Deterministic cost alignment at a cell that looks healthy | Attribution: integrated gradients plus GradientShap, nothing more | More disturbances beyond these two (the case study's next step) |
+| Deterministic cost alignment at a cell that looks healthy | Attribution: integrated gradients plus GradientShap, nothing more | More disturbances beyond these two (the original concept's next step) |
 
 **Decided Nov 30: the training objective.** Binary classification per stage. At a prediction point 21 working days before planned completion, the model sees the history up to that point and predicts whether the stage finishes more than 5 working days late. Attribution is integrated gradients run on that same trained model afterward, so nothing has to be trained jointly. That answers the rationale's open question about joint training. Label scarcity gets tested directly, by training on 10, 30, 100 and then all positives, instead of being assumed.
 
@@ -147,8 +147,8 @@ No implementation code. By 5:30, every decision Tuesday depends on is written do
 | 11:30 to 12:30 | Confirm the training objective. Draft the preregistration: slip threshold, prediction point, false alarm ceiling, main metric, split seed ranges, and a written spec for the supplier capacity disturbance with its root in a system the model reads and whether it produces requalifications, written before I know how the ECO churn disturbance turns out. Also define a cost effect and a cell that looks healthy (see the contracts). | `docs/preregistration.md` (draft, freezes Fri Dec 4) |
 | 12:30 to 1:15 | Lunch | |
 | 1:15 to 2:15 | Overview of all four systems: what each one records and what it produces. Sort every signal into daily streams (they drift) or events (they corroborate). Note where cost lives (Opcenter labor and idle time, Dynamics 365 expedite freight) and mark it as bookkeeping only. | `docs/data-dictionary.md` |
-| 2:15 to 3:00 | Look for the generator and interface code from the case study. Read it without changing anything. List what exists, what's missing, and whether D2 is a port or a rewrite. Note whether the case study's "built" list or the README needs fixing. | A gap list in `docs/build-log.md` |
-| 3:00 to 4:00 | **Start the README** from a delegated draft: the thesis, an honest status line (design stage, no model trained), what the system is and isn't, the planned repo map, the two week roadmap, and links to the rationale, the case study and the textbook. | `README.md`, committed and pushed |
+| 2:15 to 3:00 | Look for the generator and interface code from the original concept. Read it without changing anything. List what exists, what's missing, and whether D2 is a port or a rewrite. Note whether the README needs fixing. | A gap list in `docs/build-log.md` |
+| 3:00 to 4:00 | **Start the README** from a delegated draft: the thesis, an honest status line (design stage, no model trained), what the system is and isn't, the planned repo map, the two week roadmap, and links to the rationale and the textbook. | `README.md`, committed and pushed |
 | 4:00 to 4:30 | Set up the environment: a venv, pinned PyTorch, Captum and pytest. | `import torch, captum` runs |
 | 4:30 to 5:10 | Write the `docs/build-log.md` template: one entry per day with Built, Decided, Expected vs actual, Learned, Ledger (built by hand, delegated and explainable, delegated and not yet understood) and Next. | One file, committed |
 | 5:10 to 5:30 | **First review.** Check the README draft line by line: is every claim true of the repo right now? Fix what isn't, commit it with a `docs:` prefix, and log it as delegated in the build log. | A README I'd stand behind |
@@ -176,30 +176,30 @@ Week 2 builds the model on top of the bench, then turns a working detector into 
 | **D7 · Wed Dec 9 · P3 calibration and attribution** | Write `docs/systems/realism-gaps.md`: where the generator differs from the real systems | Morning: temperature scaling *(hand)* on the calibrate split, a reliability diagram, and expected calibration error with a bootstrap confidence interval. Set the flag threshold from the ceiling. Afternoon: integrated gradients *(hand, about 20 lines)*, checked against Captum, added up per system, compared with the generator's true root, and added up per system per week, to check that Teamcenter's attribution peaks before Dynamics 365's, which peaks before Opcenter's. GradientShap from Captum *(delegate)* next to it, with how closely the two agree on each system's share. A sanity check that randomizes the model. A comparison with raw attention weights. | Calibration vs. accuracy. The axioms behind attribution. SHAP values. Why attention weights aren't an explanation. | Expected calibration error drops after scaling (on test it has to be 0.05 or less, checked on D9). My integrated gradients match Captum to 1e-4, and the attributions add up to F(x) minus F(baseline). The share of correctly flagged stages whose top system is the true root gets reported, whatever it is, along with how well integrated gradients and GradientShap agree and the peak order by system (for the ECO churn disturbance). |
 | **D8 · Thu Dec 10 · P4 ablations** | Reread the system note I understand least (from `docs/build-log.md`) | Write a prediction for each one first. Label count curve: train on 10, 30, 100 and then all positives. Shuffled time order: if shuffling doesn't hurt, the rationale's claim that order matters is in trouble. Drop one system at a time (if there's time). 3 seeds each *(pair)*. | How an ablation turns a claim into a test | An ablation table with mean ± spread, and a one paragraph verdict for each, including the ones that go against the thesis. |
 | **D9 · Fri Dec 11 · P5 the one test run and export** | Nothing (protect the test run) | Morning: freeze the model, gate and threshold. Run the test split once, on both disturbances. Record the numbers. Afternoon: export `Advisory` JSON from real test stages *(delegate)*, with description templates *(pair)* and the inferred slip window (the middle half of slip sizes among calibration stages flagged at similar confidence, labeled an estimate). Replay it in the interface, replacing the made up values. | Writing results a skeptic can check: what was held out, and what was tuned | A final test table: transformer vs. dashboard vs. logistic regression on recall at the ceiling, lead time, expected calibration error and attribution root match, for both disturbances, with the supplier capacity disturbance reported with and without the gate. No retraining after this. At least one exported stage where the advisory forms before any single system's limit trips. Every exported advisory has every field filled, and no description uses causal words ("caused", "because", "due to"). The interface draws the inferred zone dashed, so it looks different from the zones that were read. |
-| **Sat Dec 12 · 9:30 to 12:30 · P6 ship** | Nothing | 1 hour weekly review. README finished (thesis, status, quickstart, results table, links). A Results section and "What I learned" in the design rationale. Case study status updated with real numbers, failures included, and its "built" list matching the repo. Tag `v1`. Last 30 min: a teach back with no notes, with someone interviewing me on the repo. | Explaining the whole system without notes | A stranger can clone the repo, run one command, and reproduce the val numbers. The not yet understood column is empty. |
+| **Sat Dec 12 · 9:30 to 12:30 · P6 ship** | Nothing | 1 hour weekly review. README finished (thesis, status, quickstart, results table, links). A Results section and "What I learned" in the design rationale. Tag `v1`. Last 30 min: a teach back with no notes, with someone interviewing me on the repo. | Explaining the whole system without notes | A stranger can clone the repo, run one command, and reproduce the val numbers. The not yet understood column is empty. |
 
 ## How the plan meets the design requirements
 
-Every requirement in the design rationale and the case study maps to a day and a test. Anything the case study already lists as a next step stays after v1.
+Every requirement in the design rationale and the original concept maps to a day and a test. Anything the original concept already lists as a next step stays after v1.
 
 | Requirement | Source | Where | Proven by |
 | --- | --- | --- | --- |
-| Beat single system dashboards at a false alarm ceiling set in advance, on a test split opened once | Rationale (floor 1), case study | D4, D6, D9 | The final test table with confidence intervals |
+| Beat single system dashboards at a false alarm ceiling set in advance, on a test split opened once | Rationale (floor 1), original concept | D4, D6, D9 | The final test table with confidence intervals |
 | Find the pattern that spans systems and stays under every threshold, using attention over one sequence per stage | Rationale | Engineering change churn as a model input, D3, D5 | The D3 test that disturbances stay under the limits, plus the D8 shuffled order and drop one system ablations |
-| Forward prediction and backward attribution from one trained model | Rationale, case study | D5, D7 | Integrated gradients match Captum, attributions add up to F(x) minus F(baseline), and the root match |
-| Attribution with SHAP and gradient methods | Case study | D7 | How well integrated gradients and GradientShap agree |
-| Attribution shown as a chain over time (engineering change churn → supplier variance → mill dwell) | Case study | D7 | The peak order of attribution by system (ECO churn disturbance) |
+| Forward prediction and backward attribution from one trained model | Rationale, original concept | D5, D7 | Integrated gradients match Captum, attributions add up to F(x) minus F(baseline), and the root match |
+| Attribution with SHAP and gradient methods | Original concept | D7 | How well integrated gradients and GradientShap agree |
+| Attribution shown as a chain over time (engineering change churn → supplier variance → mill dwell) | Original concept | D7 | The peak order of attribution by system (ECO churn disturbance) |
 | Importance, not cause, stated in the output | Rationale (floor 3) | D9 | No causal words in any description |
-| Deterministic corroboration by a discrete event | Rationale, case study | D6 | Hit rate with and without the gate |
+| Deterministic corroboration by a discrete event | Rationale, original concept | D6 | Hit rate with and without the gate |
 | Deterministic cost alignment at a cell that looks healthy | Rationale | D2, D6 | The share of flagged stages with a cost effect, compared with the same share on stages that don't slip |
 | Calibrated confidence through temperature scaling on its own split | Rationale | D7 | Expected calibration error and the reliability diagram |
 | Separate splits, test opened once, labels kept out of the model | Rationale (floor 2) | D3 | Asserted seed ranges and a test loader locked behind a flag |
-| One root disturbance whose downstream effects come from the couplings | Rationale, case study | D2, D3 | Lagged correlation at the designed lags |
+| One root disturbance whose downstream effects come from the couplings | Rationale, original concept | D2, D3 | Lagged correlation at the designed lags |
 | A second disturbance that works differently | Rationale | Built D3, tested D9 | The supplier capacity disturbance row in the final table, with and without the gate |
 | Advises, never acts | Rationale (floor 4) | All | The output is read only JSON, with no way to write to any planning system |
-| A clear interface: certainty, system tiles, zones in two roles, the queue, a description, a place to look, planned vs. inferred schedule | Rationale (floor 5), case study | D9 | Every field filled in every exported advisory |
+| A clear interface: certainty, system tiles, zones in two roles, the queue, a description, a place to look, planned vs. inferred schedule | Rationale (floor 5), original concept | D9 | Every field filled in every exported advisory |
 | Pretrain on unlabeled data, then fine tune on scarce labels | Rationale | On hold, logged D1 | The D8 label count curve |
-| More disturbances, a human cost threshold, a learned influence map | Case study (next steps) | After v1 | Nothing yet |
+| More disturbances, a human cost threshold, a learned influence map | Original concept (next steps) | After v1 | Nothing yet |
 
 ## Done, risks, and what to cut
 
@@ -222,7 +222,7 @@ v1 is done when every box below is ticked. If I fall behind, I cut from the top 
 
 | Risk | Early sign | Response |
 | --- | --- | --- |
-| No usable generator code from the case study | Confirmed Dec 1: none exists | D2 became a rewrite and ran over into Dec 3. I kept the logistic baseline anyway (logged Dec 3), and it's now first on the cut list |
+| No usable generator code from the original concept | Confirmed Dec 1: none exists | D2 became a rewrite and ran over into Dec 3. I kept the logistic baseline anyway (logged Dec 3), and it's now first on the cut list |
 | The disturbance is too obvious or too faint | D4: the dashboard catches everything, or later the model catches nothing | Retune magnitudes on val only, within one 45 minute timebox, then pick the middle setting |
 | Generator realism eats Week 1 | D2 runs past 5:30 (it did) | Freeze it at "plausible and coupled." Realism gaps go in a doc, and more detail goes on the roadmap |
 | The model learns a quirk of the generator | Strong on the ECO churn disturbance, near chance on the supplier capacity one | That's a finding, not a failure, so report it. Never tune on the supplier capacity disturbance |
@@ -238,7 +238,7 @@ v1 is done when every box below is ticked. If I fall behind, I cut from the top 
 1. The logistic regression baseline, if D4 runs late (keep the dashboard)
 2. The comparison of raw attention with integrated gradients on D7 (state it as an open question)
 3. The drop one system ablation on D8 (keep label count and shuffled order)
-4. GradientShap on D7 (then change the case study's wording to "gradient methods")
+4. GradientShap on D7
 5. Interface integration (ship static plots of real advisories instead, and keep the `Advisory` fields)
 
 Never cut: the dashboard comparison, separate splits, the single test run, the supplier capacity disturbance report, calibration, or cost alignment.

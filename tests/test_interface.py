@@ -1,4 +1,4 @@
-"""Tests for the replay page, written before the case study's interface was wired to the real advisories.
+"""Tests for the replay page, written before the prototype interface was wired to the real advisories.
 
 The page repeats a few contract values in JavaScript, since a browser can't read contracts.toml. These tests fail if
 they ever drift apart, and check that the page keeps the advisory's promises: every field shown, the inferred zone

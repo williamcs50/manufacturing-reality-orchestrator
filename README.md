@@ -233,5 +233,4 @@ The full table, plus every decision with its date and reason, is in [docs/archit
 - [Data dictionary](docs/data-dictionary.md)
 - [Realism gaps](docs/systems/realism-gaps.md)
 - [Preregistration](docs/preregistration.md)
-- [Case study](https://williamopyrchal.com/mro_case_study_page)
 - [Manufacturing Systems walkthrough](https://williamopyrchal.com/manufacturing_systems_walkthrough), the domain background this project builds on
