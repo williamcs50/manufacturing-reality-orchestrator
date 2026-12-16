@@ -2,6 +2,20 @@
 
 One entry per session, newest first. Full decision entries live in [architecture.md](architecture.md). Each day's ledger shows where things stood that day. Everything still open was walked through on Dec 14.
 
+## Wed Dec 16, 2026 · Cleanup after v1
+
+### Fixed
+- The docs said labels are only used for evaluation. That was never quite true: they're never a model input, but `slipped` is what the models train on, and `slip_size` sets each advisory's slip window. The README, architecture.md, the data dictionary, the plan and one docstring now say so. Only the wording changed, not the code or any result
+- One docstring style, specific type hints and American spelling across the repo, and far fewer comments in `ui/index.html`
+
+### Ledger
+- **Built by hand:** nothing new
+- **Delegated, can explain:** nothing new
+- **Delegated, not yet understood:** nothing
+
+### Next
+Nothing is left for v1. The ideas for after it are at the end of [results.md](results.md)
+
 ## Tue Dec 15, 2026 · Closing out v1
 
 I checked the repo against the two week plan and the design rationale. The research was done, but a few items on the plan's v1 checklist were still open, so today went to finishing them. **v1 is tagged** at `d787584`, with every box in the definition of done ticked and the tests passing on GitHub Actions.
@@ -673,7 +687,7 @@ To reproduce these numbers (pytest only prints them when a test fails), run `pyt
 - `.github/workflows/ci.yml`: runs pytest on every push and pull request, using the CPU only build of torch
 - `docs/architecture.md`: the contracts table and the dated decision log
 - README: the repo layout, a summary of the frozen contracts, setup steps, and a one line status
-- `docs/data-dictionary.md`: every signal by system, with its unit, how often it updates, its role and its definition, plus the labels that are only used for evaluation
+- `docs/data-dictionary.md`: every signal by system, with its unit, how often it updates, its role and its definition, plus the labels
 - `docs/preregistration.md`: how results will be judged, written before any data or model exists. It freezes Fri Dec 4
 - Type hints on every function, with side comments moved into docstrings
 

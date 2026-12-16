@@ -10,7 +10,7 @@ All the frozen contracts live in `contracts/contracts.toml`, and every module re
 | channels | `systems` | D365, D365, Opcenter, Opcenter, Opcenter, Teamcenter | Which system each channel comes from, so attribution can be added up by system |
 | channels | `gate_events` | `requalification` | Comes from Epsilon3 and is only read by the corroboration gate. Never a model input |
 | channels | `cost` | `labor`, `idle_time`, `expedite_freight` | Daily cost per cell, only read by cost alignment. Never a model input |
-| labels | `fields` | `slipped`, `slip_size`, `root`, `onset`, `affected_cells` | Only used by the evaluation harness. Never a model input |
+| labels | `fields` | `slipped`, `slip_size`, `root`, `onset`, `affected_cells` | Never a model input. `slipped` is what the models train on, and it sets the thresholds and temperatures. `slip_size` sets each advisory's slip window. The other three are only used for evaluation |
 | timing | `unit_of_prediction` | `sn_x_stage` | One build stage of one serial number |
 | timing | `time_step` | `working_day` | One input row per working day |
 | timing | `input_window_days` | 60 | The model sees the 60 working days that end at the prediction point |
@@ -61,7 +61,7 @@ The output record, `Advisory`, is defined in `contracts/advisory.py`.
 
 **2026-12-01 · Labels, calibration and attribution go in the config.** The label fields are listed so a test can check they never reach the model. Temperature scaling and both attribution methods are named, and those method names are the keys of `Advisory.attribution_by_system`.
 
-**2026-12-01 · Added the `affected_cells` label.** The original concept labels each stage with its downstream cost and work in progress problems, not just the slip. `affected_cells` records the routing cells where the disturbance showed up, so `Advisory.zone_inferred_affected` and cost alignment can be checked against the truth. Like the other labels, it's only used for evaluation.
+**2026-12-01 · Added the `affected_cells` label.** The original concept labels each stage with its downstream cost and work in progress problems, not just the slip. `affected_cells` records the routing cells where the disturbance showed up, so `Advisory.zone_inferred_affected` and cost alignment can be checked against the truth. It's only used for evaluation.
 
 **2026-12-01 · The held out disturbance is a supplier losing capacity.** One Dynamics 365 supplier of a long lead part family slowly loses capacity, with no engineering change churn. Some orders move to a backup supplier that has to be qualified first, so this disturbance still produces requalifications, just fewer than the ECO churn disturbance, and the gate can still back it up. It differs from the ECO churn disturbance in its root system and in having no engineering change churn, but it follows the same downstream path from receipts onward. That tests whether the model learned what a slip looks like downstream, rather than just "engineering change churn is high." I wrote this before the ECO churn disturbance existed.
 
@@ -152,7 +152,7 @@ Still open: what share of seeds get the ECO churn disturbance, tuned on val by F
 
 **2026-12-03 · Splits come from one function, and the test split is locked behind an environment variable.** `split_seeds(name)` in `generator/splits.py` returns each split's contract range, both ends included. Asking for `"test"` raises `LockedSplitError` unless `MRO_OPEN_TEST_SPLIT` is `"1"`, which only the D9 script sets. *Two D9 scripts set it now, after the Dec 11 amendment below.* Setting an environment variable is a deliberate act, while a function argument can be passed by accident. The lock guards who asks for test seeds, so the D5 data loader has to get every seed through `split_seeds`.
 
-**2026-12-03 · How the five labels are filled in.** `stage_labels` returns exactly the contract's fields, for evaluation only.
+**2026-12-03 · How the five labels are filled in.** `stage_labels` returns exactly the contract's fields, and none of them is ever a model input.
 1. `slipped`: finished more than 5 days late, or still open and already past that at the end of the run.
 2. `slip_size`: actual end minus planned end, or a lower bound for a stage still open.
 3. `root`: "Teamcenter, family 0" or "D365, family 0", or `None` for a nominal stage.

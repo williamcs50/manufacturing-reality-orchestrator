@@ -36,12 +36,12 @@ Everything before Gate 1 earns a fair comparison. Everything after it makes that
 
 ## Architecture at a glance
 
-v1 is one pipeline, split up by kind of work, the way the rationale argues. The generator sends the daily streams and Teamcenter engineering change churn to the transformer, and Epsilon3 requalifications to the gate. It also produces a daily cost per cell, which only cost alignment reads. The model's calibrated probability and its attribution come together with the gate's verdict and any cost effects in one advisory. Labels never reach the model. The baselines read the same inputs as the model, and the evaluation harness scores everything side by side. The model never sees the requalifications the gate checks.
+v1 is one pipeline, split up by kind of work, the way the rationale argues. The generator sends the daily streams and Teamcenter engineering change churn to the transformer, and Epsilon3 requalifications to the gate. It also produces a daily cost per cell, which only cost alignment reads. The model's calibrated probability and its attribution come together with the gate's verdict and any cost effects in one advisory. Labels are never a model input. `slipped` is only what the models train against. The baselines read the same inputs as the model, and the evaluation harness scores everything side by side. The model never sees the requalifications the gate checks.
 
 ```mermaid
 flowchart TB
     GEN["Generator: four system process model<br/>disturbance injected at the root, the rest emerges"]
-    LAB["Labels<br/>slipped, root, onset, for evaluation only"]
+    LAB["Labels, never a model input<br/>slipped for training and evaluation<br/>root and onset for evaluation only"]
     DENSE["Model inputs: detect<br/>Dynamics 365 receipts · Opcenter dwell, cycle time, work in progress · Teamcenter engineering change churn"]
     SPARSE["Gate evidence: corroborate<br/>Epsilon3 requalifications, never seen by the model"]
     COST["Cell cost: bookkeeping only<br/>Opcenter labor and idle time · Dynamics 365 expedite freight"]
@@ -77,6 +77,7 @@ flowchart TB
     BASE --> EVAL
     Q --> EVAL
     LAB --> EVAL
+    LAB -. slipped, training target .-> TF
 ```
 
 ## Frozen contracts (D1)

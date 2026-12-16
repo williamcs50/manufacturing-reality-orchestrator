@@ -69,7 +69,7 @@ Every paired interval, the 95% range for each seed's lead over the dashboard fro
 ## Floor commitments
 
 1. Catch disturbances that span systems and stay under every single system's threshold, which dashboards miss on the same data.
-2. Train, validation, calibration and test data are generated separately and never overlap. Test gets opened once, and labels never reach the model. The dashboard's normal ranges come from 100 undisturbed runs on train seeds, which never touch validation, calibration or test.
+2. Train, validation, calibration and test data are generated separately and never overlap. Test gets measured once, and labels are never a model input. The dashboard's normal ranges come from 100 undisturbed runs on train seeds, which never touch validation, calibration or test.
 3. Attribution shows importance, not cause, and the output says so.
 4. The system advises. It never acts.
 5. The advisory is clear and honest, and never sounds more certain than it is.
@@ -203,7 +203,7 @@ docs/
 Every module reads one config, [`contracts/contracts.toml`](contracts/contracts.toml), frozen on Dec 1, 2026. The short version:
 
 - **Model inputs:** six daily channels over a 60 working day window. That's Dynamics 365 receipt lateness and variance, Opcenter dwell, cycle time and work in progress, and Teamcenter engineering change churn
-- **Kept from the model:** Epsilon3 requalifications only go to the gate, daily cost per cell only goes to cost alignment, and the labels are only used for evaluation
+- **Kept from the model:** Epsilon3 requalifications only go to the gate, daily cost per cell only goes to cost alignment, and the labels are never an input. Whether a stage slipped is what the models train on, and where the trouble started and what it affected are only used for evaluation
 - **The question:** 21 working days before a stage's planned completion, will it finish more than 5 working days late?
 - **The bar:** recall (the share of slips caught) at a 5% false alarm ceiling, with 95% bootstrap confidence intervals
 - **Splits:** separate seed ranges for train, val, calibrate and test, and test gets opened once

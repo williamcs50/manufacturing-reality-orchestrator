@@ -138,7 +138,7 @@ def stage_labels(
     config: GeneratorConfig,
     disturbance: EcoChurnDisturbance | SupplierCapacityDisturbance | None = None,
 ) -> dict[str, Any]:
-    """The stage's labels, for evaluation only. They never go into the model's input.
+    """The stage's labels. None is ever a model input, and slipped is what the models train on.
 
     slip_size is a lower bound for a stage still open at the end of the run. affected_cells is defined by
     the chain's design for v1: the slowed cells, plus assembly if the stage slipped.

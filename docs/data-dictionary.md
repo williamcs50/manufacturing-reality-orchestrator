@@ -9,7 +9,7 @@ Every signal the generator produces, which system it comes from, and who's allow
 | **Model input** | the transformer and the baselines | nobody is blocked |
 | **Gate only** | the corroboration gate | the model |
 | **Cost only** | cost alignment | the model |
-| **Label** | the evaluation harness | the model, the gate, cost alignment |
+| **Label** | training and calibration (`slipped`), the advisory's slip window (`slip_size`), and the evaluation harness (all of them) | the model as an input, the gate, cost alignment |
 
 ## The unit of prediction
 
@@ -74,7 +74,7 @@ The generator also records `completions` (parts finished that day) and `time_in_
 
 ## Labels
 
-The generator produces these from what actually happened. They're only for evaluation and never reach the model. **They get built on D3,** once the stage definition is settled.
+The generator produces these from what actually happened, and none of them is ever a model input. The models train on `slipped`, which also sets the thresholds and temperatures. `slip_size` sets each advisory's slip window. `root`, `onset` and `affected_cells` are only used for evaluation.
 
 | Label | Contract name | Unit | Definition |
 | --- | --- | --- | --- |
