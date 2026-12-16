@@ -8,7 +8,7 @@ import torch.nn as nn
 def scaled_dot_product_attention(
     q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask: torch.Tensor | None = None
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """softmax(q @ k.T / sqrt(d)) @ v, with masked keys left out. Returns the output and the attention weights."""
+    """Computes softmax(q @ k.T / sqrt(d)) @ v, with masked keys left out, and returns the output and the weights."""
     d = q.shape[-1]
     scores = q @ k.transpose(-2, -1) / math.sqrt(d)
 

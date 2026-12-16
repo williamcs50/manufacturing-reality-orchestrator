@@ -1,4 +1,6 @@
 """Turns a simulated run into model inputs: picks the run's stage and cuts its 60 day window."""
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -46,7 +48,7 @@ def stage_window(run: Run, stage: pd.Series, config: GeneratorConfig) -> np.ndar
 
 
 def window_ending(run: Run, last_day: int, config: GeneratorConfig, n_days: int = WINDOW_DAYS) -> np.ndarray:
-    """n_days days (60 unless asked for more) by 6 channels, in contract order, ending on last_day."""
+    """The n_days days ending on last_day, shaped (n_days, channels), with the channels in contract order."""
     days = list(range(last_day - n_days + 1, last_day + 1))
     families = run.family_daily
     family = families[families["family"] == config.critical_family].set_index("day")
@@ -135,7 +137,7 @@ def stage_labels(
     stage: pd.Series,
     config: GeneratorConfig,
     disturbance: EcoChurnDisturbance | SupplierCapacityDisturbance | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """The stage's labels, for evaluation only. They never go into the model's input.
 
     slip_size is a lower bound for a stage still open at the end of the run. affected_cells is defined by

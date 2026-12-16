@@ -1,4 +1,4 @@
-# Frozen Dec 1, 2026. Every key is explained in docs/architecture.md; change one only with a dated entry there.
+# Frozen Dec 1, 2026. Every key is explained in docs/architecture.md. Change one only with a dated entry there.
 
 [channels]
 model = ["receipt_lateness", "receipt_variance", "dwell", "cycle_time", "wip", "eco_churn"]

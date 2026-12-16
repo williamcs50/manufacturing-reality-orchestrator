@@ -1,6 +1,7 @@
 """The nominal generator: a daily time-step process model of one line across four systems."""
 from collections import defaultdict, deque
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -45,7 +46,7 @@ class Run:
     stages: pd.DataFrame
 
 
-def stage_row(stage: dict, actual_end: float, config: GeneratorConfig) -> dict:
+def stage_row(stage: dict[str, int], actual_end: float, config: GeneratorConfig) -> dict[str, Any]:
     """One row of the stages table, with days counted from the end of the warmup.
 
     actual_end is NaN for a stage still open when the run ends, and units is how many it got.

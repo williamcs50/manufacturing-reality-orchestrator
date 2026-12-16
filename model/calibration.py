@@ -36,7 +36,7 @@ def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
 
 
 def calibrated_probabilities(logits: np.ndarray, pos_weight: float, temperature: float) -> np.ndarray:
-    """sigmoid((logits minus log(pos_weight)) / temperature)."""
+    """The calibrated probabilities, sigmoid((logits minus log(pos_weight)) / temperature)."""
     if not temperature > 0:
         raise ValueError(f"temperature must be positive, got {temperature}")
 

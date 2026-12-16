@@ -54,7 +54,7 @@ def calm_stage() -> tuple[np.ndarray, np.ndarray]:
 
 
 def effects(cost: np.ndarray, flow: np.ndarray, baseline: CostBaseline | None = None) -> list[list[bool]]:
-    """cost_effect_cells with the contracts' cost effect settings and gate window."""
+    """Runs cost_effect_cells with the contracts' cost effect settings and gate window."""
     found = cost_effect_cells(cost, flow, baseline or flat_baseline(), GATE_WINDOW, SD_ABOVE, MIN_DAY_SHARE)
     return found.tolist()
 

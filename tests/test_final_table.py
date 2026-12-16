@@ -9,6 +9,7 @@ The interface these tests expect from evaluation/final_table.py:
 """
 import json
 from pathlib import Path
+from typing import Any
 
 from evaluation.final_table import final_tables
 
@@ -22,7 +23,7 @@ def interval(value: float, low: float, high: float) -> dict[str, float]:
     return {"value": value, "low": low, "high": high}
 
 
-def fake_results(passes: bool = True) -> dict:
+def fake_results(passes: bool = True) -> dict[str, Any]:
     """One copy, one seed, with round numbers."""
     lead = {"value": 41.0, "low": 35.0, "high": 44.0, "flagged_early": 0.9}
     minus_dashboard = {"value": 0.116, "low": 0.041 if passes else -0.01, "high": 0.192, "passes": passes}

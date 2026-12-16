@@ -86,7 +86,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
 #gantt-body.collapsed{display:none;}
 .foot{font-size:7.5px;color:var(--faint);margin-top:14px;}
 
-/* --- desktop scaling: clamp width, cap gantt, nudge type up --- */
 #pane-dash{max-width:1440px;margin:0 auto;}
 #gantt-body svg{width:100%;max-width:1000px;height:auto;display:block;}
 .h-title{font-size:16px;} .h-sub{font-size:9px;}
@@ -97,11 +96,11 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
 .imp.nominal .code{font-size:9.5px;} .imp.nominal .zs{font-size:8.6px;}
 .pill{font-size:8.6px;} .q-lbl{font-size:10px;} .q-sub{font-size:8.6px;}
 
-/* --- mobile safety net (~640px): single column, hide floor HUD overlay, lock floor to touch, scroll gantt --- */
 @media (max-width:640px){
   #pane-floor{height:56vh;min-height:300px;}
-  #bay-canvas{pointer-events:none;}          /* camera locked; finger-drag scrolls the page */
-  #mro-svg{display:none;}                     /* hide verdict circle/tiles/tethers on phones */
+  /* The camera is locked on phones so a finger drag scrolls the page. */
+  #bay-canvas{pointer-events:none;}
+  #mro-svg{display:none;}
   #pane-dash{padding:14px 14px 24px;}
   .hz{flex-wrap:wrap;} .h-right{margin-left:0;width:100%;}
   .adv-grid{grid-template-columns:1fr;gap:16px;} .dial{justify-content:flex-start;}
@@ -114,11 +113,9 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   .col p{font-size:14px;} .src .nm{font-size:14px;} .sec-lbl{font-size:13px;} .eyebrow{font-size:13px;} .h-title{font-size:15px;}
 }
 
-
 @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
 @keyframes mroDash{to{stroke-dashoffset:-14}}
 
-/* ===================== GUIDED TOUR ===================== */
 .mroTourBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;
   font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);
   background:rgba(10,15,20,.9);border:1px solid var(--orange);border-radius:3px;padding:11px 20px;cursor:pointer;
@@ -182,7 +179,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
 <div id="bay-root" style="width:100%;height:100%;background:#0a0d10;border-radius:8px;overflow:hidden;position:relative;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#c8d4e0;">
 <div style="position:absolute;top:12px;left:16px;z-index:2;font-size:11px;letter-spacing:1.5px;color:#6a7580;">FACTORY <span style="color:#3d4550;">//</span> <span style="color:#c8d4e0;">GS2 INTEGRATION BAY · MERRITT ISLAND</span></div>
 
-<!-- camera preset buttons removed; CAM_PRESETS/setCameraPreset engine retained for the guided tour -->
 
 <div style="position:absolute;bottom:12px;right:16px;z-index:2;font-size:10px;color:#3d4550;letter-spacing:0.5px;">Synthetic data · replay of real model output</div>
 <div id="mro-hud" style="position:absolute;inset:0;z-index:3;pointer-events:none;"><svg id="mro-svg" width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible;"></svg></div>
@@ -227,7 +223,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   <div class="foot">All data is synthetic · advisories exported from the one test run · the system only advises</div>
 </section>
 
-<!-- ===================== GUIDED TOUR ===================== -->
 <div id="mroTour" class="mroTour" hidden>
   <div class="mroTour-spot" id="mroTourSpot"></div>
   <div class="mroTour-card" id="mroTourCard">
@@ -262,7 +257,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  // Exposure pulled back down — was 1.35, blowing out whites
   renderer.toneMappingExposure=1.0;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -278,7 +272,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     scene.environment=pmrem.fromEquirectangular(tex).texture;tex.dispose();
   }catch(e){}
 
-  // Balanced lighting — enough for bright, not so much it washes out
   scene.add(new THREE.HemisphereLight(0xeaf0f6,0x2a3540,0.85));
   scene.add(new THREE.AmbientLight(0xffffff,0.12));
   var key=new THREE.DirectionalLight(0xffffff,1.75);
@@ -382,15 +375,13 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     implicated.reduce(function(s,z){return s+z.z;},0)/implicated.length
   );
 
-  // Floor label — darker for legibility
   function makeCornerLabel(zone,corner){
     var cv=document.createElement('canvas');
     var ctx=cv.getContext('2d');
     var risk=zone.atRisk;
     var topY=40, absX=24, gap=44, rightPad=28, absH=256;
-    var absFont='bold 170px Arial Black';   // abbreviation: full size for every zone
-    var fnFont='bold 69px Arial';           // full name: 46 * 1.5, single line
-    // measure content, then size the canvas to fit it exactly (keeps text undistorted)
+    var absFont='bold 170px Arial Black';
+    var fnFont='bold 69px Arial';
     ctx.font=absFont; var absW=ctx.measureText(zone.name).width;
     ctx.font=fnFont;  var fnW=ctx.measureText(zone.fullName).width;
     var nameX=absX+absW+gap;
@@ -399,14 +390,12 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     ctx=cv.getContext('2d');
     ctx.clearRect(0,0,cv.width,cv.height);
     ctx.textAlign='left';ctx.textBaseline='top';
-    // ---- left: large all-caps abbreviation ----
     ctx.font=absFont;
     ctx.lineWidth=9;
     ctx.strokeStyle=risk?'rgba(70,20,5,0.95)':'rgba(50,40,5,0.9)';
     ctx.fillStyle=risk?'rgba(200,90,30,0.95)':'rgba(150,120,20,0.9)';
     ctx.strokeText(zone.name,absX,topY);
     ctx.fillText(zone.name,absX,topY);
-    // ---- right: full name, single line, top-aligned to the abbreviation ----
     ctx.font=fnFont;
     ctx.lineWidth=3;
     ctx.strokeStyle='rgba(30,20,5,0.8)';
@@ -415,8 +404,7 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     ctx.fillText(zone.fullName,nameX,topY);
     var tex=new THREE.CanvasTexture(cv);
     var mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});
-    // scale plane to canvas so px-per-world stays constant on both axes (no distortion, uniform apparent size)
-    var PXPERW=51.2;                        // 256px / 5 world units (matches prior label scale)
+    var PXPERW=51.2;
     var labelW=cv.width/PXPERW;
     var labelH=cv.height/PXPERW;
     var label=new THREE.Mesh(new THREE.PlaneGeometry(labelW,labelH),mat);
@@ -497,7 +485,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   }
   ZONES.forEach(makeZone);
 
-  // ===== MRO: bold floor footprint on the highlighted zone (RCV). Perimeter + arc live in the projected 2D layer. =====
   var mroZone=ZONES.filter(function(z){return z.id==='RCV';})[0];
   (function(zone){
     var fillMat=new THREE.MeshBasicMaterial({color:0xd8791f,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide});
@@ -506,9 +493,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     zone._fill=fillMat;
   })(mroZone);
 
-
-
-  // Walls
   var backWall=new THREE.Mesh(new THREE.PlaneGeometry(340,62),mats.wall);
   backWall.position.set(0,31,-80);backWall.receiveShadow=true;world.add(backWall);
   var leftWall=new THREE.Mesh(new THREE.PlaneGeometry(160,62),mats.wall);
@@ -535,7 +519,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   }
   [-125,-85,-45,0,45,85,125].forEach(function(dx){world.add(makeDoor(dx,-79.7));});
 
-  // Columns with corbels to carry the runway rails
   var runwayY=44;
   [-140,-110,-75,-45,-15,20,50,80,110,140].forEach(function(cx){
     [-80,80].forEach(function(cz){
@@ -544,55 +527,39 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
       var bump=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.4,2.4),mats.craneYellow);
       bump.position.set(cx,0.7,cz);world.add(bump);
     });
-    // Corbel brackets carrying runway
     [-45,45].forEach(function(rz){
       var corbel=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.5,3),mats.craneGray);
       corbel.position.set(cx,runwayY-1.5,rz);world.add(corbel);
     });
   });
 
-  // ===================== DESHAZO DOUBLE-GIRDER BRIDGE CRANE =====================
-  // Runway rails run along X (bay length) on both sides (z = -45, +45)
-  // Bridge spans across Z between them, parked off-center at bridgeX
-  // Trolley rides across the bridge (along Z); hook block hangs down, stowed high
-
   var craneGroup=new THREE.Group();
-  var railZ=45;         // runway rail offset in Z
-  var bridgeX=-15;      // parked position along bay (slightly off-center)
-  var girderGap=7;      // distance between the two bridge girders
-  var trolleyZ=8;       // trolley parked position across the bridge
+  var railZ=45;
+  var bridgeX=-15;
+  var girderGap=7;
+  var trolleyZ=8;
 
-  // --- Runway rails (full length of bay, both sides) ---
   [-railZ,railZ].forEach(function(rz){
-    // Rail beam
     var rail=new THREE.Mesh(new THREE.BoxGeometry(300,1.4,1.6),mats.craneGray);
     rail.position.set(0,runwayY,rz);rail.castShadow=true;world.add(rail);
-    // Rail cap (the actual rail the wheels ride)
     var railTop=new THREE.Mesh(new THREE.BoxGeometry(300,0.4,0.6),mats.craneBlack);
     railTop.position.set(0,runwayY+0.9,rz);world.add(railTop);
-    // Web stiffeners along the rail
     for(var s=-140;s<=140;s+=20){
       var stiff=new THREE.Mesh(new THREE.BoxGeometry(0.3,1.2,1.5),mats.craneGray);
       stiff.position.set(s,runwayY,rz);world.add(stiff);
     }
   });
 
-  // --- End trucks (span across Z on each runway, carry travel wheels) ---
-  var endTruckX=[bridgeX-4, bridgeX+4];  // two end-truck assemblies front & back of bridge... 
-  // Actually: end trucks sit ONE on each runway rail. They span in Z at each end of the bridge? 
-  // Correct: an end truck rides each runway rail (at z=-45 and z=+45), oriented along X (travel direction).
+  var endTruckX=[bridgeX-4, bridgeX+4];
   [-railZ,railZ].forEach(function(rz){
     var truck=new THREE.Group();
-    // End truck box girder — oriented along X (direction of travel)
     var box=new THREE.Mesh(new THREE.BoxGeometry(14,2.2,2.6),mats.craneYellowDark);
     box.position.y=runwayY+2.1;box.castShadow=true;truck.add(box);
-    // Travel wheels (4 per truck)
     [-6,-2,2,6].forEach(function(wx){
       var wheel=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.7,16),mats.craneBlack);
       wheel.rotation.x=Math.PI/2;
       wheel.position.set(wx,runwayY+1,0);truck.add(wheel);
     });
-    // Buffers on the ends
     [-7,7].forEach(function(bx){
       var buf=new THREE.Mesh(new THREE.BoxGeometry(0.6,1,1.8),mats.machineRed);
       buf.position.set(bx,runwayY+2.1,0);truck.add(buf);
@@ -601,36 +568,28 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     craneGroup.add(truck);
   });
 
-  // --- Twin bridge girders (span Z between the two end trucks) ---
   var girderTopY=runwayY+3.5;
   [-girderGap/2,girderGap/2].forEach(function(gxo){
-    // Main box girder spanning Z
     var girder=new THREE.Mesh(new THREE.BoxGeometry(3,4,96),mats.craneGirder);
     girder.position.set(bridgeX+gxo,girderTopY,0);girder.castShadow=true;craneGroup.add(girder);
-    // Top flange
     var topFl=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.5,96),mats.craneYellowDark);
     topFl.position.set(bridgeX+gxo,girderTopY+2.1,0);craneGroup.add(topFl);
-    // Bottom flange
     var botFl=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.5,96),mats.craneYellowDark);
     botFl.position.set(bridgeX+gxo,girderTopY-2.1,0);craneGroup.add(botFl);
-    // Web stiffeners along the girder
     for(var gs=-44;gs<=44;gs+=8){
       var gStiff=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.6,0.3),mats.craneYellowDark);
       gStiff.position.set(bridgeX+gxo,girderTopY,gs);craneGroup.add(gStiff);
     }
   });
 
-  // --- Cross-ties connecting the two girders ---
   [-40,-20,0,20,40].forEach(function(tz){
     var tie=new THREE.Mesh(new THREE.BoxGeometry(girderGap,0.6,1),mats.craneYellowDark);
     tie.position.set(bridgeX,girderTopY+2,tz);craneGroup.add(tie);
   });
 
-  // --- Maintenance catwalk + railing along one girder ---
   var walkX=bridgeX+girderGap/2+2.5;
   var walk=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.2,90),mats.craneGray);
   walk.position.set(walkX,girderTopY-2,0);craneGroup.add(walk);
-  // Railing posts + top rail
   for(var wp=-44;wp<=44;wp+=6){
     var rpost=new THREE.Mesh(new THREE.BoxGeometry(0.12,2,0.12),mats.railYellow);
     rpost.position.set(walkX+0.8,girderTopY-1,wp);craneGroup.add(rpost);
@@ -640,21 +599,15 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   var midrail=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,90),mats.railYellow);
   midrail.position.set(walkX+0.8,girderTopY-1,0);craneGroup.add(midrail);
 
-  // --- Trolley (rides ACROSS the bridge girders, along Z) ---
   var trolley=new THREE.Group();
-  // Trolley frame sits on top of both girders
   var tFrame=new THREE.Mesh(new THREE.BoxGeometry(girderGap+3,1.5,7),mats.craneGray);
   tFrame.position.y=girderTopY+2.5;trolley.add(tFrame);
-  // Hoist drum housing
   var drum=new THREE.Mesh(new THREE.BoxGeometry(girderGap+1,3,4),mats.machineDark);
   drum.position.y=girderTopY+4.7;trolley.add(drum);
-  // Drum cylinder
   var drumCyl=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,girderGap+2,16),mats.craneGray);
   drumCyl.rotation.z=Math.PI/2;drumCyl.position.y=girderTopY+4.7;trolley.add(drumCyl);
-  // Motor housing
   var motor=new THREE.Mesh(new THREE.BoxGeometry(2.5,2.5,3),mats.machineYellow);
   motor.position.set(girderGap/2+2.5,girderTopY+4.7,0);trolley.add(motor);
-  // Trolley wheels on the girders
   [-girderGap/2,girderGap/2].forEach(function(gxo){
     [-3,3].forEach(function(tw){
       var twheel=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,0.5,14),mats.craneBlack);
@@ -663,23 +616,18 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     });
   });
 
-  // --- Hook block, stowed high (short reeving) ---
   var hookTopY=girderTopY+1;
-  var blockY=girderTopY-4;   // stowed up high
-  // Wire ropes (4 falls)
+  var blockY=girderTopY-4;
   [-0.8,-0.3,0.3,0.8].forEach(function(rx){
     var rope=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,hookTopY-blockY,6),mats.cableBlack);
     rope.position.set(rx,(hookTopY+blockY)/2,0);trolley.add(rope);
   });
-  // Hook block body
   var block=new THREE.Mesh(new THREE.BoxGeometry(2.5,2,1.6),mats.craneYellow);
   block.position.y=blockY;trolley.add(block);
-  // Sheave sides
   var blockSide1=new THREE.Mesh(new THREE.BoxGeometry(0.2,2.2,1.8),mats.craneYellowDark);
   blockSide1.position.set(-1.3,blockY,0);trolley.add(blockSide1);
   var blockSide2=new THREE.Mesh(new THREE.BoxGeometry(0.2,2.2,1.8),mats.craneYellowDark);
   blockSide2.position.set(1.3,blockY,0);trolley.add(blockSide2);
-  // The hook itself
   var hookShank=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,1.5,12),mats.craneHook);
   hookShank.position.y=blockY-1.5;trolley.add(hookShank);
   var hookCurve=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.35,10,20,Math.PI*1.4),mats.craneHook);
@@ -688,7 +636,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   trolley.position.set(bridgeX,0,trolleyZ);
   craneGroup.add(trolley);
 
-  // --- Festoon cabling (looped power cable trailing along one girder) ---
   var festoonZ0=-40;
   for(var fz=festoonZ0;fz<trolleyZ;fz+=4){
     var loopH=1.2+0.6*Math.sin(fz*0.3);
@@ -698,7 +645,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     craneGroup.add(festoon);
   }
 
-  // --- DESHAZO text pinned to the OUTER face of each girder (geometry, UV-flip fix) ---
   function makeDeshazoTex(){
     var dCv=document.createElement('canvas');dCv.width=1024;dCv.height=110;
     var dctx=dCv.getContext('2d');
@@ -707,25 +653,20 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     dctx.fillText('DESHAZO',256,58);dctx.fillText('DESHAZO',768,58);
     return new THREE.CanvasTexture(dCv);
   }
-  // Girder outer faces run along Z; text plane faces ±X
-  // Front girder (−X side of the pair): its outer face points −X
   var dTexF=makeDeshazoTex();
   var dFront=new THREE.Mesh(new THREE.PlaneGeometry(70,2.8),new THREE.MeshBasicMaterial({map:dTexF,side:THREE.DoubleSide}));
   dFront.position.set(bridgeX-girderGap/2-1.55,girderTopY,0);
-  dFront.rotation.y=-Math.PI/2;  // face -X
+  dFront.rotation.y=-Math.PI/2;
   craneGroup.add(dFront);
-  // Back girder (+X side): outer face points +X. Its +90 deg rotation viewed from the +X
-  // side is the exact mirror of the front's -90 deg viewed from -X, so the plain texture
-  // already reads correctly here — no UV flip (a flip is what mirrored it before).
   var dTexB=makeDeshazoTex();
   var dBack=new THREE.Mesh(new THREE.PlaneGeometry(70,2.8),new THREE.MeshBasicMaterial({map:dTexB,side:THREE.DoubleSide}));
   dBack.position.set(bridgeX+girderGap/2+1.55,girderTopY,0);
-  dBack.rotation.y=Math.PI/2;  // face +X
+  // The back text reads correctly without a flip, since it's viewed from the other side.
+  dBack.rotation.y=Math.PI/2;
   craneGroup.add(dBack);
 
   world.add(craneGroup);
 
-  // Flag on back wall
   var flagCanvas=document.createElement('canvas');
   flagCanvas.width=456;flagCanvas.height=240;
   var fc=flagCanvas.getContext('2d');
@@ -740,7 +681,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   var flag=new THREE.Mesh(new THREE.PlaneGeometry(28,15),new THREE.MeshBasicMaterial({map:flagTex,side:THREE.DoubleSide}));
   flag.position.set(-120,38,-79);world.add(flag);
 
-  // Hardware builders
   function boltRing(g,mat,cy,ringR,count,br,bh){
     var geo=new THREE.CylinderGeometry(br,br,bh,6);
     var inst=new THREE.InstancedMesh(geo,mat,count);
@@ -1025,16 +965,12 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     receiving: presetForZone('RCV',55),
     mill:      presetForZone('MILL',50),
     fusion:    {target:FUSION.clone(),                 theta:-0.35, phi:0.9,  radius:80},
-    // implicated-zone reveal for the "reasoning points back at the metal" step:
-    // centered between MILL (x-25) and INT (x35) on the z35 row, same theta as
-    // overview so the move reads as a clean push-in rather than a spin.
     metal:     {target:new THREE.Vector3(5,6,34),      theta:-0.34, phi:0.80, radius:120}
   };
   function normAngle(from,to){var d=to-from;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return from+d;}
   var target=CAM_PRESETS.overview.target.clone();
   var theta=CAM_PRESETS.overview.theta, phi=CAM_PRESETS.overview.phi, radius=CAM_PRESETS.overview.radius;
   var camTween=null;
-  // Engine retained (no UI buttons): the guided tour can call setCameraPreset(name) directly.
   function setCameraPreset(name){
     var p=CAM_PRESETS[name];if(!p)return;
     camTween={start:performance.now(),dur:1000,startTgt:target.clone(),endTgt:p.target.clone(),startTheta:theta,endTheta:normAngle(theta,p.theta),startPhi:phi,endPhi:p.phi,startRad:radius,endRad:p.radius};
@@ -1065,7 +1001,8 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
     }
   });
   dom.addEventListener('wheel',function(e){
-    if(!(e.ctrlKey||e.metaKey)) return;           // let the page scroll; Ctrl/Cmd+wheel zooms
+    // Plain scrolling moves the page, and Ctrl or Cmd with the wheel zooms.
+    if(!(e.ctrlKey||e.metaKey)) return;
     e.preventDefault();
     radius=Math.max(35,Math.min(320,radius+e.deltaY*0.09));
     userInteracted=true;camTween=null;
@@ -1079,7 +1016,6 @@ html,body{margin:0;background:var(--black);color:var(--ink);font-family:var(--mo
   resize();applyCam();
 
   var isAtRisk=true;
-  // MRO composite: boot the floor CLEAN (aligned). The 2D HUD overlay carries all reasoning.
   isAtRisk=false;
   Object.keys(zoneGroups).forEach(function(zid){
     var zg=zoneGroups[zid];
@@ -1118,7 +1054,6 @@ function mroBuild(){
 mroBuild();
 window.addEventListener("resize", mroBuild);
 
-
   var alertPosts=[];
   Object.keys(zoneGroups).forEach(function(zid){
     if(zoneGroups[zid].userData.alertPosts)alertPosts.push(zoneGroups[zid].userData.alertPosts);
@@ -1144,8 +1079,6 @@ window.addEventListener("resize", mroBuild);
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-  /* ===== MRO integration: reconciled floor HUD (verdict circle + weighted system tiles + tethers)
-     + event based multi-zone highlight, all keyed to the selected dashboard event ===== */
   if(typeof mroZone!=='undefined' && mroZone && mroZone._fill){ mroZone._fill.opacity=0; }
   ZONES.forEach(function(z){
     var mat=new THREE.MeshBasicMaterial({color:0xd8791f,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
@@ -1238,8 +1171,7 @@ window.addEventListener("resize", mroBuild);
       if(best&&arc){var dx=best[0]-cxp,dy=best[1]-cyp,dist=Math.sqrt(dx*dx+dy*dy)||1,ex=cxp+dx/dist*46,ey=cyp+dy/dist*46,mx=(best[0]+ex)/2,my=(best[1]+ey)/2-82;
         arc.setAttribute("d","M"+best[0].toFixed(1)+","+best[1].toFixed(1)+" Q"+mx.toFixed(1)+","+my.toFixed(1)+" "+ex.toFixed(1)+","+ey.toFixed(1));}
       if(best&&lbl){
-        // RCV and MILL labels sit left of their corner and INT sits right, so
-        // MILL and INT never stack on top of each other near screen centre.
+        // RCV and MILL labels sit left of their corner and INT sits right, so they never overlap.
         var side = z.id==="INT" ? 1 : -1;
         lbl.setAttribute("x", (best[0] + side*9).toFixed(1));
         lbl.setAttribute("y", (best[1] - 7).toFixed(1));
@@ -1267,11 +1199,11 @@ window.addEventListener("resize", mroBuild);
     mroBuild(); _styleActive();
   }
   setFloorHighlight=function(list){ var e={}; for(var k in MRO_EV)e[k]=MRO_EV[k]; e.floor=list; setFloorEvent(e); };
-  if(window.innerWidth<=640){ radius=270; }   // mobile: pull back so the whole plant fits
+  if(window.innerWidth<=640){ radius=270; }
   mroBuild(); _styleActive();
   window.setFloorEvent=setFloorEvent;
   window.setFloorHighlight=setFloorHighlight;
-  window.setCameraPreset=setCameraPreset;   // exposed for the guided tour
+  window.setCameraPreset=setCameraPreset;
   window.__floorResize=function(){ resize(); mroBuild(); _styleActive(); };
 
 })();
@@ -1426,34 +1358,20 @@ window.addEventListener("resize", mroBuild);
     document.getElementById("c-adv").textContent="The advisories didn't load ("+error.message+"). Browsers block local files, so run python -m http.server 8000 --directory ui from the repo root and open localhost:8000.";
   });
 
-  /* ---- exposed for the guided tour ---- */
   window.mroSelectEvent=function(i){ if(!EVENTS.length)return; sel=Math.max(0,Math.min(EVENTS.length-1,i|0)); render(); };
   window.mroExpandGantt=function(open){
     var b=document.getElementById("gantt-body"), c=document.getElementById("g-caret"); if(!b)return;
     var collapsed=b.classList.contains("collapsed");
     if(open&&collapsed){ b.classList.remove("collapsed"); if(c)c.textContent="\u25b4 collapse"; }
-    // no auto-collapse: gantt is open by default and stays open across tour steps.
-    // Manual toggling via #gantt-toggle click still works both directions.
   };
 })();
 </script>
 
 <script>
-/* ===================== GUIDED TOUR CONTROLLER =====================
-   Adapted from the Rocket Orchestrator demo mode. Differences:
-   - MRO is a scrolling two-pane layout, so targets are scrolled into
-     view and the spotlight LIVE-TRACKS its target every frame.
-   - Steps can move the 3D camera (window.setCameraPreset) and select
-     flagged events (window.mroSelectEvent) in addition to spotlighting.
-=================================================================== */
 (function(){
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // event · camera preset · target selector · optional full-frame / union · texts
-  // Camera choreography: the floor is only prominent on steps 1, 6, 8. On the
-  // dashboard-focused steps the floor is dimmed behind the spotlight, so the
-  // camera HOLDS 'overview' through 1-5 (no motion you can't see), pushes in to
-  // 'metal' for the reveal on 6-7, then returns to 'overview' for the schedule.
+  // The camera only moves on steps where the floor is visible.
   var TOUR=[
     { step:"01 / 08", title:"Two views, one system",
       event:0, cam:"overview", target:"#pane-floor", full:true, top:true,
@@ -1504,7 +1422,6 @@ window.addEventListener("resize", mroBuild);
       nextBtn=card.querySelector(".mt-next"),
       exitBtn=card.querySelector(".mroTour-exit");
 
-  // build progress ticks
   TOUR.forEach(function(){ progEl.appendChild(document.createElement("i")); });
 
   var ti=0, open=false, autoTimer=null, rafId=null, curTarget=null, curFull=false;
@@ -1523,25 +1440,19 @@ window.addEventListener("resize", mroBuild);
       acc.left=Math.min(acc.left,rr.left); acc.top=Math.min(acc.top,rr.top);
       acc.right=Math.max(acc.right,rr.right); acc.bottom=Math.max(acc.bottom,rr.bottom);
     }
-    // pull the section label (the eyebrow / sec-lbl directly above) into the frame
     if(t.withTitle) merge(el.previousElementSibling);
-    // union with an explicit second element (e.g. gantt toggle + expanded body)
     if(t.union) merge(t.union);
     var r={left:acc.left, top:acc.top, right:acc.right, bottom:acc.bottom,
            width:acc.right-acc.left, height:acc.bottom-acc.top};
     var vw=innerWidth, vh=innerHeight, m=10;
     if(t.full){
-      // frame the visible portion of a tall section
       var left=Math.max(m, r.left+6), top=Math.max(m, r.top+6);
       var right=Math.min(vw-m, r.right-6), bottom=Math.min(vh-m, r.bottom-6);
       return {left:left, top:top, width:Math.max(60,right-left), height:Math.max(60,bottom-top)};
     }
-    // hug the content horizontally; only a hair of vertical padding so the
-    // section label at the top edge stays fully inside the frame.
     var px=5;
     var left2=r.left+px, top2=r.top+2;
     var w=Math.max(40,r.width-2*px), h=Math.max(40,r.height-4);
-    // clamp so the spotlight border stays on-screen even mid-scroll
     if(top2<m){ h=Math.max(40,h+(top2-m)); top2=m; }
     if(top2+h>vh-m){ h=Math.max(40,(vh-m)-top2); }
     if(left2<m){ w=Math.max(40,w+(left2-m)); left2=m; }
@@ -1550,12 +1461,10 @@ window.addEventListener("resize", mroBuild);
   }
 
   function placeCard(R){
-    if(innerWidth<=640) return; // CSS pins the card to the bottom on phones
+    if(innerWidth<=640) return;
     var vw=innerWidth, vh=innerHeight, cw=card.offsetWidth||314, ch=card.offsetHeight||220;
     var cx=R.left+R.width/2, left, top;
     if(R.width>vw*0.6){
-      // wide target -> center horizontally, and sit OPPOSITE the target's
-      // vertical bias so the card never covers what it's framing.
       left=vw/2-cw/2;
       top=((R.top+R.height/2) > vh/2) ? 20 : vh-ch-24;
     }
@@ -1581,8 +1490,6 @@ window.addEventListener("resize", mroBuild);
   function scrollIntoViewFor(t){
     if(t.top){ window.scrollTo({top:0, behavior: reduce?"auto":"smooth"}); return; }
     var el=document.querySelector(t.target);
-    // when the frame includes the section label above, scroll to that label so
-    // the label + content group is centered together, not just the content.
     if(t.withTitle && el && el.previousElementSibling) el=el.previousElementSibling;
     if(el && el.scrollIntoView) el.scrollIntoView({behavior: reduce?"auto":"smooth", block:"center"});
   }
@@ -1592,14 +1499,12 @@ window.addEventListener("resize", mroBuild);
     var s=TOUR[ti];
     curTarget=s; curFull=!!s.full;
 
-    // update the visualization
     if(typeof window.mroSelectEvent==="function" && typeof s.event==="number") window.mroSelectEvent(s.event);
     if(typeof window.mroExpandGantt==="function") window.mroExpandGantt(!!s.gantt);
     if(typeof window.setCameraPreset==="function" && s.cam) window.setCameraPreset(s.cam);
 
     scrollIntoViewFor(s);
 
-    // fill the card
     stepEl.textContent=s.step;
     titleEl.textContent=s.title;
     bodyEl.textContent=s.body;
@@ -1609,7 +1514,6 @@ window.addEventListener("resize", mroBuild);
     nextBtn.textContent=(ti===TOUR.length-1)?"Finish":"Next";
     [].forEach.call(progEl.children, function(el,idx){ el.classList.toggle("done", idx<=ti); });
 
-    // re-trigger fade
     card.classList.remove("step-in"); void card.offsetWidth; card.classList.add("step-in");
   }
 
@@ -1625,7 +1529,6 @@ window.addEventListener("resize", mroBuild);
     open=false; tourEl.classList.remove("on"); tourEl.hidden=true;
     tourBtn.style.display=""; stopAuto();
     if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
-    // return to a clean resting state
     if(typeof window.setCameraPreset==="function") window.setCameraPreset("overview");
     if(typeof window.mroSelectEvent==="function") window.mroSelectEvent(0);
   }
